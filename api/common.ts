@@ -3325,7 +3325,8 @@ ${sections}
         );
         html = html.replace(/<title>[^<]*<\/title>/i, `<title>Canción no encontrada - Diosmasgym</title>`);
         html = html.replace('</head>', `<link rel="canonical" href="https://www.diosmasgym.com/" />\n</head>`);
-        res.setHeader('Cache-Control', 'no-store, no-cache');
+        // Cache corto: los bots que prueban enlaces que no existen ya no ejecutan la funcion cada vez
+        res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
         res.setHeader('Content-Type', 'text/html');
         res.setHeader('X-Robots-Tag', 'noindex, nofollow');
         return res.status(404).send(html);
