@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { syncFetch } from '../../services/adminSync';
 import { invalidateSavedLyricsCache } from '../../services/musicService';
+import { limpiarLetra, quitarTimestamps } from '../../services/limpiadorLetras';
 
 // Módulo de Letras: ver, editar, corregir, cambiar de artista, subir y borrar
 // todas las letras publicadas en la web (/api/lyrics + Google Sheets).
@@ -23,46 +24,7 @@ const SHEET_URL = '/api/sheet-proxy?script=lyrics';
 const toSlug = (t: string) => (t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
 
-// Etiquetas de sección sueltas: "Intro", "Coro", "Verso 1 - Corrido Tumbado", "(Puente)", "Chorus:"
-const ETIQUETA = /^[\[(]?\s*(intro|outro|coro|pre[- ]?coro|precoro|estribillo|verso|estrofa|puente|bridge|chorus|pre[- ]?chorus|hook|verse|final|interludio|instrumental|solo|requinto|break|refr[aá]n|cierre)\b[^a-z0-9áéíóúñ]*(\d+)?\s*([-–—:].{0,40})?[\])]?\s*:?\s*$/i;
-
-// Corrección con las reglas de Musixmatch (las mismas del Limpiador de Letras PRO)
-const corregirLinea = (line: string) => {
-    let t = line.replace(/[​-‍﻿ ]/g, ' ').replace(/\s+/g, ' ').trim();
-    if (!t) return '';
-    t = t.replace(/[‘’´`]/g, "'").replace(/[“”]/g, '"');
-    t = t.replace(/([A-Za-zÁÉÍÓÚÑáéíóúñü!?.,])"(?=[¡¿A-Za-zÁÉÍÓÚÑáéíóúñ])/g, '$1 "');
-    // Sin coma/punto al inicio ni al final (se respetan ! ? ... )
-    t = t.replace(/^[.,;:\-]+\s*/, '');
-    if (!/\.\.\.$|…$/.test(t)) t = t.replace(/[,;:\-]+$|(?<!\.)\.$/, '');
-    // Cerrar ¡ y ¿ abiertos
-    const n = (re: RegExp) => (t.match(re) || []).length;
-    const q = n(/¿/g) > n(/\?/g), e = n(/¡/g) > n(/!/g);
-    if (q || e) t = t.replace(/[\s,;:]+$/, '') + (q ? '?' : '') + (e ? '!' : '');
-    // Gritos en mayúsculas → minúsculas
-    const letras = t.replace(/[^a-zA-ZáéíóúñÁÉÍÓÚÑ]/g, '');
-    if (letras.length > 3 && letras.split('').filter(c => c === c.toUpperCase()).length / letras.length > 0.6) t = t.toLowerCase();
-    t = t.trim();
-    // Mayúscula inicial (también después de ¡ ¿ " o ( iniciales)
-    t = t.replace(/^([¡¿"'(]*)(\p{L})/u, (_, a, b) => a + b.toLocaleUpperCase('es'));
-    // Nombres divinos y del artista
-    t = t.replace(/\bdios\b/gi, 'Dios').replace(/\bjesucristo\b/gi, 'Jesucristo').replace(/\bjes[uú]s\b/gi, 'Jesús')
-        .replace(/\bseñor\b/gi, 'Señor').replace(/\besp[ií]ritu\s+santo\b/gi, 'Espíritu Santo')
-        .replace(/dios ?m[aá]s ?gym/gi, 'Diosmasgym');
-    return t;
-};
-
-const corregirLetra = (text: string) => {
-    let t = text.replace(/\r/g, '');
-    // [Intro], [Coro]... aunque estén a media línea
-    let prev = '';
-    while (t !== prev) { prev = t; t = t.replace(/\[[^[\]]*\]/g, ''); }
-    return t.split('\n')
-        .map(l => ETIQUETA.test(l.trim()) ? '' : corregirLinea(l))
-        .join('\n')
-        .replace(/\n{3,}/g, '\n\n')
-        .trim();
-};
+const corregirLetra = limpiarLetra;
 
 const normalizarArtista = (a: string) => /^\s*dios ?m[aá]s ?gym\s*$/i.test(a) ? 'Diosmasgym' : /juan\s*614/i.test(a) ? 'Juan 614' : a.trim();
 
@@ -81,6 +43,31 @@ const LetrasAdmin: React.FC = () => {
     const [original, setOriginal] = useState<Letra | null>(null);
     const [aviso, setAviso] = useState('');
     const [artistaMasivo, setArtistaMasivo] = useState('Juan 614');
+    const [autoLimpiar, setAutoLimpiar] = useState(true);
+    const archivoRef = useRef<HTMLInputElement>(null);
+
+    // Pone texto nuevo en el editor (pegado o de archivo), limpiándolo si Auto-limpiar está activo
+    const ponerTexto = (texto: string, origen: string) => {
+        if (!editando) return;
+        const content = autoLimpiar ? limpiarLetra(texto) : texto.trim();
+        setEditando({ ...editando, content });
+        notificar(`✅ Letra ${origen}${autoLimpiar ? ' y limpiada' : ''}`);
+    };
+
+    const pegar = async () => {
+        try {
+            const t = await navigator.clipboard.readText();
+            if (t.trim()) ponerTexto(t, 'pegada'); else notificar('⚠️ El portapapeles está vacío');
+        } catch { notificar('⚠️ No se pudo leer el portapapeles. Pégala directo en el cuadro.'); }
+    };
+
+    const cargarArchivo = (f?: File) => {
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => ponerTexto(String(r.result || ''), `cargada de "${f.name}"`);
+        r.onerror = () => notificar('❌ No se pudo leer el archivo');
+        r.readAsText(f, 'utf-8');
+    };
 
     const notificar = (m: string) => { setAviso(m); setTimeout(() => setAviso(''), 4000); };
 
@@ -357,8 +344,18 @@ const LetrasAdmin: React.FC = () => {
                                     setEditando({ ...editando, content, artist });
                                     notificar(`✨ Corregida (${antes} → ${despues} líneas). Revisa y pulsa Guardar`);
                                 }} className="px-4 py-2 rounded-xl bg-white/10 text-xs font-bold">
-                                    <i className="fa-solid fa-wand-magic-sparkles mr-2" />Corregir formato
+                                    <i className="fa-solid fa-wand-magic-sparkles mr-2" />Limpiador de letras
                                 </button>
+                                <button onClick={pegar} className="px-4 py-2 rounded-xl bg-white/5 text-xs font-bold"><i className="fa-solid fa-clipboard mr-2" />Pegar</button>
+                                <button onClick={() => archivoRef.current?.click()} className="px-4 py-2 rounded-xl bg-white/5 text-xs font-bold"><i className="fa-solid fa-file-arrow-up mr-2" />Cargar .txt / .lrc</button>
+                                <input ref={archivoRef} type="file" accept=".txt,.lrc,text/plain" className="hidden" onChange={e => { cargarArchivo(e.target.files?.[0]); e.target.value = ''; }} />
+                                {/\[\d{1,2}:\d{2}/.test(editando.content) && (
+                                    <button onClick={() => { setEditando({ ...editando, content: quitarTimestamps(editando.content).trim() }); notificar('Marcas de tiempo (LRC) quitadas'); }} className="px-4 py-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-bold"><i className="fa-solid fa-clock mr-2" />Quitar timestamps</button>
+                                )}
+                                <button onClick={() => navigate('/admin/lyric-cleaner', { state: { initialLyrics: editando.content } })} className="px-4 py-2 rounded-xl bg-white/5 text-xs font-bold"><i className="fa-solid fa-arrow-up-right-from-square mr-2" />Estudio</button>
+                                <label className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white/5 text-xs font-bold cursor-pointer select-none">
+                                    <input type="checkbox" checked={autoLimpiar} onChange={e => setAutoLimpiar(e.target.checked)} /> Auto-limpiar
+                                </label>
                                 {original && <button onClick={() => setEditando({ ...original })} className="px-4 py-2 rounded-xl bg-white/5 text-xs font-bold">Deshacer cambios</button>}
                             </div>
                         </div>

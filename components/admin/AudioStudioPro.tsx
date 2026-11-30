@@ -1,4 +1,5 @@
 import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react';
+import { limpiarLetra } from '../../services/limpiadorLetras';
 import { useNavigate } from 'react-router-dom';
 import JSZip from 'jszip';
 import { fetchMusicCatalog, fetchAllSavedLyrics, saveLyricToWeb } from '../../services/musicService';
@@ -1295,106 +1296,7 @@ const AudioStudioPro:React.FC=()=>{
 
   const notify=(m:string,t:'ok'|'err'='ok')=>{setNotif({m,t});setTimeout(()=>setNotif(null),3500);};
 
-  const cleanLyricsText = (raw: string): string => {
-    if (!raw || !raw.trim()) return '';
-    let text = raw;
-
-    // 1. Eliminar etiquetas [Intro], [Chorus], [Verso], timestamps [00:12.34], etc.
-    let previousText = '';
-    while (text !== previousText) {
-      previousText = text;
-      text = text.replace(/\[[^[\]]*\]/g, '');
-    }
-
-    const normalizeLine = (line: string) => {
-      let t = line.trim();
-      if (!t) return '';
-
-      // Reemplazar comillas raras por estándar
-      t = t.replace(/[‘’´`]/g, "'").replace(/[“”]/g, '"');
-
-      // Eliminar espacios de cero ancho y no divisibles
-      t = t.replace(/[\u200B-\u200D\uFEFF\u00A0]/g, ' ');
-
-      // Reemplazar múltiples espacios por uno solo
-      t = t.replace(/\s+/g, ' ');
-
-      // Reglas Musixmatch / Streaming: NO puntuación al inicio ni al final
-      t = t.replace(/^[.,;:\-!?"'()[\]]+/, '');
-      t = t.replace(/[.,;:\-!?"'()[\]]+$/, '');
-
-      // Transformar gritos en mayúsculas a minúsculas
-      const letters = t.replace(/[^a-zA-ZáéíóúñÁÉÍÓÚÑ]/g, '');
-      const upperCount = letters.split('').filter(l => l === l.toUpperCase()).length;
-      if (letters.length > 0 && (upperCount / letters.length) > 0.6) {
-        t = t.toLowerCase();
-      }
-
-      t = t.trim();
-
-      // Primera letra en mayúscula (Regla de Musixmatch / Streaming)
-      if (t.length > 0) {
-        t = t.charAt(0).toUpperCase() + t.slice(1);
-      }
-
-      // Asegurar mayúsculas para nombres divinos
-      t = t.replace(/\bdios\b/gi, 'Dios');
-      t = t.replace(/\bjesucristo\b/gi, 'Jesucristo');
-      t = t.replace(/\bjesús\b/gi, 'Jesús');
-      t = t.replace(/\bjesus\b/gi, 'Jesús');
-      t = t.replace(/\bseñor\b/gi, 'Señor');
-      t = t.replace(/\bespíritu\s+santo\b/gi, 'Espíritu Santo');
-      t = t.replace(/\bespiritu\s+santo\b/gi, 'Espíritu Santo');
-
-      return t;
-    };
-
-    // Separar líneas muy largas (>65 caracteres)
-    const rawLines = text.split('\n');
-    const splitRawLines: string[] = [];
-    rawLines.forEach(l => {
-      let remaining = l;
-      while (remaining.length > 65) {
-        let splitIndex = remaining.lastIndexOf(' ', 65);
-        if (splitIndex === -1) splitIndex = 65;
-        splitRawLines.push(remaining.substring(0, splitIndex));
-        remaining = remaining.substring(splitIndex);
-      }
-      if (remaining.trim().length > 0) {
-        splitRawLines.push(remaining);
-      }
-    });
-
-    const lines = splitRawLines.map(normalizeLine).filter(l => l.trim() !== '');
-
-    const hasExistingStructure = raw.includes('\n\n');
-    const formatted: string[] = [];
-
-    if (hasExistingStructure) {
-      const blocks = text.split(/\n\s*\n/);
-      blocks.forEach(block => {
-        const bLines = block.split('\n').map(normalizeLine).filter(l => l.trim() !== '');
-        if (bLines.length > 0) {
-          formatted.push(...bLines);
-          formatted.push('');
-        }
-      });
-      if (formatted.length > 0 && formatted[formatted.length - 1] === '') {
-        formatted.pop();
-      }
-    } else {
-      lines.forEach((line, i) => {
-        formatted.push(line);
-        if ((i + 1) % 4 === 0 && i !== lines.length - 1) {
-          formatted.push('');
-        }
-      });
-    }
-
-    let finalOutput = formatted.join('\n');
-    finalOutput = finalOutput.replace(/\n{3,}/g, '\n\n');
-    return finalOutput.trim();
-  };
+  const cleanLyricsText = (raw: string): string => limpiarLetra(raw);
 
   const applyLyricCleaner = () => {
     if (!meta.lyrics || !meta.lyrics.trim()) {
