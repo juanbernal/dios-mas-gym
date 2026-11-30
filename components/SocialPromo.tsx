@@ -37,8 +37,8 @@ export const SocialPopup: React.FC = () => {
 
     const dismissPopup = () => {
         setShowPopup(false);
-        // Volver a mostrar después de 3 días si se cierra
-        safeStorage.setItem('dg_popup_dismissed', (Date.now() + 3 * 24 * 60 * 60 * 1000).toString());
+        // Si se cierra (o ya se unió) no vuelve a salir en 30 días
+        safeStorage.setItem('dg_popup_dismissed', (Date.now() + 30 * 24 * 60 * 60 * 1000).toString());
     };
 
     if (!showPopup) return null;
@@ -47,8 +47,8 @@ export const SocialPopup: React.FC = () => {
         <div role="dialog" aria-label="Únete a la Tropa" className="fixed left-3 right-3 bottom-[84px] md:left-auto md:right-6 md:bottom-6 md:w-[380px] z-[9000] animate-fade-in-up">
             <div className="relative overflow-hidden rounded-3xl border border-[#4a90d9]/40 bg-gradient-to-br from-[#121624] via-[#090b14] to-[#05070a] p-4 shadow-[0_20px_60px_rgba(0,0,0,0.6),0_0_40px_rgba(37,99,168,0.25)]">
                 <div className="absolute top-0 left-0 w-full h-0.5 bg-gradient-to-r from-transparent via-[#4a90d9] to-transparent"></div>
-                <button onClick={dismissPopup} aria-label="Cerrar" className="absolute top-2.5 right-2.5 w-8 h-8 flex items-center justify-center rounded-full text-white/40 hover:text-white hover:bg-white/10 transition-colors">
-                    <i className="fas fa-times text-xs"></i>
+                <button onClick={dismissPopup} aria-label="Cerrar" className="absolute top-2 right-2 w-9 h-9 flex items-center justify-center rounded-full bg-white/10 border border-white/20 text-white hover:bg-white/25 transition-colors">
+                    <i className="fas fa-times text-sm"></i>
                 </button>
                 <div className="flex items-center gap-3 pr-8 mb-3">
                     <img src="/logo-diosmasgym-sm.webp" alt="" className="w-11 h-11 rounded-xl object-cover border border-[#4a90d9]/50 flex-shrink-0" />
