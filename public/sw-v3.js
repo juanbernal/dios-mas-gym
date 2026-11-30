@@ -61,7 +61,7 @@ self.addEventListener('fetch', (event) => {
 
 // ── Push Notification Handler ──────────────────────────────────────────────
 self.addEventListener('push', (event) => {
-  let data = { title: '🎵 Dios Más Gym', body: 'Nuevo lanzamiento disponible', icon: '/icon-192.png', url: '/admin/proximos-lanzamientos' };
+  let data = { title: '🎵 Diosmasgym', body: 'Nuevo lanzamiento disponible', icon: '/icon-192.png', url: '/admin/proximos-lanzamientos' };
   try { if (event.data) data = { ...data, ...event.data.json() }; } catch (e) {}
   event.waitUntil(
     self.registration.showNotification(data.title, {

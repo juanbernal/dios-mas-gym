@@ -77,6 +77,8 @@ const LinkBioPublic: React.FC = () => {
             .then(json => {
                 console.log("Public Bio API response:", json);
                 if (json && json.profile && json.links && json.links.length > 0) {
+                    // El artista se escribe "Diosmasgym", aunque el perfil guardado diga "Dios Mas Gym"
+                    if (typeof json.profile.name === 'string') json.profile.name = json.profile.name.replace(/dios\s*m[aá]s\s*gym/gi, 'Diosmasgym');
                     setData(json);
                 } else {
                     console.warn("API returned empty data, using fallback.");
