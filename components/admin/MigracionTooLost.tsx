@@ -6,6 +6,8 @@ import {
   armarDiscos, cargarEstado, conEstadoPistas, estadoPista, cargarMetadatos, exportarCSV, fichaDisco, guardarEstado,
 } from '../../services/migracionService';
 
+// Mismo dia que en el servidor (api/common.ts): desde aqui todo se publico ya con TooLost
+const MIGRACION_INICIO = '2026-10-13';
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const TIPO_COLOR: Record<Disco['tipo'], string> = {
   Sencillo: 'bg-violet-500/15 text-violet-300', EP: 'bg-sky-500/15 text-sky-300', 'Álbum': 'bg-amber-500/15 text-amber-300', 'Sin disco': 'bg-white/10 text-white/50',
@@ -51,9 +53,11 @@ const MigracionTooLost: React.FC = () => {
       const meta: Record<string, Meta | 0> = await cargarMetadatos(ids, forzar, (h, t) => setProgreso(`Buscando discos en YouTube… ${h}/${t}`));
       const letras = new Map<string, string>();
       (letrasWeb || []).forEach((l: any) => { if (l?.title && typeof l.content === 'string' && l.content.trim().length > 50) letras.set(norm(l.title), l.content); });
-      setDiscos(armarDiscos(canciones, meta, letras));
+      const armados = armarDiscos(canciones, meta, letras);
+      setDiscos(armados);
       setEstado(est);
       listo.current = true;
+      marcarYaSubidas(canciones, armados, est);
     } catch (e: any) {
       setError(e?.message || 'No se pudo cargar');
     } finally {
@@ -74,6 +78,39 @@ const MigracionTooLost: React.FC = () => {
       return next;
     });
   };
+  // Lo publicado desde el inicio de la migracion ya esta en TooLost: esa cancion y su version
+  // vieja (mismo titulo, aunque cambie lo que va entre parentesis) se marcan solas como publicadas
+  const marcarYaSubidas = (canciones: { name: string; url?: string; date?: string }[], armados: Disco[], est: EstadoMigracion) => {
+    const ytId = (u?: string) => u?.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/)?.[1];
+    const claves = (t: string) => {
+      const completo = norm(t);
+      const base = norm(t.replace(/\s*[([][^)\]]*[)\]]/g, '').replace(/\s*\|.*$/, ''));
+      return [completo, base].filter(Boolean);
+    };
+    const nuevas = canciones.filter(c => (c.date || '').slice(0, 10) >= MIGRACION_INICIO);
+    const idsNuevas = new Set(nuevas.map(c => ytId(c.url)).filter(Boolean) as string[]);
+    const titulosNuevos = new Set(nuevas.flatMap(c => claves(c.name)));
+    const hecho = (s: Estado) => ['subido', 'publicado', 'omitir'].includes(s);
+    const pistasPorMarcar = armados.flatMap(d => d.pistas)
+      .filter(p => !hecho(estadoPista(est, p.id)) && (idsNuevas.has(p.id) || claves(p.titulo).some(k => titulosNuevos.has(k))))
+      .map(p => p.id);
+    if (!pistasPorMarcar.length) return;
+    const marcadas = new Set(pistasPorMarcar);
+    cambiar(e => {
+      let next = conEstadoPistas(e, pistasPorMarcar, 'publicado');
+      // Si ya estan todas las canciones de un disco, el disco tambien queda publicado
+      armados.forEach(d => {
+        const estadoDisco = next.discos[d.key]?.estado || 'pendiente';
+        if (d.tipo === 'Sin disco' || hecho(estadoDisco)) return;
+        if (d.pistas.every(p => marcadas.has(p.id) || hecho(estadoPista(next, p.id)))) {
+          next = { ...next, discos: { ...next.discos, [d.key]: { ...(next.discos[d.key] || {}), estado: 'publicado', fecha: Date.now() } } };
+        }
+      });
+      return next;
+    });
+    avisar(`${pistasPorMarcar.length} canciones marcadas como ya subidas a TooLost`);
+  };
+
   const setDisco = (key: string, datos: Partial<DatosDisco>) =>
     cambiar(e => ({ ...e, discos: { ...e.discos, [key]: { ...(e.discos[key] || { estado: 'pendiente' }), ...datos } } }));
   const setEstadoDisco = (d: Disco, est: Estado) => {
