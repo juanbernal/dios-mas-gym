@@ -54,6 +54,7 @@ const LinkBioAdmin = React.lazy(() => import('./components/admin/LinkBioAdmin'))
 const VideoSnippetCreator = React.lazy(() => import('./components/admin/VideoSnippetCreator'));
 const SmartLinkVideoGenerator = React.lazy(() => import('./components/admin/SmartLinkVideoGenerator'));
 const LyricsManager = React.lazy(() => import('./components/admin/LyricsManager'));
+const LetrasAdmin = React.lazy(() => import('./components/admin/LetrasAdmin'));
 const ContentCalendar = React.lazy(() => import('./components/admin/ContentCalendar'));
 const AntiAIWatermark = React.lazy(() => import('./components/admin/AntiAIWatermark'));
 const AnalyticsDashboard = React.lazy(() => import('./components/admin/AnalyticsDashboard'));
@@ -594,6 +595,7 @@ const App: React.FC = () => {
                 <Route path="video-snippet" element={<AdminAuthWrapper><VideoSnippetCreator/></AdminAuthWrapper>} />
                 <Route path="smartlink-video" element={<AdminAuthWrapper><SmartLinkVideoGenerator/></AdminAuthWrapper>} />
                 <Route path="lyrics-manager" element={<AdminAuthWrapper><LyricsManager/></AdminAuthWrapper>} />
+                <Route path="letras" element={<AdminAuthWrapper><LetrasAdmin/></AdminAuthWrapper>} />
                 <Route path="content-calendar" element={<AdminAuthWrapper><ContentCalendar/></AdminAuthWrapper>} />
                 <Route path="watermark" element={<AdminAuthWrapper><AntiAIWatermark/></AdminAuthWrapper>} />
                 <Route path="anti-ai-watermark" element={<AdminAuthWrapper><AntiAIWatermark/></AdminAuthWrapper>} />

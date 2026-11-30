@@ -1,0 +1,338 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { syncFetch } from '../../services/adminSync';
+import { invalidateSavedLyricsCache } from '../../services/musicService';
+
+// Módulo de Letras: ver, editar, corregir, cambiar de artista, subir y borrar
+// todas las letras publicadas en la web (/api/lyrics + Google Sheets).
+
+interface Letra {
+    id: string;
+    title: string;
+    artist: string;
+    content: string;
+    status: string;
+    date: string;
+    album?: string;
+    track?: number;
+}
+
+const ARTISTAS = ['Diosmasgym', 'Juan 614'];
+const SHEET_URL = '/api/sheet-proxy?script=lyrics';
+
+const toSlug = (t: string) => (t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
+
+// Corrección automática: espacios, líneas vacías, mayúscula inicial y nombre del artista
+const corregirLetra = (text: string) => text
+    .replace(/\r/g, '')
+    .replace(/ /g, ' ')
+    .split('\n')
+    .map(l => l.replace(/[ \t]+/g, ' ').trim())
+    .map(l => l ? l.charAt(0).toLocaleUpperCase('es') + l.slice(1) : l)
+    .join('\n')
+    .replace(/dios ?m[aá]s ?gym/gi, 'Diosmasgym')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+const normalizarArtista = (a: string) => /^\s*dios ?m[aá]s ?gym\s*$/i.test(a) ? 'Diosmasgym' : /juan\s*614/i.test(a) ? 'Juan 614' : a.trim();
+
+const vacia = (): Letra => ({ id: '', title: '', artist: 'Diosmasgym', content: '', status: 'LIVE', date: new Date().toISOString() });
+
+const LetrasAdmin: React.FC = () => {
+    const navigate = useNavigate();
+    const [letras, setLetras] = useState<Letra[]>([]);
+    const [cargando, setCargando] = useState(true);
+    const [guardando, setGuardando] = useState(false);
+    const [busqueda, setBusqueda] = useState('');
+    const [filtroArtista, setFiltroArtista] = useState('TODOS');
+    const [filtroEstado, setFiltroEstado] = useState('TODOS');
+    const [seleccion, setSeleccion] = useState<Set<string>>(new Set());
+    const [editando, setEditando] = useState<Letra | null>(null);
+    const [original, setOriginal] = useState<Letra | null>(null);
+    const [aviso, setAviso] = useState('');
+    const [artistaMasivo, setArtistaMasivo] = useState('Juan 614');
+
+    const notificar = (m: string) => { setAviso(m); setTimeout(() => setAviso(''), 4000); };
+
+    const cargar = async () => {
+        setCargando(true);
+        try {
+            const res = await syncFetch(`/api/lyrics?refresh=1&todas=1&t=${Date.now()}`, { cache: 'no-store' });
+            const data = await res.json();
+            const lista: Letra[] = (data.lyrics || []).map((l: any) => ({
+                id: String(l.id || toSlug(l.title)),
+                title: String(l.title ?? ''),
+                artist: String(l.artist || 'Diosmasgym'),
+                content: String(l.content ?? ''),
+                status: String(l.status || 'LIVE'),
+                date: String(l.date || ''),
+                ...(l.album ? { album: String(l.album), track: Number(l.track) || undefined } : {})
+            }));
+            setLetras(lista);
+        } catch (e: any) {
+            notificar('❌ No se pudieron cargar las letras: ' + e.message);
+        } finally {
+            setCargando(false);
+        }
+    };
+
+    useEffect(() => { cargar(); }, []);
+
+    const artistasEnLista = useMemo(() => Array.from(new Set([...ARTISTAS, ...letras.map(l => l.artist)])).sort(), [letras]);
+
+    const filtradas = useMemo(() => {
+        const t = busqueda.trim().toLowerCase();
+        return letras
+            .filter(l => filtroArtista === 'TODOS' || l.artist === filtroArtista)
+            .filter(l => filtroEstado === 'TODOS' || l.status === filtroEstado)
+            .filter(l => !t || l.title.toLowerCase().includes(t) || l.artist.toLowerCase().includes(t) || l.content.toLowerCase().includes(t) || (l.album || '').toLowerCase().includes(t))
+            .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    }, [letras, busqueda, filtroArtista, filtroEstado]);
+
+    const problemas = (l: Letra) => {
+        const p: string[] = [];
+        if (!l.content.trim()) p.push('sin letra');
+        if (l.content && corregirLetra(l.content) !== l.content) p.push('formato');
+        if (normalizarArtista(l.artist) !== l.artist) p.push('artista');
+        return p;
+    };
+
+    // Guarda una letra. Si cambió título o artista, borra la fila vieja en Sheets para no duplicar.
+    const guardarUna = async (l: Letra, previa: Letra | null) => {
+        const id = l.id || toSlug(`${l.artist}-${l.title}`);
+        const res = await syncFetch('/api/lyrics', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...l, id })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+        if (previa && (previa.title !== l.title || previa.artist !== l.artist)) {
+            await borrarEnSheets(previa);
+        }
+        return { id, data };
+    };
+
+    const borrarEnSheets = (l: Letra) => syncFetch(`${SHEET_URL}&${new URLSearchParams({ action: 'delete', title: l.title, artist: l.artist })}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'delete', title: l.title, artist: l.artist })
+    });
+
+    const guardarEdicion = async () => {
+        if (!editando) return;
+        if (!editando.title.trim() || !editando.content.trim()) { notificar('⚠️ Falta título o letra'); return; }
+        setGuardando(true);
+        try {
+            const limpia = { ...editando, title: editando.title.trim(), artist: normalizarArtista(editando.artist) || 'Diosmasgym' };
+            const { id, data } = await guardarUna(limpia, original);
+            invalidateSavedLyricsCache?.();
+            setLetras(prev => {
+                const sin = prev.filter(x => x.id !== (original?.id ?? '') && x.id !== id);
+                return [{ ...limpia, id }, ...sin];
+            });
+            setEditando(null); setOriginal(null);
+            notificar(data.syncedToSheets === false ? '⚠️ ' + data.message : '✅ Letra guardada');
+        } catch (e: any) {
+            notificar('❌ ' + e.message);
+        } finally {
+            setGuardando(false);
+        }
+    };
+
+    const borrar = async (l: Letra) => {
+        if (!confirm(`¿Borrar "${l.title}" de ${l.artist}? Se quita de la web y de Google Sheets.`)) return;
+        setGuardando(true);
+        try {
+            await borrarEnSheets(l);
+            const resto = letras.filter(x => x.id !== l.id);
+            await syncFetch('/api/lyrics', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ lyrics: resto })
+            });
+            invalidateSavedLyricsCache?.();
+            setLetras(resto);
+            if (editando?.id === l.id) { setEditando(null); setOriginal(null); }
+            notificar('🗑️ Letra borrada');
+        } catch (e: any) {
+            notificar('❌ ' + e.message);
+        } finally {
+            setGuardando(false);
+        }
+    };
+
+    // Aplica un cambio a varias letras seleccionadas, una por una
+    const aplicarMasivo = async (cambio: (l: Letra) => Letra, etiqueta: string) => {
+        const objetivo = letras.filter(l => seleccion.has(l.id));
+        if (!objetivo.length) return;
+        if (!confirm(`${etiqueta} en ${objetivo.length} letra(s)?`)) return;
+        setGuardando(true);
+        let ok = 0;
+        const nuevas = [...letras];
+        for (const l of objetivo) {
+            const cambiada = cambio(l);
+            if (JSON.stringify(cambiada) === JSON.stringify(l)) { ok++; continue; }
+            try {
+                await guardarUna(cambiada, l);
+                const i = nuevas.findIndex(x => x.id === l.id);
+                if (i >= 0) nuevas[i] = cambiada;
+                ok++;
+            } catch { /* sigue con las demás */ }
+        }
+        invalidateSavedLyricsCache?.();
+        setLetras(nuevas);
+        setSeleccion(new Set());
+        setGuardando(false);
+        notificar(`✅ ${ok} de ${objetivo.length} actualizadas`);
+    };
+
+    const alternar = (id: string) => setSeleccion(prev => {
+        const n = new Set(prev);
+        n.has(id) ? n.delete(id) : n.add(id);
+        return n;
+    });
+
+    const todasMarcadas = filtradas.length > 0 && filtradas.every(l => seleccion.has(l.id));
+
+    const abrir = (l: Letra) => { setEditando({ ...l }); setOriginal(l); };
+    const nueva = () => { setEditando(vacia()); setOriginal(null); };
+
+    const exportar = () => {
+        const blob = new Blob([JSON.stringify({ lyrics: letras }, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `letras-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+    };
+
+    const cuenta = (a: string) => letras.filter(l => l.artist === a).length;
+
+    return (
+        <div className="min-h-screen bg-[#050505] text-white px-4 py-6 md:px-8">
+            <div className="max-w-7xl mx-auto">
+                <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+                    <div className="flex items-center gap-3">
+                        <button onClick={() => navigate('/admin')} className="w-10 h-10 rounded-full bg-white/5 border border-white/10 hover:bg-white/10" aria-label="Volver">
+                            <i className="fa-solid fa-arrow-left" />
+                        </button>
+                        <div>
+                            <h1 className="text-2xl font-black tracking-tight">Letras</h1>
+                            <p className="text-xs text-white/40">{letras.length} letras · {ARTISTAS.map(a => `${a}: ${cuenta(a)}`).join(' · ')}</p>
+                        </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                        <button onClick={nueva} className="px-4 py-2 rounded-xl bg-[#00ffcc] text-black text-xs font-black uppercase"><i className="fa-solid fa-plus mr-2" />Nueva letra</button>
+                        <button onClick={() => navigate('/admin/lyrics-manager')} className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold"><i className="fa-solid fa-layer-group mr-2" />Subir EP / álbum</button>
+                        <button onClick={exportar} className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold"><i className="fa-solid fa-download mr-2" />Respaldo</button>
+                        <button onClick={cargar} disabled={cargando} className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold"><i className={`fa-solid fa-rotate mr-2 ${cargando ? 'fa-spin' : ''}`} />Recargar</button>
+                    </div>
+                </div>
+
+                <div className="flex flex-col md:flex-row gap-2 mb-4">
+                    <input value={busqueda} onChange={e => setBusqueda(e.target.value)} placeholder="Buscar por título, artista, álbum o texto…"
+                        className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm outline-none focus:border-[#00ffcc]" />
+                    <select value={filtroArtista} onChange={e => setFiltroArtista(e.target.value)} className="bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm">
+                        <option value="TODOS">Todos los artistas</option>
+                        {artistasEnLista.map(a => <option key={a} value={a}>{a}</option>)}
+                    </select>
+                    <select value={filtroEstado} onChange={e => setFiltroEstado(e.target.value)} className="bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm">
+                        <option value="TODOS">Todos los estados</option>
+                        <option value="LIVE">Publicadas</option>
+                        <option value="DRAFT">Borradores</option>
+                    </select>
+                </div>
+
+                {seleccion.size > 0 && (
+                    <div className="flex flex-wrap items-center gap-2 mb-4 p-3 rounded-xl bg-[#00ffcc]/10 border border-[#00ffcc]/30 text-xs">
+                        <span className="font-bold">{seleccion.size} seleccionadas</span>
+                        <span className="text-white/40">Cambiar artista a</span>
+                        <select value={artistaMasivo} onChange={e => setArtistaMasivo(e.target.value)} className="bg-black border border-white/20 rounded-lg px-2 py-1">
+                            {artistasEnLista.map(a => <option key={a} value={a}>{a}</option>)}
+                        </select>
+                        <button disabled={guardando} onClick={() => aplicarMasivo(l => ({ ...l, artist: artistaMasivo }), `Cambiar artista a ${artistaMasivo}`)} className="px-3 py-1 rounded-lg bg-[#00ffcc] text-black font-bold">Aplicar</button>
+                        <button disabled={guardando} onClick={() => aplicarMasivo(l => ({ ...l, content: corregirLetra(l.content), artist: normalizarArtista(l.artist) }), 'Corregir formato')} className="px-3 py-1 rounded-lg bg-white/10 font-bold"><i className="fa-solid fa-wand-magic-sparkles mr-1" />Corregir</button>
+                        <button disabled={guardando} onClick={() => aplicarMasivo(l => ({ ...l, status: 'LIVE' }), 'Publicar')} className="px-3 py-1 rounded-lg bg-white/10 font-bold">Publicar</button>
+                        <button disabled={guardando} onClick={() => aplicarMasivo(l => ({ ...l, status: 'DRAFT' }), 'Pasar a borrador')} className="px-3 py-1 rounded-lg bg-white/10 font-bold">Borrador</button>
+                        <button onClick={() => setSeleccion(new Set())} className="ml-auto text-white/50">Quitar selección</button>
+                    </div>
+                )}
+
+                <div className={`grid gap-4 ${editando ? 'lg:grid-cols-[1fr_1.2fr]' : ''}`}>
+                    <div className={`rounded-2xl border border-white/10 overflow-hidden ${editando ? 'hidden lg:block' : ''}`}>
+                        <div className="flex items-center gap-3 px-4 py-2 bg-white/5 text-[10px] uppercase tracking-widest text-white/40">
+                            <input type="checkbox" checked={todasMarcadas} onChange={() => setSeleccion(todasMarcadas ? new Set() : new Set(filtradas.map(l => l.id)))} />
+                            <span>{filtradas.length} resultados</span>
+                        </div>
+                        {cargando ? (
+                            <p className="p-8 text-center text-white/40 text-sm"><i className="fa-solid fa-spinner fa-spin mr-2" />Cargando letras…</p>
+                        ) : filtradas.length === 0 ? (
+                            <p className="p-8 text-center text-white/40 text-sm">No hay letras con esos filtros.</p>
+                        ) : (
+                            <ul className="divide-y divide-white/5 max-h-[70vh] overflow-y-auto">
+                                {filtradas.map(l => {
+                                    const p = problemas(l);
+                                    return (
+                                        <li key={l.id} className={`flex items-center gap-3 px-4 py-3 hover:bg-white/5 ${editando?.id === l.id ? 'bg-white/10' : ''}`}>
+                                            <input type="checkbox" checked={seleccion.has(l.id)} onChange={() => alternar(l.id)} />
+                                            <button onClick={() => abrir(l)} className="flex-1 text-left min-w-0">
+                                                <p className="font-bold text-sm truncate">{l.title || 'Sin título'}</p>
+                                                <p className="text-xs text-white/40 truncate">
+                                                    {l.artist}{l.album ? ` · ${l.album}` : ''} · {l.status === 'DRAFT' ? 'Borrador' : 'Publicada'}
+                                                    {p.length > 0 && <span className="ml-2 text-amber-400">⚠ {p.join(', ')}</span>}
+                                                </p>
+                                            </button>
+                                            <button onClick={() => borrar(l)} disabled={guardando} className="text-white/30 hover:text-red-400" aria-label="Borrar"><i className="fa-solid fa-trash" /></button>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        )}
+                    </div>
+
+                    {editando && (
+                        <div className="rounded-2xl border border-white/10 p-4 space-y-3 bg-white/[0.02]">
+                            <div className="flex items-center justify-between">
+                                <h2 className="font-black">{original ? 'Editar letra' : 'Nueva letra'}</h2>
+                                <button onClick={() => { setEditando(null); setOriginal(null); }} className="text-white/40 hover:text-white" aria-label="Cerrar"><i className="fa-solid fa-xmark" /></button>
+                            </div>
+                            <input value={editando.title} onChange={e => setEditando({ ...editando, title: e.target.value })} placeholder="Título"
+                                className="w-full bg-black border border-white/10 rounded-xl px-3 py-2 text-sm" />
+                            <div className="grid grid-cols-2 gap-2">
+                                <input list="artistas-letras" value={editando.artist} onChange={e => setEditando({ ...editando, artist: e.target.value })} placeholder="Artista"
+                                    className="bg-black border border-white/10 rounded-xl px-3 py-2 text-sm" />
+                                <datalist id="artistas-letras">{artistasEnLista.map(a => <option key={a} value={a} />)}</datalist>
+                                <select value={editando.status} onChange={e => setEditando({ ...editando, status: e.target.value })} className="bg-black border border-white/10 rounded-xl px-3 py-2 text-sm">
+                                    <option value="LIVE">Publicada</option>
+                                    <option value="DRAFT">Borrador</option>
+                                </select>
+                                <input value={editando.album || ''} onChange={e => setEditando({ ...editando, album: e.target.value || undefined })} placeholder="EP / álbum (opcional)"
+                                    className="bg-black border border-white/10 rounded-xl px-3 py-2 text-sm" />
+                                <input type="number" min={1} value={editando.track || ''} onChange={e => setEditando({ ...editando, track: Number(e.target.value) || undefined })} placeholder="Pista #"
+                                    className="bg-black border border-white/10 rounded-xl px-3 py-2 text-sm" />
+                            </div>
+                            <textarea value={editando.content} onChange={e => setEditando({ ...editando, content: e.target.value })} placeholder="Pega o escribe la letra…"
+                                className="w-full h-[45vh] bg-black border border-white/10 rounded-xl px-3 py-2 text-sm font-mono leading-relaxed" />
+                            <p className="text-[11px] text-white/30">{editando.content.split('\n').filter(Boolean).length} líneas · {editando.content.length} caracteres</p>
+                            <div className="flex flex-wrap gap-2">
+                                <button onClick={guardarEdicion} disabled={guardando} className="px-4 py-2 rounded-xl bg-[#00ffcc] text-black text-xs font-black uppercase">
+                                    {guardando ? <i className="fa-solid fa-spinner fa-spin" /> : <><i className="fa-solid fa-floppy-disk mr-2" />Guardar</>}
+                                </button>
+                                <button onClick={() => setEditando({ ...editando, content: corregirLetra(editando.content), artist: normalizarArtista(editando.artist) })} className="px-4 py-2 rounded-xl bg-white/10 text-xs font-bold">
+                                    <i className="fa-solid fa-wand-magic-sparkles mr-2" />Corregir formato
+                                </button>
+                                {original && <button onClick={() => setEditando({ ...original })} className="px-4 py-2 rounded-xl bg-white/5 text-xs font-bold">Deshacer cambios</button>}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            {aviso && <div className="fixed bottom-6 left-1/2 -translate-x-1/2 px-5 py-3 rounded-xl bg-black border border-white/20 text-sm shadow-xl z-50">{aviso}</div>}
+        </div>
+    );
+};
+
+export default LetrasAdmin;

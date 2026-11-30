@@ -104,6 +104,15 @@ const AdminDashboard: React.FC = () => {
 
     const tools = [
         {
+            id: 'letras-admin',
+            title: 'Administrar Letras',
+            description: 'Todas tus letras en un solo lugar: edítalas, corrígelas, cambia el artista (una o varias a la vez), publica, pasa a borrador, borra o sube nuevas.',
+            icon: 'fa-pen-to-square',
+            color: '#00ffcc',
+            route: '/admin/letras',
+            category: 'Letras'
+        },
+        {
             id: 'custom-promo',
             title: 'Studio HD — Diseñador de Banners',
             description: 'Motor de diseño pro con 8 estilos cinematográficos: Dark Cinematic, Gold Luxury, Neon Noir, Minimal Type, Grunge Press, Scrapbook, Film Grain y Editorial. Exporta 1920×1920 nítido.',
@@ -137,7 +146,7 @@ const AdminDashboard: React.FC = () => {
             icon: 'fa-clapperboard',
             color: '#00ffcc',
             route: '/admin/lyric-studio',
-            category: 'Contenido Audiovisual'
+            category: 'Letras'
         },
         {
             id: 'lyric-cleaner',
@@ -146,7 +155,7 @@ const AdminDashboard: React.FC = () => {
             icon: 'fa-align-left',
             color: '#10b981',
             route: '/admin/lyric-cleaner',
-            category: 'Gestión y Utilidades'
+            category: 'Letras'
         },
         {
             id: 'migracion',
@@ -236,7 +245,7 @@ const AdminDashboard: React.FC = () => {
             icon: 'fa-file-lines',
             color: '#00ffcc',
             route: '/admin/lyrics-manager',
-            category: 'Gestión y Utilidades'
+            category: 'Letras'
         },
         {
             id: 'anti-ai-watermark',
