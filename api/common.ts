@@ -3420,6 +3420,14 @@ ${sections}
         normalizeSlug(`${s.artist}-${s.name}`) === normSlug
       );
 
+      // La version nueva puede cambiar un poco el titulo ("Anacronica" -> "Anacronica (Corrido Tumbado)"):
+      // se compara tambien sin lo que va entre parentesis para tomar su portada y artista
+      if (!song) {
+        const storedTitle = storedLyrics.find(l => normalizeSlug(l.id) === normSlug || normalizeSlug(l.title) === normSlug)?.title;
+        const clavesSlug = new Set([...clavesTitulo(storedTitle || slug.replace(/-/g, ' ')), normSlug]);
+        song = songs.find(s => clavesTitulo(s.name).some(k => clavesSlug.has(k)));
+      }
+
       const songNormName = song ? normalizeSlug(song.name) : '';
 
       let matchedStored = storedLyrics.find(l =>

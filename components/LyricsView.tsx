@@ -58,13 +58,21 @@ const LyricsView: React.FC<LyricsViewProps> = ({ catalog, onPlaySong }) => {
     const slugNorm = normalize(slug);
 
     // 1. Match from catalog (by exact ID, slug, artist-name, or normalized title)
-    const matched = catalog.find(s =>
+    let matched = catalog.find(s =>
       s.id === slug ||
       generateSlug(s.name) === slug ||
       generateSlug(`${s.artist}-${s.name}`) === slug ||
       normalize(s.name) === slugNorm ||
       (s.id && normalize(s.id) === slugNorm)
     );
+    // La version nueva puede cambiar un poco el titulo ("Anacronica" -> "Anacronica (Corrido Tumbado)"):
+    // se compara tambien sin lo que va entre parentesis para tomar su portada y artista
+    if (!matched) {
+      const base = (t: string) => generateSlug(t.replace(/\s*[([][^)\]]*[)\]]/g, ''));
+      const saved = savedLyrics.find(l => generateSlug(l.title || '') === slug || l.id === slug);
+      const claves = new Set([slug, generateSlug(saved?.title || ''), base(saved?.title || '')].filter(Boolean));
+      matched = catalog.find(s => claves.has(generateSlug(s.name)) || claves.has(base(s.name)));
+    }
 
     // 2. Match from savedLyrics (by exact ID, catalog match ID, slug, or normalized title)
     const matchedSaved = savedLyrics.find(l => {
