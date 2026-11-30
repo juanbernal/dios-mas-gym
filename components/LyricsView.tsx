@@ -68,7 +68,7 @@ const LyricsView: React.FC<LyricsViewProps> = ({ catalog, onPlaySong }) => {
     // La version nueva puede cambiar un poco el titulo ("Anacronica" -> "Anacronica (Corrido Tumbado)"):
     // se compara tambien sin lo que va entre parentesis para tomar su portada y artista
     if (!matched) {
-      const base = (t: string) => generateSlug(t.replace(/\s*[([][^)\]]*[)\]]/g, ''));
+      const base = (t: string) => generateSlug(t.replace(/\s*[([][^)\]]*[)\]]/g, '').replace(/\s*\|.*$/, ''));
       const saved = savedLyrics.find(l => generateSlug(l.title || '') === slug || l.id === slug);
       const claves = new Set([slug, generateSlug(saved?.title || ''), base(saved?.title || '')].filter(Boolean));
       matched = catalog.find(s => claves.has(generateSlug(s.name)) || claves.has(base(s.name)));

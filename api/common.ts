@@ -750,7 +750,8 @@ const MIGRACION_INICIO = '2026-10-13';
 // "Anacronica (Corrido Tumbado)" tambien cuenta como "Anacronica"
 const clavesTitulo = (titulo: string): string[] => {
   const completo = generateSlug(titulo);
-  const base = generateSlug(titulo.replace(/\s*[([][^)\]]*[)\]]/g, ''));
+  // Sin lo que va entre parentesis ni lo que sigue a una barra: "Anacronica | version extendida"
+  const base = generateSlug(titulo.replace(/\s*[([][^)\]]*[)\]]/g, '').replace(/\s*\|.*$/, ''));
   return [completo, base].filter((k, i, a) => k && a.indexOf(k) === i);
 };
 
