@@ -639,8 +639,77 @@ async function fetchMusicCsvFromSheets(artist: 'diosmasgym' | 'juan614'): Promis
   }
 }
 
-function getMusicCsv(artist: 'diosmasgym' | 'juan614', force = false): Promise<string> {
-  return getSnapshotted(`music-${artist}`, () => fetchMusicCsvFromSheets(artist), csv => parseCSV(csv).length > 0, force);
+async function getMusicCsv(artist: 'diosmasgym' | 'juan614', force = false): Promise<string> {
+  const csv = await getSnapshotted(`music-${artist}`, () => fetchMusicCsvFromSheets(artist), c => parseCSV(c).length > 0, force);
+  try {
+    return agregarLanzamientosYT(csv, artist, await getLanzamientosYT(artist));
+  } catch (e: any) {
+    // Si YouTube falla se queda solo lo de la hoja
+    console.error(`[lanzamientos-yt] ${artist}:`, e?.message);
+    return csv;
+  }
+}
+
+// ── Lanzamientos de YouTube Music ──────────────────────────────────────────
+// La hoja la llena un Apps Script que a veces deja de agregar canciones (paso en noviembre 2026).
+// Para no depender de el, se leen tambien los discos del canal automatico ("- Topic") de cada
+// artista con los feeds RSS de YouTube (sin clave ni cuota) y se agrega lo que falte en la hoja.
+// Se guarda en Blob y se renueva en segundo plano cada 6 h, asi casi no gasta CPU.
+const CANAL_TOPIC: Record<'diosmasgym' | 'juan614', { id: string; artista: string }> = {
+  diosmasgym: { id: 'UCaXTzIwNoZqhHw6WpHSdnow', artista: 'Diosmasgym' },
+  juan614: { id: 'UCfg9RBFZhUhtwGuDOdD0SWQ', artista: 'Juan 614' },
+};
+interface LanzamientoYT { id: string; titulo: string; fecha: string }
+const decodeXml = (s: string) => s
+  .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+
+async function fetchLanzamientosYT(artist: 'diosmasgym' | 'juan614'): Promise<string> {
+  const html = await robustFetchText(`https://www.youtube.com/channel/${CANAL_TOPIC[artist].id}/releases?hl=es`);
+  const listas = Array.from(new Set(html.match(/OLAK5uy_[\w-]{33}/g) || [])).slice(0, 60);
+  if (!listas.length) throw new Error('YouTube no mostro discos');
+  const vistos = new Map<string, LanzamientoYT>();
+  let i = 0;
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    while (i < listas.length) {
+      const lista = listas[i++];
+      try {
+        const r = await fetch(`https://www.youtube.com/feeds/videos.xml?playlist_id=${lista}`, { signal: AbortSignal.timeout(8000) });
+        if (!r.ok) continue;
+        const xml = await r.text();
+        for (const entry of xml.split('<entry>').slice(1)) {
+          const id = entry.match(/<yt:videoId>([\w-]{11})<\/yt:videoId>/)?.[1];
+          const titulo = decodeXml(entry.match(/<title>([^<]*)<\/title>/)?.[1] || '').trim();
+          const fecha = entry.match(/<published>([^<]*)<\/published>/)?.[1] || '';
+          if (id && titulo && fecha && !vistos.has(id)) vistos.set(id, { id, titulo, fecha });
+        }
+      } catch { /* un disco que falle no detiene a los demas */ }
+    }
+  }));
+  if (!vistos.size) throw new Error('Los feeds de YouTube vinieron vacios');
+  return JSON.stringify([...vistos.values()]);
+}
+
+async function getLanzamientosYT(artist: 'diosmasgym' | 'juan614'): Promise<LanzamientoYT[]> {
+  const body = await getSnapshotted(`lanzamientos-yt-${artist}`, () => fetchLanzamientosYT(artist), b => {
+    try { return JSON.parse(b).length > 0; } catch { return false; }
+  }, false, 6 * 60 * 60 * 1000);
+  return JSON.parse(body);
+}
+
+// Agrega al CSV de la hoja las canciones publicadas desde la migracion que la hoja aun no tiene
+function agregarLanzamientosYT(csv: string, artist: 'diosmasgym' | 'juan614', lanzamientos: LanzamientoYT[]): string {
+  const enHoja = parseCSV(csv);
+  const ids = new Set(enHoja.map(s => s.id));
+  const titulos = new Set(enHoja.filter(s => (s.date || '').slice(0, 10) >= MIGRACION_INICIO).flatMap(s => clavesTitulo(s.name)));
+  const campo = (v: string) => `"${v.replace(/"/g, '""')}"`;
+  const filas = lanzamientos
+    .filter(l => l.fecha.slice(0, 10) >= MIGRACION_INICIO && !ids.has(l.id) && !clavesTitulo(l.titulo).some(k => titulos.has(k)))
+    .sort((a, b) => b.fecha.localeCompare(a.fecha))
+    .map(l => [
+      l.titulo, CANAL_TOPIC[artist].artista, `https://music.youtube.com/watch?v=${l.id}`,
+      `https://i.ytimg.com/vi/${l.id}/maxresdefault.jpg`, 'Sencillo', l.fecha.slice(0, 19) + 'Z', '',
+    ].map(campo).join(','));
+  return filas.length ? `${csv.replace(/\s+$/, '')}\n${filas.join('\n')}` : csv;
 }
 
 // Canciones ya migradas a TooLost (marcadas en Admin > Migracion): el link viejo de la
