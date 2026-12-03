@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { syncFetch } from '../../services/adminSync';
-import { invalidateSavedLyricsCache } from '../../services/musicService';
+import { invalidateSavedLyricsCache, fetchMusicCatalog } from '../../services/musicService';
+import { MusicItem } from '../../types';
 import { limpiarLetra, quitarTimestamps } from '../../services/limpiadorLetras';
 
 // Módulo de Letras: ver, editar, corregir, cambiar de artista, subir y borrar
@@ -28,7 +29,26 @@ const corregirLetra = limpiarLetra;
 
 const normalizarArtista = (a: string) => /^\s*dios ?m[aá]s ?gym\s*$/i.test(a) ? 'Diosmasgym' : /juan\s*614/i.test(a) ? 'Juan 614' : a.trim();
 
-const vacia = (): Letra => ({ id: '', title: '', artist: 'Diosmasgym', content: '', status: 'LIVE', date: new Date().toISOString() });
+// Palabras del titulo sin lo que va entre parentesis ni despues de una barra ("Perdón (Corrido)" -> perdon)
+// Igual que la web (api/common.ts): asi se decide si la pagina de la cancion encuentra su letra
+const palabras = (t: string) => toSlug((t || '').replace(/\s*[([][^)\]]*[)\]]/g, '').replace(/\s*\|.*$/, '')).split('-').filter(w => w.length > 1);
+const clavesTitulo = (t: string) => [toSlug(t), palabras(t).join('-')].filter(Boolean);
+// Palabras que casi todos los titulos tienen: no cuentan para decidir si dos se parecen
+const COMUNES = new Set('de del la el los las un una en mi tu te me no si se lo que y a al es por para con dios reflexion'.split(' '));
+const clave = (t: string) => palabras(t).filter(w => !COMUNES.has(w));
+// Que tanto se parecen dos titulos (0 a 1): palabras en comun, y 0.9 si uno contiene al otro
+const parecido = (a: string, b: string) => {
+    const pa = clave(a), pb = clave(b);
+    if (!pa.length || !pb.length) return 0;
+    const ja = pa.join(' '), jb = pb.join(' ');
+    if (ja === jb) return 1;
+    if (Math.min(pa.length, pb.length) >= 2 && (ja.includes(jb) || jb.includes(ja))) return 0.9;
+    const sb = new Set(pb);
+    const comunes = pa.filter(w => sb.has(w)).length;
+    return comunes / new Set([...pa, ...pb]).size;
+};
+
+const vacia = (): Letra =>({ id: '', title: '', artist: 'Diosmasgym', content: '', status: 'LIVE', date: new Date().toISOString() });
 
 const LetrasAdmin: React.FC = () => {
     const navigate = useNavigate();
@@ -94,6 +114,56 @@ const LetrasAdmin: React.FC = () => {
     };
 
     useEffect(() => { cargar(); }, []);
+
+    // Canciones del catalogo que todavia no tienen letra en la web
+    const [catalogo, setCatalogo] = useState<MusicItem[]>([]);
+    const [verSinLetra, setVerSinLetra] = useState(false);
+    const [eleccion, setEleccion] = useState<Record<string, string>>({});
+    useEffect(() => {
+        Promise.all([fetchMusicCatalog('diosmasgym', true), fetchMusicCatalog('juan614', true)])
+            .then(([d, j]) => setCatalogo([...d, ...j]))
+            .catch(() => notificar('⚠️ No se pudo leer el catálogo de canciones'));
+    }, []);
+
+    const conLetra = useMemo(() => letras.filter(l => l.content.trim().length > 50), [letras]);
+    const sinLetra = useMemo(() => {
+        const claves = new Set(conLetra.flatMap(l => clavesTitulo(l.title)));
+        const vistas = new Set<string>();
+        return catalogo
+            .filter(s => s.name && !clavesTitulo(s.name).some(k => claves.has(k)))
+            .filter(s => { const k = toSlug(s.name); if (vistas.has(k)) return false; vistas.add(k); return true; })
+            .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+            .map(s => ({
+                cancion: s,
+                sugerencias: conLetra
+                    .map(l => ({ letra: l, puntos: parecido(s.name, l.title) }))
+                    .filter(x => x.puntos >= 0.34)
+                    .sort((a, b) => b.puntos - a.puntos)
+                    .slice(0, 3),
+            }));
+    }, [catalogo, conLetra]);
+
+    // Copia la letra elegida con el titulo y artista de la cancion nueva (la letra original no se toca)
+    const asignar = async (s: MusicItem, l: Letra) => {
+        if (!confirm(`¿Usar la letra de "${l.title}" para "${s.name}" (${s.artist})?`)) return;
+        setGuardando(true);
+        try {
+            const nueva: Letra = { ...vacia(), title: s.name.trim(), artist: normalizarArtista(s.artist) || 'Diosmasgym', content: l.content, status: 'LIVE' };
+            const { id } = await guardarUna(nueva, null);
+            invalidateSavedLyricsCache?.();
+            setLetras(prev => [{ ...nueva, id }, ...prev]);
+            notificar(`✅ Letra asignada a "${s.name}"`);
+        } catch (e: any) {
+            notificar('❌ ' + e.message);
+        } finally {
+            setGuardando(false);
+        }
+    };
+    const escribirPara = (s: MusicItem) => {
+        setEditando({ ...vacia(), title: s.name.trim(), artist: normalizarArtista(s.artist) || 'Diosmasgym' });
+        setOriginal(null);
+        setVerSinLetra(false);
+    };
 
     const artistasEnLista = useMemo(() => Array.from(new Set([...ARTISTAS, ...letras.map(l => l.artist)])).sort(), [letras]);
 
@@ -245,6 +315,49 @@ const LetrasAdmin: React.FC = () => {
                         <button onClick={exportar} className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold"><i className="fa-solid fa-download mr-2" />Respaldo</button>
                         <button onClick={cargar} disabled={cargando} className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-xs font-bold"><i className={`fa-solid fa-rotate mr-2 ${cargando ? 'fa-spin' : ''}`} />Recargar</button>
                     </div>
+                </div>
+
+                <div className="mb-4 rounded-2xl border border-amber-500/30 bg-amber-500/5">
+                    <button onClick={() => setVerSinLetra(v => !v)} className="w-full flex items-center justify-between px-4 py-3 text-left">
+                        <span className="font-bold text-sm text-amber-200">
+                            <i className="fa-solid fa-music mr-2" />Canciones sin letra: {catalogo.length ? sinLetra.length : '…'}
+                        </span>
+                        <span className="text-xs text-white/40">{verSinLetra ? 'Ocultar' : 'Ver y asignar'} <i className={`fa-solid fa-chevron-${verSinLetra ? 'up' : 'down'} ml-1`} /></span>
+                    </button>
+                    {verSinLetra && (
+                        <ul className="divide-y divide-white/5 border-t border-white/10 max-h-[60vh] overflow-y-auto">
+                            {sinLetra.length === 0 && <li className="p-4 text-sm text-white/50">Todas las canciones del catálogo ya tienen letra 🎉</li>}
+                            {sinLetra.map(({ cancion: s, sugerencias }) => {
+                                const elegida = letras.find(l => l.id === eleccion[s.id]);
+                                return (
+                                    <li key={s.id} className="p-3 flex flex-col md:flex-row md:items-center gap-3">
+                                        <div className="flex items-center gap-3 md:w-72 shrink-0 min-w-0">
+                                            {s.cover && <img src={s.cover} alt="" className="w-10 h-10 rounded-lg object-cover shrink-0" />}
+                                            <div className="min-w-0">
+                                                <p className="font-bold text-sm truncate">{s.name}</p>
+                                                <p className="text-xs text-white/40 truncate">{s.artist} · {(s.date || '').slice(0, 10)}</p>
+                                            </div>
+                                        </div>
+                                        <div className="flex-1 flex flex-wrap items-center gap-2 text-xs">
+                                            {sugerencias.map(({ letra: l, puntos }) => (
+                                                <button key={l.id} disabled={guardando} onClick={() => asignar(s, l)} title={l.content.slice(0, 200)}
+                                                    className="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-200 font-bold hover:bg-emerald-500/25">
+                                                    <i className="fa-solid fa-link mr-1" />{l.title} <span className="text-white/40 font-normal">· {l.artist} · {Math.round(puntos * 100)}%</span>
+                                                </button>
+                                            ))}
+                                            <select value={eleccion[s.id] || ''} onChange={e => setEleccion(p => ({ ...p, [s.id]: e.target.value }))}
+                                                className="bg-black border border-white/15 rounded-lg px-2 py-1.5 max-w-[14rem]">
+                                                <option value="">{sugerencias.length ? 'Otra letra…' : 'Elegir de mis letras…'}</option>
+                                                {[...conLetra].sort((a, b) => a.title.localeCompare(b.title)).map(l => <option key={l.id} value={l.id}>{l.title} · {l.artist}</option>)}
+                                            </select>
+                                            {elegida && <button disabled={guardando} onClick={() => asignar(s, elegida)} className="px-3 py-1.5 rounded-lg bg-[#00ffcc] text-black font-bold">Asignar</button>}
+                                            <button onClick={() => escribirPara(s)} className="px-3 py-1.5 rounded-lg bg-white/10 font-bold"><i className="fa-solid fa-pen mr-1" />Escribir letra</button>
+                                        </div>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
                 </div>
 
                 <div className="flex flex-col md:flex-row gap-2 mb-4">
