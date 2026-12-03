@@ -328,7 +328,12 @@ const LetrasAdmin: React.FC = () => {
                         <ul className="divide-y divide-white/5 border-t border-white/10 max-h-[60vh] overflow-y-auto">
                             {sinLetra.length === 0 && <li className="p-4 text-sm text-white/50">Todas las canciones del catálogo ya tienen letra 🎉</li>}
                             {sinLetra.map(({ cancion: s, sugerencias }) => {
-                                const elegida = letras.find(l => l.id === eleccion[s.id]);
+                                // Buscador: de los dos artistas, por titulo o por un pedazo de la letra
+                                const q = toSlug(eleccion[s.id] || '').replace(/-/g, ' ');
+                                const encontradas = q.length < 2 ? [] : conLetra
+                                    .filter(l => toSlug(`${l.title} ${l.artist}`).replace(/-/g, ' ').includes(q) || toSlug(l.content).replace(/-/g, ' ').includes(q))
+                                    .sort((a, b) => Number(toSlug(b.title).replace(/-/g, ' ').includes(q)) - Number(toSlug(a.title).replace(/-/g, ' ').includes(q)))
+                                    .slice(0, 8);
                                 return (
                                     <li key={s.id} className="p-3 flex flex-col md:flex-row md:items-center gap-3">
                                         <div className="flex items-center gap-3 md:w-72 shrink-0 min-w-0">
@@ -345,13 +350,27 @@ const LetrasAdmin: React.FC = () => {
                                                     <i className="fa-solid fa-link mr-1" />{l.title} <span className="text-white/40 font-normal">· {l.artist} · {Math.round(puntos * 100)}%</span>
                                                 </button>
                                             ))}
-                                            <select value={eleccion[s.id] || ''} onChange={e => setEleccion(p => ({ ...p, [s.id]: e.target.value }))}
-                                                className="bg-black border border-white/15 rounded-lg px-2 py-1.5 max-w-[14rem]">
-                                                <option value="">{sugerencias.length ? 'Otra letra…' : 'Elegir de mis letras…'}</option>
-                                                {[...conLetra].sort((a, b) => a.title.localeCompare(b.title)).map(l => <option key={l.id} value={l.id}>{l.title} · {l.artist}</option>)}
-                                            </select>
-                                            {elegida && <button disabled={guardando} onClick={() => asignar(s, elegida)} className="px-3 py-1.5 rounded-lg bg-[#00ffcc] text-black font-bold">Asignar</button>}
+                                            <div className="relative">
+                                                <i className="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-white/30" />
+                                                <input value={eleccion[s.id] || ''} onChange={e => setEleccion(p => ({ ...p, [s.id]: e.target.value }))}
+                                                    placeholder="Buscar en mis letras (título o una frase)…"
+                                                    className="bg-black border border-white/15 rounded-lg pl-7 pr-2 py-1.5 w-64 outline-none focus:border-[#00ffcc]" />
+                                            </div>
                                             <button onClick={() => escribirPara(s)} className="px-3 py-1.5 rounded-lg bg-white/10 font-bold"><i className="fa-solid fa-pen mr-1" />Escribir letra</button>
+                                            {q.length >= 2 && (
+                                                <div className="w-full mt-1 rounded-lg border border-white/10 bg-black/60 divide-y divide-white/5">
+                                                    {encontradas.length === 0 && <p className="px-3 py-2 text-white/40">Ninguna letra de Diosmasgym ni de Juan 614 coincide con "{eleccion[s.id]}"</p>}
+                                                    {encontradas.map(l => (
+                                                        <div key={l.id} className="flex items-center gap-2 px-3 py-2">
+                                                            <div className="flex-1 min-w-0">
+                                                                <p className="font-bold truncate">{l.title} <span className="text-white/40 font-normal">· {l.artist}{l.status === 'DRAFT' ? ' · borrador' : ''}</span></p>
+                                                                <p className="text-white/40 truncate">{l.content.replace(/\s+/g, ' ').slice(0, 110)}</p>
+                                                            </div>
+                                                            <button disabled={guardando} onClick={() => asignar(s, l)} className="px-3 py-1 rounded-lg bg-[#00ffcc] text-black font-bold shrink-0">Asignar</button>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
                                         </div>
                                     </li>
                                 );
