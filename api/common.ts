@@ -3320,6 +3320,26 @@ ${sections}
       // Los proximos lanzamientos (prx-*) vienen del sheet y no estan en el catalogo:
       // la pagina existe (cuenta regresiva), asi que no es 404, solo noindex.
       const isUpcoming = id.startsWith('prx-');
+      // Enlace de una cancion de la distribuidora anterior (ya no esta en el catalogo publico, pero
+      // sigue compartido en redes): se manda a su version nueva o, si aun no se vuelve a publicar, a su letra
+      if (!song && !isUpcoming && id !== 'custom' && !(req.query.title && req.query.artist)) {
+        try {
+          const completo = [
+            ...parseCSV(await getCatalogCsv('diosmasgym', false, true)),
+            ...parseCSV(await getCatalogCsv('juan614', false, true)),
+          ];
+          const vieja = completo.find(s => s.url && s.url.includes(id));
+          if (vieja?.name) {
+            const claves = clavesTitulo(vieja.name);
+            const nueva = songs.find(s => clavesTitulo(s.name).some(k => claves.includes(k)));
+            res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=604800');
+            if (nueva) return res.redirect(301, `/link/${encodeURIComponent(nueva.id)}`);
+            return res.redirect(302, `/letra/${generateSlug(vieja.name)}`);
+          }
+        } catch (e: any) {
+          console.error('[smartlink] buscar cancion vieja:', e?.message);
+        }
+      }
       if (!song && !isUpcoming && id !== 'custom' && !(req.query.title && req.query.artist)) {
         html = html.replace(
           /<meta\s+name=["']robots["']\s+content=["'][^"']*["']\s*\/?>/i,
