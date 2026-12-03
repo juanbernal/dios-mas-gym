@@ -799,7 +799,8 @@ function filtrarCatalogo(csv: string, migradas: Set<string>, canales: Record<str
     if (soloNuevas && /^\d{4}-\d{2}-\d{2}/.test(fecha) && fecha < MIGRACION_INICIO) return [];
     const id = fila.match(YT_ID_RE)?.[1];
     if (!id) return [fila];
-    if (migradas.has(id)) return [];
+    // Solo se quita el link viejo: lo publicado desde el inicio de la migracion ya es la version de TooLost
+    if (migradas.has(id) && !(/^\d{4}-\d{2}-\d{2}/.test(fecha) && fecha >= MIGRACION_INICIO)) return [];
     const canal = canales[id];
     if (canal === undefined) sinCanal.push(id);
     else if (canal !== '?' && !esCanalPropio(canal)) return [];
