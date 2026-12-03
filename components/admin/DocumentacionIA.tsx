@@ -294,7 +294,7 @@ const DocumentacionIA: React.FC = () => {
             <p className="font-black">3. El lanzamiento <span className="text-white/40 font-normal text-xs">(cambia en cada documento)</span></p>
             {(lanz.nombre || pistasTxt) && <button onClick={() => { setLanz(VACIO); setPistasTxt(''); }} className="text-xs text-white/50 hover:text-white"><i className="fas fa-eraser mr-1.5"></i>Limpiar</button>}
           </div>
-          {desdeMigracion && <p className="text-[11px] text-emerald-300/80 -mt-2"><i className="fas fa-circle-check mr-1.5"></i>Datos traídos de Migración a TooLost. Revisa que el orden de las canciones sea el mismo que en TooLost.</p>}
+          {desdeMigracion && <p className="text-[11px] text-emerald-300/80 -mt-2"><i className="fas fa-circle-check mr-1.5"></i>Datos traídos de Migración a TooLost. Deja solo las canciones que de verdad subiste, en el mismo orden que en TooLost: el PDF lista exactamente estos renglones.</p>}
           <div className="grid md:grid-cols-[1fr_160px_150px] gap-3">
             <label className={etiqueta}>Nombre (igual que en TooLost)<input value={lanz.nombre} onChange={e => setLanz({ ...lanz, nombre: e.target.value })} placeholder="Ej. Somos o No Somos (Confesión de un Pecador)" className={campo} /></label>
             <label className={etiqueta}>Artista

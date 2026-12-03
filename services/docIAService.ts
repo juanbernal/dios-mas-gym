@@ -196,7 +196,8 @@ export function crearPDF(c: ConfigIA, l: LanzamientoIA): jsPDF {
   doc.text('AI-Assisted Content - Distribution Rights Documentation', W / 2, y + 16, { align: 'center' });
   y += 34;
   mixta([['Artist: ', true], [`${l.artista}    `, false], ['Legal name: ', true], [c.nombreLegal, false]]);
-  mixta([['Release: ', true], [`${l.nombre}    `, false], ['Type: ', true], [`${TIPO_EN[l.tipo]} (${pistas.length} track${pistas.length === 1 ? '' : 's'})`, false]]);
+  mixta([['Release: ', true], [`${l.nombre}    `, false], ['Type: ', true], [TIPO_EN[l.tipo], false]]);
+  // Sin numero de canciones: la lista de la seccion 3 ya dice cuales son, tal como se escribieron
   const linea3: [string, boolean][] = [['AI tool used: ', true], [`${herramienta}    `, false]];
   if (l.fecha) linea3.push(['Original release date: ', true], [fechaIngles(l.fecha), false]);
   mixta(linea3);
