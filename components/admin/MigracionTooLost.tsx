@@ -8,6 +8,9 @@ import {
 
 // Mismo dia que en el servidor (api/common.ts): desde aqui todo se publico ya con TooLost
 const MIGRACION_INICIO = '2026-10-13';
+// Propuestas a las que dijiste "No, todavía no": no se vuelven a proponer en este navegador
+const DESCARTADAS_KEY = 'migracion_propuestas_descartadas';
+interface Propuesta { id: string; titulo: string; artista: string; disco: string; motivo: string }
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const TIPO_COLOR: Record<Disco['tipo'], string> = {
   Sencillo: 'bg-violet-500/15 text-violet-300', EP: 'bg-sky-500/15 text-sky-300', 'Álbum': 'bg-amber-500/15 text-amber-300', 'Sin disco': 'bg-white/10 text-white/50',
@@ -57,7 +60,7 @@ const MigracionTooLost: React.FC = () => {
       setDiscos(armados);
       setEstado(est);
       listo.current = true;
-      marcarYaSubidas(canciones, armados, est);
+      setPropuestas(detectarYaSubidas(canciones, armados, est));
     } catch (e: any) {
       setError(e?.message || 'No se pudo cargar');
     } finally {
@@ -79,8 +82,10 @@ const MigracionTooLost: React.FC = () => {
     });
   };
   // Lo publicado desde el inicio de la migracion ya esta en TooLost: esa cancion y su version
-  // vieja (mismo titulo, aunque cambie lo que va entre parentesis) se marcan solas como publicadas
-  const marcarYaSubidas = (canciones: { name: string; url?: string; date?: string }[], armados: Disco[], est: EstadoMigracion) => {
+  // vieja (mismo titulo, aunque cambie lo que va entre parentesis) se PROPONEN como ya subidas;
+  // tu confirmas cada una (o todas) y entonces se marcan
+  const [propuestas, setPropuestas] = useState<Propuesta[]>([]);
+  const detectarYaSubidas = (canciones: { name: string; url?: string; date?: string }[], armados: Disco[], est: EstadoMigracion): Propuesta[] => {
     const ytId = (u?: string) => u?.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/)?.[1];
     const claves = (t: string) => {
       const completo = norm(t);
@@ -88,13 +93,40 @@ const MigracionTooLost: React.FC = () => {
       return [completo, base].filter(Boolean);
     };
     const nuevas = canciones.filter(c => (c.date || '').slice(0, 10) >= MIGRACION_INICIO);
-    const idsNuevas = new Set(nuevas.map(c => ytId(c.url)).filter(Boolean) as string[]);
-    const titulosNuevos = new Set(nuevas.flatMap(c => claves(c.name)));
+    const porId = new Map(nuevas.map(c => [ytId(c.url), c] as const));
+    const porTitulo = new Map<string, { name: string; date?: string }>();
+    nuevas.forEach(c => claves(c.name).forEach(k => { if (!porTitulo.has(k)) porTitulo.set(k, c); }));
     const hecho = (s: Estado) => ['subido', 'publicado', 'omitir'].includes(s);
-    const pistasPorMarcar = armados.flatMap(d => d.pistas)
-      .filter(p => !hecho(estadoPista(est, p.id)) && (idsNuevas.has(p.id) || claves(p.titulo).some(k => titulosNuevos.has(k))))
-      .map(p => p.id);
-    if (!pistasPorMarcar.length) return;
+    let descartadas: string[] = [];
+    try { descartadas = JSON.parse(localStorage.getItem(DESCARTADAS_KEY) || '[]'); } catch { /* sin memoria del navegador */ }
+    const vistas = new Set<string>();
+    return armados.flatMap(d => d.pistas.map(p => ({ d, p })))
+      .filter(({ p }) => !hecho(estadoPista(est, p.id)) && !descartadas.includes(p.id) && !vistas.has(p.id) && (vistas.add(p.id), true))
+      .flatMap(({ d, p }) => {
+        const misma = porId.get(p.id);
+        if (misma) return [{ id: p.id, titulo: p.titulo, artista: d.artista, disco: d.nombre, motivo: `Se publicó el ${fechaCorta((misma.date || '').slice(0, 10))} (ya es de TooLost)` }];
+        const k = claves(p.titulo).find(k => porTitulo.has(k));
+        if (!k) return [];
+        const nueva = porTitulo.get(k)!;
+        return [{ id: p.id, titulo: p.titulo, artista: d.artista, disco: d.nombre, motivo: `Ya hay versión nueva: “${nueva.name}” (${fechaCorta((nueva.date || '').slice(0, 10))})` }];
+      });
+  };
+  const descartar = (ids: string[]) => {
+    setPropuestas(prev => prev.filter(x => !ids.includes(x.id)));
+    try {
+      const prev: string[] = JSON.parse(localStorage.getItem(DESCARTADAS_KEY) || '[]');
+      localStorage.setItem(DESCARTADAS_KEY, JSON.stringify(Array.from(new Set([...prev, ...ids]))));
+    } catch { /* sin memoria del navegador: solo se quita de la lista por ahora */ }
+  };
+  const confirmarSubidas = (ids: string[]) => {
+    if (!ids.length) return;
+    setPropuestas(prev => prev.filter(x => !ids.includes(x.id)));
+    marcarSubidas(ids);
+    avisar(`${ids.length} ${ids.length === 1 ? 'canción marcada' : 'canciones marcadas'} como ya subida${ids.length === 1 ? '' : 's'} a TooLost`);
+  };
+  const marcarSubidas = (pistasPorMarcar: string[]) => {
+    const hecho = (s: Estado) => ['subido', 'publicado', 'omitir'].includes(s);
+    const armados = discos;
     const marcadas = new Set(pistasPorMarcar);
     cambiar(e => {
       let next = conEstadoPistas(e, pistasPorMarcar, 'publicado');
@@ -108,7 +140,24 @@ const MigracionTooLost: React.FC = () => {
       });
       return next;
     });
-    avisar(`${pistasPorMarcar.length} canciones marcadas como ya subidas a TooLost`);
+  };
+
+  // Canciones elegidas (de uno o varios discos) para hacer un solo PDF de IA
+  const [paraPDF, setParaPDF] = useState<{ id: string; titulo: string; artista: string; disco: string }[]>([]);
+  const elegidaPDF = (id: string) => paraPDF.some(x => x.id === id);
+  const alternarPDF = (d: Disco, p: Disco['pistas'][number]) => setParaPDF(prev =>
+    prev.some(x => x.id === p.id) ? prev.filter(x => x.id !== p.id) : [...prev, { id: p.id, titulo: p.titulo, artista: d.artista, disco: d.nombre }]);
+  const hacerPDF = () => {
+    if (!paraPDF.length) return;
+    const discosUsados = Array.from(new Set(paraPDF.map(x => x.disco)));
+    const artistas = paraPDF.map(x => x.artista);
+    const artista = artistas.sort((a, b) => artistas.filter(x => x === b).length - artistas.filter(x => x === a).length)[0];
+    const n = paraPDF.length;
+    navigate('/admin/documentacion-ia', { state: { lanzamiento: {
+      artista, nombre: discosUsados.length === 1 ? discosUsados[0] : '',
+      tipo: n === 1 ? 'Sencillo' : n <= 6 ? 'EP' : 'Álbum', fecha: '', sello: '',
+      pistas: paraPDF.map(x => x.titulo),
+    } } });
   };
 
   const setDisco = (key: string, datos: Partial<DatosDisco>) =>
@@ -218,6 +267,31 @@ const MigracionTooLost: React.FC = () => {
             </div>
             {stats.sinDisco > 0 && <p className="text-[11px] text-white/45 mt-3"><i className="fas fa-circle-info mr-1.5"></i>{stats.sinDisco} canciones solo están como video en YouTube (no salieron por distribuidora). Están al final, por si quieres subirlas como sencillos nuevos.</p>}
 
+            {/* Propuestas: canciones que parecen ya subidas a TooLost */}
+            {propuestas.length > 0 && (
+              <div className="mt-5 rounded-2xl border border-sky-400/30 bg-sky-500/[0.06]">
+                <div className="flex flex-wrap items-center justify-between gap-2 p-3 border-b border-white/10">
+                  <p className="font-bold text-sm text-sky-200"><i className="fas fa-wand-magic-sparkles mr-2"></i>Detecté {propuestas.length} {propuestas.length === 1 ? 'canción que parece' : 'canciones que parecen'} ya subida{propuestas.length === 1 ? '' : 's'} a TooLost</p>
+                  <div className="flex gap-2">
+                    <button onClick={() => { if (confirm(`¿Marcar las ${propuestas.length} como ya subidas?`)) confirmarSubidas(propuestas.map(x => x.id)); }} className="px-3 py-1.5 rounded-lg bg-emerald-500 text-black text-xs font-black">Sí, todas</button>
+                    <button onClick={() => descartar(propuestas.map(x => x.id))} className="px-3 py-1.5 rounded-lg bg-white/10 text-xs font-bold">Ninguna</button>
+                  </div>
+                </div>
+                <ul className="divide-y divide-white/5 max-h-[45vh] overflow-y-auto">
+                  {propuestas.map(x => (
+                    <li key={x.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-bold truncate">{x.titulo}</span>
+                        <span className="block text-[11px] text-white/45 truncate">{x.artista} · {x.disco} · <span className="text-sky-200/80">{x.motivo}</span></span>
+                      </span>
+                      <button onClick={() => confirmarSubidas([x.id])} className="px-2.5 py-1 rounded-md bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 text-[11px] font-black"><i className="fas fa-check mr-1"></i>Sí, ya se subió</button>
+                      <button onClick={() => descartar([x.id])} className="px-2.5 py-1 rounded-md bg-white/5 text-[11px] font-bold text-white/60">No</button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
             {/* Siguiente */}
             {siguiente && (
               <button onClick={() => { setAbierto(siguiente.key); setQ(''); setFiltroEstado('faltan'); setTipo('todos'); setTimeout(() => document.getElementById(`disco-${siguiente.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50); }}
@@ -287,7 +361,14 @@ const MigracionTooLost: React.FC = () => {
                     {abiertoEste && (
                       <div className="border-t border-white/10 p-4 grid md:grid-cols-[1fr_260px] gap-5">
                         <div className="min-w-0">
-                          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/45 mb-2">Canciones (cada una tiene su propio estado)</p>
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/45">Canciones (cada una tiene su propio estado)</p>
+                            <button onClick={() => {
+                              const todas = d.pistas.every(p => elegidaPDF(p.id));
+                              setParaPDF(prev => todas ? prev.filter(x => !d.pistas.some(p => p.id === x.id))
+                                : [...prev, ...d.pistas.filter(p => !prev.some(x => x.id === p.id)).map(p => ({ id: p.id, titulo: p.titulo, artista: d.artista, disco: d.nombre }))]);
+                            }} className="text-[10px] font-bold text-amber-200/80 hover:text-amber-200"><i className="fas fa-file-shield mr-1"></i>{d.pistas.every(p => elegidaPDF(p.id)) ? 'Quitar todas del PDF' : 'Elegir todas para PDF'}</button>
+                          </div>
                           <ol className="flex flex-col gap-1">
                             {d.pistas.map((p, i) => {
                               const estP = estadoPista(estado, p.id);
@@ -295,6 +376,7 @@ const MigracionTooLost: React.FC = () => {
                               const hecha = estP === 'subido' || estP === 'publicado';
                               return (
                               <li key={p.id} className="flex flex-wrap items-start gap-2.5 rounded-lg px-2 py-1.5 hover:bg-white/5">
+                                <input type="checkbox" checked={elegidaPDF(p.id)} onChange={() => alternarPDF(d, p)} className="mt-1 accent-amber-400" title="Elegir para el PDF de IA" aria-label={`Elegir ${p.titulo} para el PDF`} />
                                 <span className="text-xs text-white/40 w-5 text-right mt-0.5">{i + 1}.</span>
                                 <span className="min-w-0 flex-1">
                                   <span className={`block text-sm ${hecha ? 'text-white/45 line-through' : estP === 'omitir' ? 'text-white/35' : 'text-white/90'}`}>{p.titulo}</span>
@@ -367,6 +449,17 @@ const MigracionTooLost: React.FC = () => {
           </>
         )}
       </div>
+
+      {paraPDF.length > 0 && (
+        <div className="fixed bottom-4 left-3 right-3 md:left-1/2 md:right-auto md:-translate-x-1/2 md:w-[560px] z-40 rounded-2xl border border-amber-400/40 bg-[#0d0f16] shadow-2xl p-3 flex flex-wrap items-center gap-2">
+          <span className="flex-1 min-w-0 text-sm">
+            <b className="text-amber-200">{paraPDF.length} {paraPDF.length === 1 ? 'canción' : 'canciones'}</b> para el PDF
+            <span className="block text-[11px] text-white/45 truncate">{paraPDF.map(x => x.titulo).join(' · ')}</span>
+          </span>
+          <button onClick={hacerPDF} className="px-3 py-2 rounded-xl bg-amber-400 text-black text-xs font-black"><i className="fas fa-file-shield mr-1.5"></i>Hacer PDF</button>
+          <button onClick={() => setParaPDF([])} className="px-3 py-2 rounded-xl bg-white/10 text-xs font-bold">Quitar</button>
+        </div>
+      )}
 
       {aviso && <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-emerald-500 text-black text-sm font-black shadow-xl">{aviso}</div>}
     </div>
