@@ -678,7 +678,7 @@ const DynamicBanner = ({ isJuan, onSubscribe }: { isJuan: boolean, onSubscribe?:
             selected.url = 'https://instagram.com/juan614oficial';
         }
         if (isJuan && selected.id === 'merch') {
-            selected.url = 'https://juan614.diosmasgym.com/';
+            selected.url = 'https://www.diosmasgym.com/bio/juan614';
         }
         setBanner(selected);
     }, [isJuan]);
@@ -1198,7 +1198,7 @@ const SmartLinkView: React.FC = () => {
         card: 'bg-[#0b1f36]/55 border-[#4a90d9]/15',
         chip: 'bg-[#0b1f36]/60 border-[#4a90d9]/20 hover:border-[#4a90d9]/50',
         round: 'bg-[#0b1f36]/60 border-[#4a90d9]/20 hover:bg-[#4a90d9] hover:text-black',
-        logo: '/logo-juan614-v2-sm.webp', brand: 'Juan 614', home: 'https://juan614.diosmasgym.com/', siteLabel: 'Sitio Web Oficial',
+        logo: '/logo-juan614-v2-sm.webp', brand: 'Juan 614', home: 'https://www.diosmasgym.com/bio/juan614', siteLabel: 'Sitio Web Oficial',
         verseTitle: 'Palabra de esperanza', verseIcon: 'fa-book-bible', verseRef: 'text-[#4a90d9]/70',
         shareTitle: 'Compartir', shareText: `Escucha esto: "${song.name}" de ${song.artist}: `,
         showX: false, dedicate: false, temple: false,

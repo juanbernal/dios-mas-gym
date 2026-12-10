@@ -381,7 +381,6 @@ const AnalyticsDashboard: React.FC = () => {
                                 <p className="text-white/45 text-[10px] leading-relaxed">
                                     💡 <strong>¡100% Automático en esta App!</strong> Al haber ingresado al panel de administración, el sistema te reconoce y excluye tu tráfico permanentemente en este dispositivo.
                                     <br />
-                                    <span className="text-white/30 block mt-1.5 leading-relaxed">Para tus páginas externas (ej: <code className="text-white/50 font-normal">tu-usuario.github.io/proyecto/</code> o <code className="text-white/50 font-normal">mi-sitio.vercel.app</code>), como los navegadores bloquean compartir almacenamiento entre distintos dominios por seguridad, solo debes visitarlas una vez en este navegador agregando <code className="text-white bg-white/5 px-2 py-0.5 rounded font-mono font-normal">?admin=true</code> al final del enlace para que la exclusión se active allí también.</span>
                                 </p>
                             </div>
                         </div>

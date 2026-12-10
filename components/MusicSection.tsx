@@ -17,7 +17,7 @@ const MusicSection: React.FC<MusicSectionProps> = ({ artist, catalog, onPlay, ra
     : "Corridos, banda sinaloense y calle con propósito";
   const artistLogo = isDios ? '/logo-diosmasgym-md.webp' : '/logo-juan614-v2-md.webp';
   // Diosmasgym ya no tiene sitio aparte: su boton lleva al perfil de Spotify para ganar seguidores
-  const artistUrl = isDios ? 'https://open.spotify.com/intl-es/artist/2mEoedcjDJ7x6SCVLMI4Do' : 'https://juan614.diosmasgym.com/';
+  const artistUrl = isDios ? 'https://open.spotify.com/intl-es/artist/2mEoedcjDJ7x6SCVLMI4Do' : 'https://www.diosmasgym.com/bio/juan614';
   const accentBlue = isDios ? '#2563a8' : '#1e3a5f';
 
   const [visibleCount, setVisibleCount] = useState(12);

@@ -5,7 +5,7 @@ import { syncFetch } from '../../services/adminSync';
 
 const brandingData = {
   none: { name: "", link: "" },
-  juan614: { name: "Juan 614", link: "juan614.diosmasgym.com" },
+  juan614: { name: "Juan 614", link: "diosmasgym.com" },
   diosmasgym: { name: "Diosmasgym", link: "diosmasgym.com" }
 };
 
@@ -1647,7 +1647,7 @@ const LyricStudio: React.FC = () => {
                           className="w-full bg-[#0a0a14]/80 border border-white/10 p-2.5 text-[10px] rounded-xl outline-none text-white focus:border-[#c5a059]/30 transition-all font-bold"
                       >
                           <option value="none">Sin Marca de Agua</option>
-                          <option value="juan614">Juan 614 - juan614.diosmasgym.com</option>
+                          <option value="juan614">Juan 614 - diosmasgym.com/bio/juan614</option>
                           <option value="diosmasgym">Diosmasgym - diosmasgym.com</option>
                       </select>
                   </div>

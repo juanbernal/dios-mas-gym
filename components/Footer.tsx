@@ -97,7 +97,7 @@ const Footer: React.FC = () => {
             <div className="flex flex-col gap-3">
               {[
                 { label: 'Diosmasgym', href: 'https://diosmasgym.com' },
-                { label: 'Juan 614', href: 'https://juan614.diosmasgym.com' }
+                { label: 'Juan 614', href: 'https://www.diosmasgym.com/bio/juan614' }
               ].map(link => (
                 <a key={link.href} href={link.href} target="_blank" rel="noreferrer"
                   className="label-tag group flex items-center gap-2 transition-all"

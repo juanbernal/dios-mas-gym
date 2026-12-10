@@ -235,7 +235,7 @@ const LinkBioPublic: React.FC = () => {
 
                         <div className="mt-6 text-center">
                             <a
-                                href={artist === 'juan614' ? 'https://juan614.diosmasgym.com/' : 'https://diosmasgym.com/'}
+                                href={artist === 'juan614' ? 'https://www.diosmasgym.com/bio/juan614' : 'https://diosmasgym.com/'}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 onClick={() => trackEvent('music_catalog_click', {artist: artist || 'diosmasgym'})}
