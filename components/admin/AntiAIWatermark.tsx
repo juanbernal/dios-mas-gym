@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as piexif from 'piexifjs';
+import { fetchAllSavedLyrics } from '../../services/musicService';
 
 type QueueItem = { id: string; name: string; src: string; width: number; height: number };
 
@@ -57,10 +58,60 @@ const DEFAULT_SETTINGS: Record<string, any> = {
     watermarkOpacity: 8,
     watermarkSize: 35,
     injectExif: true,
+    // Foto: recorte por formato y ajustes de color
+    cropFormat: 'original',
+    cropX: 50,
+    cropY: 50,
+    brightness: 0,
+    contrast: 0,
+    saturation: 0,
+    warmth: 0,
+    // Frase sobre la imagen (por ejemplo, de una letra)
+    quoteText: '',
+    quoteFont: 'serif',
+    quotePosition: 'center',
+    quoteSize: 6,
+    quoteColor: 'white',
+};
+
+const PLANTILLAS_KEY = 'mando_ejecutivo_plantillas_v1';
+
+// Formatos de recorte (ancho / alto)
+const CROP_FORMATS: { id: string; label: string; hint: string; ratio: number }[] = [
+    { id: 'original', label: 'Original', hint: 'Sin recortar', ratio: 0 },
+    { id: '1:1', label: 'Post 1:1', hint: 'Instagram / Facebook cuadrado', ratio: 1 },
+    { id: '4:5', label: 'Vertical 4:5', hint: 'Post vertical de Instagram', ratio: 4 / 5 },
+    { id: '9:16', label: 'Historia 9:16', hint: 'Historias, Reels, TikTok y Shorts', ratio: 9 / 16 },
+    { id: '16:9', label: 'YouTube 16:9', hint: 'Miniatura o portada de YouTube', ratio: 16 / 9 },
+];
+
+// Filtros listos: brillo, contraste, saturacion, calidez
+const FILTROS: { id: string; label: string; v: [number, number, number, number] }[] = [
+    { id: 'natural', label: 'Natural', v: [0, 0, 0, 0] },
+    { id: 'cine', label: 'Cine', v: [-5, 20, -15, 10] },
+    { id: 'bn', label: 'B/N dramático', v: [0, 35, -100, 0] },
+    { id: 'dorado', label: 'Dorado', v: [5, 10, 10, 30] },
+    { id: 'frio', label: 'Frío', v: [0, 10, -10, -30] },
+    { id: 'vivo', label: 'Vivo', v: [5, 15, 35, 0] },
+];
+
+const QUOTE_FONTS: Record<string, { label: string; css: string; weight: string }> = {
+    serif: { label: 'Elegante', css: 'Georgia, "Times New Roman", serif', weight: 'italic 600' },
+    bold: { label: 'Fuerte', css: 'Montserrat, Inter, sans-serif', weight: '900' },
+    clean: { label: 'Limpia', css: 'Inter, Arial, sans-serif', weight: '600' },
+    script: { label: 'Manuscrita', css: '"Segoe Script", "Brush Script MT", cursive', weight: '400' },
 };
 
 // Perfiles de un clic (los ajustes que no se mencionan se conservan)
 const PRESETS: { id: string; label: string; icon: string; hint: string; settings: Record<string, any> }[] = [
+    { id: 'lanzamiento', label: 'Lanzamiento', icon: 'fa-compact-disc', hint: 'Dorado y elegante, para anunciar una canción nueva',
+      settings: { logoSelection: 'diosmasgym', showSocials: true, showMusicPlatforms: true, ribbonStyle: 'bottom', ribbonColor: 'gold', watermarkEnabled: false, frameStyle: 'luxury-gold', vignetteEnabled: true, vignetteStrength: 40, brightness: 0, contrast: 10, saturation: 10, warmth: 15 } },
+    { id: 'versiculo', label: 'Versículo', icon: 'fa-book-bible', hint: 'Limpio, oscuro y con la frase al centro',
+      settings: { logoSelection: 'diosmasgym', logoSize: 12, showSocials: false, showMusicPlatforms: false, showText: true, ribbonStyle: 'none', watermarkEnabled: false, frameStyle: 'none', vignetteEnabled: true, vignetteStrength: 60, brightness: -15, contrast: 5, saturation: -25, warmth: 0, quoteFont: 'serif', quotePosition: 'center', quoteColor: 'white' } },
+    { id: 'gym', label: 'Gym', icon: 'fa-dumbbell', hint: 'Oscuro, con mucho contraste y fuerza',
+      settings: { logoSelection: 'mando', showSocials: true, showMusicPlatforms: false, ribbonStyle: 'none', watermarkEnabled: false, frameStyle: 'none', vignetteEnabled: true, vignetteStrength: 70, brightness: -5, contrast: 30, saturation: -35, warmth: 0, quoteFont: 'bold', quoteColor: 'white' } },
+    { id: 'juan614', label: 'Juan 614', icon: 'fa-hat-cowboy', hint: 'Cálido, estilo regional',
+      settings: { logoSelection: 'juan614', showMusicPlatforms: true, ribbonStyle: 'bottom', ribbonColor: 'black', ribbonText: 'Puro Chihuahua', watermarkEnabled: false, frameStyle: 'vintage-film', vignetteEnabled: true, vignetteStrength: 45, brightness: 0, contrast: 10, saturation: 5, warmth: 25 } },
     { id: 'oficial', label: 'Oficial', icon: 'fa-shield-halved', hint: 'Sello, redes, listón y marca de fondo',
       settings: { logoSelection: 'mando', showSocials: true, showMusicPlatforms: true, ribbonStyle: 'bottom', watermarkEnabled: true, showText: true, textPosition: 'bottom', frameStyle: 'none', vignetteEnabled: false } },
     { id: 'sello-redes', label: 'Sello + redes', icon: 'fa-share-nodes', hint: 'Logo y tus redes, sin listón ni marca de fondo',
@@ -75,7 +126,7 @@ const AntiAIWatermark: React.FC = () => {
     const navigate = useNavigate();
     const [imageSrc, setImageSrc] = useState<string | null>(null);
     const [originalSize, setOriginalSize] = useState<{width: number, height: number} | null>(null);
-    const [activeTab, setActiveTab] = useState<'logo' | 'ribbon' | 'socials' | 'watermark' | 'frames'>('logo');
+    const [activeTab, setActiveTab] = useState<'foto' | 'frase' | 'logo' | 'ribbon' | 'socials' | 'watermark' | 'frames'>('foto');
     
     // Logo States
     const [logoSelection, setLogoSelection] = useState<'mando' | 'diosmasgym' | 'juan614' | 'none'>('mando');
@@ -142,6 +193,26 @@ const AntiAIWatermark: React.FC = () => {
     const [watermarkSize, setWatermarkSize] = useState<number>(35);
 
     const [injectExif, setInjectExif] = useState<boolean>(true);
+    const [cropFormat, setCropFormat] = useState<string>('original');
+    const [cropX, setCropX] = useState<number>(50);
+    const [cropY, setCropY] = useState<number>(50);
+    const [brightness, setBrightness] = useState<number>(0);
+    const [contrast, setContrast] = useState<number>(0);
+    const [saturation, setSaturation] = useState<number>(0);
+    const [warmth, setWarmth] = useState<number>(0);
+    const [quoteText, setQuoteText] = useState<string>('');
+    const [quoteFont, setQuoteFont] = useState<string>('serif');
+    const [quotePosition, setQuotePosition] = useState<'top' | 'center' | 'bottom'>('center');
+    const [quoteSize, setQuoteSize] = useState<number>(6);
+    const [quoteColor, setQuoteColor] = useState<'white' | 'gold' | 'black'>('white');
+    const [showSafeZone, setShowSafeZone] = useState<boolean>(true);
+    const [plantillas, setPlantillas] = useState<{ nombre: string; settings: Record<string, any> }[]>(() => {
+        try { return JSON.parse(localStorage.getItem(PLANTILLAS_KEY) || '[]'); } catch { return []; }
+    });
+    const [letras, setLetras] = useState<{ title: string; artist: string; content: string }[] | null>(null);
+    const [letrasError, setLetrasError] = useState('');
+    const [buscaLetra, setBuscaLetra] = useState('');
+    const [letraElegida, setLetraElegida] = useState<string>('');
     const [isDownloading, setIsDownloading] = useState(false);
     const [queue, setQueue] = useState<QueueItem[]>([]);
     const [activeId, setActiveId] = useState<string | null>(null);
@@ -223,6 +294,18 @@ const AntiAIWatermark: React.FC = () => {
         watermarkOpacity: setWatermarkOpacity,
         watermarkSize: setWatermarkSize,
         injectExif: setInjectExif,
+        cropFormat: setCropFormat,
+        cropX: setCropX,
+        cropY: setCropY,
+        brightness: setBrightness,
+        contrast: setContrast,
+        saturation: setSaturation,
+        warmth: setWarmth,
+        quoteText: setQuoteText,
+        quoteFont: setQuoteFont,
+        quotePosition: setQuotePosition,
+        quoteSize: setQuoteSize,
+        quoteColor: setQuoteColor,
     };
     const currentSettings: Record<string, any> = {
         logoSelection,
@@ -274,6 +357,18 @@ const AntiAIWatermark: React.FC = () => {
         watermarkOpacity,
         watermarkSize,
         injectExif,
+        cropFormat,
+        cropX,
+        cropY,
+        brightness,
+        contrast,
+        saturation,
+        warmth,
+        quoteText,
+        quoteFont,
+        quotePosition,
+        quoteSize,
+        quoteColor,
     };
 
     // ── Carga de imagenes (una o varias; arrastrar, pegar o elegir) ──
@@ -361,6 +456,44 @@ const AntiAIWatermark: React.FC = () => {
         try { localStorage.removeItem(SETTINGS_KEY); } catch { /* ignore */ }
     };
 
+    // Plantillas propias (se guardan en este navegador)
+    const guardarPlantillas = (lista: { nombre: string; settings: Record<string, any> }[]) => {
+        setPlantillas(lista);
+        try { localStorage.setItem(PLANTILLAS_KEY, JSON.stringify(lista)); } catch { /* cuota */ }
+    };
+    const guardarComoPlantilla = () => {
+        const nombre = window.prompt('Nombre de la plantilla (ej. "Lanzamiento Juan 614")')?.trim();
+        if (!nombre) return;
+        // La frase no se guarda: cambia en cada imagen
+        const { quoteText: _q, ...resto } = currentSettings;
+        guardarPlantillas([...plantillas.filter(p => p.nombre !== nombre), { nombre, settings: resto }]);
+        setNotice(`Plantilla "${nombre}" guardada.`);
+    };
+    const borrarPlantilla = (nombre: string) => {
+        if (window.confirm(`¿Borrar la plantilla "${nombre}"?`)) guardarPlantillas(plantillas.filter(p => p.nombre !== nombre));
+    };
+
+    // Letras guardadas, para poner frases en la imagen
+    useEffect(() => {
+        if (activeTab !== 'frase' || letras) return;
+        fetchAllSavedLyrics()
+            .then(all => setLetras(all
+                .filter((l: any) => (l.content || '').trim().length > 50)
+                .map((l: any) => ({ title: l.title || '', artist: l.artist || '', content: l.content || '' }))
+                .sort((a, b) => a.title.localeCompare(b.title))))
+            .catch(e => setLetrasError(e?.message || 'No se pudieron cargar las letras'));
+    }, [activeTab, letras]);
+    const normaliza = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const letrasFiltradas = (letras || []).filter(l => {
+        const q = normaliza(buscaLetra.trim());
+        return !q || normaliza(`${l.title} ${l.artist}`).includes(q) || normaliza(l.content).includes(q);
+    }).slice(0, 30);
+    const letraActual = (letras || []).find(l => `${l.title}|${l.artist}` === letraElegida);
+    const versosDeLetra = letraActual ? Array.from(new Set(letraActual.content.split(/\r?\n/)
+        .map(v => v.trim())
+        .filter(v => v.length > 3 && !/^\[.*\]$/.test(v) && !/^\(.*\)$/.test(v) && !/^(coro|verso|puente|intro|outro|estribillo)\b/i.test(v)))) : [];
+    const agregarVerso = (v: string) => setQuoteText(t => (t.trim() ? `${t.trim()}\n${v}` : v));
+
     // Quick phrases for Ribbon
     const ribbonPhrases = [
         '#PuroSeñorJesucristoCompa',
@@ -383,7 +516,7 @@ const AntiAIWatermark: React.FC = () => {
         'La Gloria es de Dios'
     ];
 
-    const drawComposition = (ctx: CanvasRenderingContext2D, width: number, height: number, sourceImage: HTMLImageElement, footerHeightPixels: number = 0) => {
+    const drawComposition = (ctx: CanvasRenderingContext2D, width: number, height: number, sourceImage: CanvasImageSource, footerHeightPixels: number = 0) => {
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
         
@@ -1706,6 +1839,114 @@ const AntiAIWatermark: React.FC = () => {
         return () => ro.disconnect();
     }, []);
 
+    // Recorte por formato + ajustes de color. Devuelve un lienzo que reemplaza a la foto original.
+    // Los ajustes se hacen pixel por pixel porque ctx.filter no existe en Safari.
+    const prepareSource = (img: HTMLImageElement, maxSide = Infinity): HTMLCanvasElement => {
+        const iw = img.naturalWidth || img.width;
+        const ih = img.naturalHeight || img.height;
+        let sx = 0, sy = 0, sw = iw, sh = ih;
+        const ratio = CROP_FORMATS.find(f => f.id === cropFormat)?.ratio || 0;
+        if (ratio) {
+            if (iw / ih > ratio) { sw = ih * ratio; sx = (iw - sw) * cropX / 100; }
+            else { sh = iw / ratio; sy = (ih - sh) * cropY / 100; }
+        }
+        const k = Math.min(1, maxSide / Math.max(sw, sh));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(sw * k));
+        c.height = Math.max(1, Math.round(sh * k));
+        const ctx = c.getContext('2d');
+        if (!ctx) throw new Error('El navegador no pudo crear el lienzo');
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+        if (brightness || contrast || saturation || warmth) {
+            const data = ctx.getImageData(0, 0, c.width, c.height);
+            const p = data.data; // Uint8ClampedArray: recorta solo a 0-255
+            const b = brightness * 1.5;
+            const ct = contrast * 1.28;
+            const cf = (259 * (ct + 255)) / (255 * (259 - ct));
+            const sat = 1 + saturation / 100;
+            const w = warmth * 0.5;
+            for (let i = 0; i < p.length; i += 4) {
+                let r = cf * (p[i] - 128) + 128 + b;
+                let g = cf * (p[i + 1] - 128) + 128 + b;
+                let bl = cf * (p[i + 2] - 128) + 128 + b;
+                const l = 0.299 * r + 0.587 * g + 0.114 * bl;
+                r = l + (r - l) * sat;
+                g = l + (g - l) * sat;
+                bl = l + (bl - l) * sat;
+                p[i] = r + w;
+                p[i + 1] = g + w * 0.3;
+                p[i + 2] = bl - w;
+            }
+            ctx.putImageData(data, 0, 0);
+        }
+        return c;
+    };
+
+    // Frase grande sobre la foto (respeta la zona segura de las historias)
+    const drawQuote = (ctx: CanvasRenderingContext2D, width: number, imgHeight: number) => {
+        const text = quoteText.trim();
+        if (!text) return;
+        const font = QUOTE_FONTS[quoteFont] || QUOTE_FONTS.serif;
+        const size = Math.max(10, Math.min(width, imgHeight) * quoteSize / 100);
+        ctx.save();
+        ctx.font = `${font.weight} ${size}px ${font.css}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const maxW = width * 0.84;
+        const lines: string[] = [];
+        text.split(/\r?\n/).forEach(par => {
+            let line = '';
+            par.split(/\s+/).filter(Boolean).forEach(word => {
+                const test = line ? `${line} ${word}` : word;
+                if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = word; }
+                else line = test;
+            });
+            if (line) lines.push(line);
+        });
+        const lh = size * 1.25;
+        const total = lines.length * lh;
+        const y0 = quotePosition === 'top' ? imgHeight * 0.16
+            : quotePosition === 'bottom' ? imgHeight * 0.76 - total
+            : (imgHeight - total) / 2;
+        const dark = quoteColor === 'black';
+        ctx.shadowColor = dark ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.8)';
+        ctx.shadowBlur = size * 0.4;
+        ctx.shadowOffsetY = size * 0.05;
+        ctx.fillStyle = quoteColor === 'gold' ? '#e8c77e' : dark ? '#111111' : '#ffffff';
+        lines.forEach((l, i) => ctx.fillText(l, width / 2, y0 + lh * i + lh / 2));
+        ctx.restore();
+    };
+
+    const compose = (ctx: CanvasRenderingContext2D, width: number, height: number, src: CanvasImageSource, footerPixels: number) => {
+        drawComposition(ctx, width, height, src, footerPixels);
+        drawQuote(ctx, width, height - footerPixels);
+    };
+
+    // Guia de zona segura (solo en la vista previa, no sale en la descarga)
+    const drawSafeZone = (ctx: CanvasRenderingContext2D, width: number, imgHeight: number) => {
+        const top = imgHeight * 0.14;
+        const bottom = imgHeight * 0.20;
+        const side = width * 0.16;
+        ctx.save();
+        ctx.fillStyle = 'rgba(255,40,40,0.22)';
+        ctx.fillRect(0, 0, width, top);
+        ctx.fillRect(0, imgHeight - bottom, width, bottom);
+        ctx.fillRect(width - side, imgHeight * 0.45, side, imgHeight * 0.55 - bottom);
+        ctx.strokeStyle = 'rgba(255,80,80,0.9)';
+        ctx.setLineDash([8, 6]);
+        ctx.lineWidth = 2;
+        ctx.strokeRect(1, top, width - side - 2, imgHeight - top - bottom);
+        ctx.setLineDash([]);
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        ctx.font = `700 ${Math.max(10, width * 0.028)}px Inter, Arial, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillText('La app tapa esta zona', width / 2, top / 2 + 4);
+        ctx.fillText('Textos y botones de la app', width / 2, imgHeight - bottom / 2 + 4);
+        ctx.restore();
+    };
+
     const hasFooterNow = (showText && textPosition === 'bottom') || (showSocials && socialPosition.startsWith('bottom'));
 
     // Vista previa: se pinta con requestAnimationFrame y solo cuando cambia algo
@@ -1716,21 +1957,25 @@ const AntiAIWatermark: React.FC = () => {
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
         const raf = requestAnimationFrame(() => {
-            const scale = Math.min(containerSize.w / originalSize.width, containerSize.h / originalSize.height, 1);
+            // Se prepara a tamano de pantalla (mas rapido); la descarga usa la resolucion completa
+            const src = prepareSource(img, Math.max(containerSize.w, containerSize.h) * (window.devicePixelRatio || 1));
+            const scale = Math.min(containerSize.w / src.width, containerSize.h / src.height, 1);
             const footerRatio = hasFooterNow && !showOriginal ? 0.08 : 0; // 8% de la altura para el pie
-            canvas.width = Math.max(1, Math.round(originalSize.width * scale));
-            const footerPixels = (originalSize.height * scale) * footerRatio;
-            canvas.height = Math.max(1, Math.round((originalSize.height * scale) + footerPixels));
+            canvas.width = Math.max(1, Math.round(src.width * scale));
+            const imgH = Math.max(1, Math.round(src.height * scale));
+            const footerPixels = imgH * footerRatio;
+            canvas.height = Math.max(1, Math.round(imgH + footerPixels));
             if (showOriginal) {
                 ctx.imageSmoothingEnabled = true;
                 ctx.imageSmoothingQuality = 'high';
-                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                ctx.drawImage(src, 0, 0, canvas.width, imgH);
             } else {
-                drawComposition(ctx, canvas.width, canvas.height, img, footerPixels);
+                compose(ctx, canvas.width, canvas.height, src, footerPixels);
+                if (showSafeZone && cropFormat === '9:16') drawSafeZone(ctx, canvas.width, imgH);
             }
         });
         return () => cancelAnimationFrame(raf);
-    }, [sourceVersion, logosVersion, originalSize, containerSize, showOriginal, settingsJson]);
+    }, [sourceVersion, logosVersion, originalSize, containerSize, showOriginal, settingsJson, showSafeZone]);
 
     // ── Exportacion ─────────────────────────────────────────────
     // Un canvas demasiado grande falla en silencio (sobre todo en Safari y moviles): se limita al maximo seguro
@@ -1738,9 +1983,10 @@ const AntiAIWatermark: React.FC = () => {
     const MAX_PIXELS = 120_000_000;
     const JPG_QUALITY = 0.97;
 
-    const renderFull = (img: HTMLImageElement): { canvas: HTMLCanvasElement; downscaled: boolean } => {
-        let w = img.naturalWidth || img.width;
-        let h = img.naturalHeight || img.height;
+    const renderFull = (original: HTMLImageElement): { canvas: HTMLCanvasElement; downscaled: boolean; src: HTMLCanvasElement } => {
+        const img = prepareSource(original, MAX_SIDE);
+        let w = img.width;
+        let h = img.height;
         const footerRatio = hasFooterNow ? 0.08 : 0;
         const totalH = h * (1 + footerRatio);
         const k = Math.min(1, MAX_SIDE / w, MAX_SIDE / totalH, Math.sqrt(MAX_PIXELS / (w * totalH)));
@@ -1752,8 +1998,8 @@ const AntiAIWatermark: React.FC = () => {
         canvas.height = h + footerPixels;
         const ctx = canvas.getContext('2d');
         if (!ctx) throw new Error('El navegador no pudo crear el lienzo');
-        drawComposition(ctx, canvas.width, canvas.height, img, footerPixels);
-        return { canvas, downscaled: k < 1 };
+        compose(ctx, canvas.width, canvas.height, img, footerPixels);
+        return { canvas, downscaled: k < 1, src: img };
     };
 
     // Portada para DistroKid / tiendas: cuadrada 3000x3000 (piden cuadrada, min 1500px, max 35MB).
@@ -1761,7 +2007,7 @@ const AntiAIWatermark: React.FC = () => {
     // con la misma foto desenfocada y oscurecida. El desenfoque se hace reduciendo y ampliando,
     // porque ctx.filter no existe en Safari.
     const COVER_SIDE = 3000;
-    const toCoverSquare = (comp: HTMLCanvasElement, img: HTMLImageElement): HTMLCanvasElement => {
+    const toCoverSquare = (comp: HTMLCanvasElement, img: HTMLCanvasElement | HTMLImageElement): HTMLCanvasElement => {
         const S = COVER_SIDE;
         const out = document.createElement('canvas');
         out.width = S;
@@ -1771,8 +2017,8 @@ const AntiAIWatermark: React.FC = () => {
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
         if (comp.width !== comp.height) {
-            const iw = img.naturalWidth || img.width;
-            const ih = img.naturalHeight || img.height;
+            const iw = img.width;
+            const ih = img.height;
             const small = document.createElement('canvas');
             small.width = 40;
             small.height = 40;
@@ -1799,8 +2045,8 @@ const AntiAIWatermark: React.FC = () => {
         setNotice('');
         try {
             await new Promise(r => setTimeout(r, 30));
-            const { canvas } = renderFull(img);
-            const cover = toCoverSquare(canvas, img);
+            const { canvas, src } = renderFull(img);
+            const cover = toCoverSquare(canvas, src);
             // Siempre JPG: un PNG de 3000x3000 puede acercarse al limite de 35MB
             let blob: Blob;
             if (injectExif) {
@@ -2035,6 +2281,26 @@ const AntiAIWatermark: React.FC = () => {
                                 </button>
                             ))}
                         </div>
+                        <div className="mt-3 pt-3 border-t border-white/5">
+                            <div className="flex items-center justify-between mb-2">
+                                <span className="text-[8px] font-black uppercase tracking-widest text-zinc-400">Mis plantillas</span>
+                                <button onClick={guardarComoPlantilla} className="text-[9px] font-black uppercase tracking-widest text-[#c5a059] hover:text-white">
+                                    <i className="fas fa-floppy-disk mr-1"></i>Guardar actual
+                                </button>
+                            </div>
+                            {plantillas.length === 0 ? (
+                                <p className="text-[9px] text-white/30">Deja la imagen como te guste y toca «Guardar actual» para reusarla con un clic.</p>
+                            ) : (
+                                <div className="flex flex-wrap gap-2">
+                                    {plantillas.map(p => (
+                                        <span key={p.nombre} className="inline-flex items-center rounded-lg border border-[#c5a059]/30 bg-black/40 overflow-hidden">
+                                            <button onClick={() => applySettings(p.settings)} className="px-2.5 py-1.5 text-[10px] font-bold text-white/80 hover:text-[#c5a059]">{p.nombre}</button>
+                                            <button onClick={() => borrarPlantilla(p.nombre)} title="Borrar" className="px-2 py-1.5 text-white/30 hover:text-red-400 border-l border-white/10"><i className="fas fa-xmark text-[10px]"></i></button>
+                                        </span>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
                         <p className="text-[9px] text-white/30 mt-3 leading-relaxed">Un clic aplica el perfil; luego afina en las pestañas. Tus ajustes se recuerdan la próxima vez.</p>
                     </div>
 
@@ -2068,6 +2334,18 @@ const AntiAIWatermark: React.FC = () => {
 
                     {/* Tab Navigation in Sidebar */}
                     <div className="flex flex-wrap border-b border-white/10 mb-6 bg-black/20 rounded-xl p-1.5 gap-1">
+                        <button
+                            onClick={() => setActiveTab('foto')}
+                            className={`flex-1 min-w-[60px] py-2 text-[8px] font-black uppercase tracking-wider rounded-lg transition-all ${activeTab === 'foto' ? 'bg-[#c5a059] text-black' : 'text-white/40 hover:text-white'}`}
+                        >
+                            📐 Foto
+                        </button>
+                        <button
+                            onClick={() => setActiveTab('frase')}
+                            className={`flex-1 min-w-[60px] py-2 text-[8px] font-black uppercase tracking-wider rounded-lg transition-all ${activeTab === 'frase' ? 'bg-[#c5a059] text-black' : 'text-white/40 hover:text-white'}`}
+                        >
+                            ✍️ Frase
+                        </button>
                         <button
                             onClick={() => setActiveTab('logo')}
                             className={`flex-1 min-w-[60px] py-2 text-[8px] font-black uppercase tracking-wider rounded-lg transition-all ${activeTab === 'logo' ? 'bg-[#c5a059] text-black' : 'text-white/40 hover:text-white'}`}
@@ -2103,6 +2381,151 @@ const AntiAIWatermark: React.FC = () => {
                     {/* Tab Content */}
                     <div className="flex-1 mb-6">
                         
+                        {/* FOTO: formato, encuadre y color */}
+                        {activeTab === 'foto' && (
+                            <div className="space-y-5 bg-white/[0.02] border border-white/5 rounded-2xl p-4 md:p-5">
+                                <div>
+                                    <label className="text-[9px] font-black uppercase tracking-widest text-[#c5a059] block mb-3">Formato</label>
+                                    <div className="grid grid-cols-2 gap-2">
+                                        {CROP_FORMATS.map(f => (
+                                            <button key={f.id} onClick={() => setCropFormat(f.id)} title={f.hint}
+                                                className={`py-2 px-2 text-[9px] font-black uppercase rounded-lg border transition-all ${cropFormat === f.id ? 'ON' : 'OFF'}`}>
+                                                {f.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <p className="text-[9px] text-white/30 mt-2">{CROP_FORMATS.find(f => f.id === cropFormat)?.hint}</p>
+                                </div>
+                                {cropFormat !== 'original' && (
+                                    <div className="space-y-3">
+                                        <label className="text-[9px] font-black uppercase tracking-widest text-[#c5a059] block">Encuadre</label>
+                                    <div>
+                                        <div className="flex justify-between text-[9px] text-white/50 mb-1"><span>Mover a los lados</span><span className="font-mono">{cropX}</span></div>
+                                        <input type="range" min={0} max={100} value={cropX} onChange={e => setCropX(Number(e.target.value))} onDoubleClick={() => setCropX(50)} className="w-full accent-[#c5a059]" />
+                                    </div>
+                                    <div>
+                                        <div className="flex justify-between text-[9px] text-white/50 mb-1"><span>Mover arriba / abajo</span><span className="font-mono">{cropY}</span></div>
+                                        <input type="range" min={0} max={100} value={cropY} onChange={e => setCropY(Number(e.target.value))} onDoubleClick={() => setCropY(50)} className="w-full accent-[#c5a059]" />
+                                    </div>
+                                        <p className="text-[9px] text-white/30">Según la foto solo se mueve en un sentido. Doble clic en una barra para centrar.</p>
+                                        {cropFormat === '9:16' && (
+                                            <label className="flex items-center justify-between text-[10px] text-white/60 pt-2 border-t border-white/5 cursor-pointer">
+                                                <span>Mostrar zona segura (no sale en la descarga)</span>
+                                                <input type="checkbox" checked={showSafeZone} onChange={e => setShowSafeZone(e.target.checked)} className="accent-[#c5a059] w-3.5 h-3.5" />
+                                            </label>
+                                        )}
+                                    </div>
+                                )}
+                                <div>
+                                    <label className="text-[9px] font-black uppercase tracking-widest text-[#c5a059] block mb-3">Filtros</label>
+                                    <div className="grid grid-cols-3 gap-2">
+                                        {FILTROS.map(f => {
+                                            const on = brightness === f.v[0] && contrast === f.v[1] && saturation === f.v[2] && warmth === f.v[3];
+                                            return (
+                                                <button key={f.id} onClick={() => { setBrightness(f.v[0]); setContrast(f.v[1]); setSaturation(f.v[2]); setWarmth(f.v[3]); }}
+                                                    className={`py-2 px-1 text-[9px] font-black uppercase rounded-lg border transition-all ${on ? 'ON' : 'OFF'}`}>
+                                                    {f.label}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                                <div className="space-y-3">
+                                    <label className="text-[9px] font-black uppercase tracking-widest text-[#c5a059] block">Ajustes</label>
+                                    <div>
+                                        <div className="flex justify-between text-[9px] text-white/50 mb-1"><span>Brillo</span><span className="font-mono">{brightness}</span></div>
+                                        <input type="range" min={-100} max={100} value={brightness} onChange={e => setBrightness(Number(e.target.value))} onDoubleClick={() => setBrightness(0)} className="w-full accent-[#c5a059]" />
+                                    </div>
+                                    <div>
+                                        <div className="flex justify-between text-[9px] text-white/50 mb-1"><span>Contraste</span><span className="font-mono">{contrast}</span></div>
+                                        <input type="range" min={-100} max={100} value={contrast} onChange={e => setContrast(Number(e.target.value))} onDoubleClick={() => setContrast(0)} className="w-full accent-[#c5a059]" />
+                                    </div>
+                                    <div>
+                                        <div className="flex justify-between text-[9px] text-white/50 mb-1"><span>Saturación</span><span className="font-mono">{saturation}</span></div>
+                                        <input type="range" min={-100} max={100} value={saturation} onChange={e => setSaturation(Number(e.target.value))} onDoubleClick={() => setSaturation(0)} className="w-full accent-[#c5a059]" />
+                                    </div>
+                                    <div>
+                                        <div className="flex justify-between text-[9px] text-white/50 mb-1"><span>Calidez</span><span className="font-mono">{warmth}</span></div>
+                                        <input type="range" min={-100} max={100} value={warmth} onChange={e => setWarmth(Number(e.target.value))} onDoubleClick={() => setWarmth(0)} className="w-full accent-[#c5a059]" />
+                                    </div>
+                                    <p className="text-[9px] text-white/30">Doble clic en una barra para regresarla a 0.</p>
+                                </div>
+                            </div>
+                        )}
+
+                        {/* FRASE: texto grande, con versos de tus letras */}
+                        {activeTab === 'frase' && (
+                            <div className="space-y-5 bg-white/[0.02] border border-white/5 rounded-2xl p-4 md:p-5">
+                                <div>
+                                    <label className="text-[9px] font-black uppercase tracking-widest text-[#c5a059] block mb-2">Frase en la imagen</label>
+                                    <textarea value={quoteText} onChange={e => setQuoteText(e.target.value)} rows={3}
+                                        placeholder="Escribe una frase o elige versos de tus letras abajo"
+                                        className="w-full bg-black/40 border border-white/10 rounded-xl p-3 text-sm text-white outline-none focus:border-[#c5a059]/50 resize-y" />
+                                    {quoteText && <button onClick={() => setQuoteText('')} className="text-[9px] text-white/40 hover:text-white underline mt-1">Quitar frase</button>}
+                                </div>
+                                <div className="grid grid-cols-2 gap-2">
+                                    {Object.entries(QUOTE_FONTS).map(([id, f]) => (
+                                        <button key={id} onClick={() => setQuoteFont(id)} style={{ fontFamily: f.css }}
+                                            className={`py-2 text-sm rounded-lg border transition-all ${quoteFont === id ? 'bg-[#c5a059] text-black border-[#c5a059]' : 'bg-black/40 text-white/60 border-white/10 hover:border-[#c5a059]/50'}`}>
+                                            {f.label}
+                                        </button>
+                                    ))}
+                                </div>
+                                <div className="grid grid-cols-3 gap-2">
+                                    {([['top', 'Arriba'], ['center', 'Centro'], ['bottom', 'Abajo']] as const).map(([id, t]) => (
+                                        <button key={id} onClick={() => setQuotePosition(id)}
+                                            className={`py-2 text-[9px] font-black uppercase rounded-lg border ${quotePosition === id ? 'bg-[#c5a059] text-black border-[#c5a059]' : 'bg-black/40 text-white/60 border-white/10 hover:border-[#c5a059]/50'}`}>{t}</button>
+                                    ))}
+                                    {([['white', 'Blanco'], ['gold', 'Dorado'], ['black', 'Negro']] as const).map(([id, t]) => (
+                                        <button key={id} onClick={() => setQuoteColor(id)}
+                                            className={`py-2 text-[9px] font-black uppercase rounded-lg border ${quoteColor === id ? 'bg-[#c5a059] text-black border-[#c5a059]' : 'bg-black/40 text-white/60 border-white/10 hover:border-[#c5a059]/50'}`}>{t}</button>
+                                    ))}
+                                </div>
+                                <div>
+                                    <div className="flex justify-between text-[9px] text-white/50 mb-1"><span>Tamaño</span><span className="font-mono">{quoteSize}</span></div>
+                                    <input type="range" min={3} max={14} step={0.5} value={quoteSize} onChange={e => setQuoteSize(Number(e.target.value))} className="w-full accent-[#c5a059]" />
+                                </div>
+                                <div className="pt-4 border-t border-white/5">
+                                    <label className="text-[9px] font-black uppercase tracking-widest text-[#c5a059] block mb-2">Frases de tus letras</label>
+                                    {letrasError && <p className="text-[10px] text-red-400">{letrasError}</p>}
+                                    {!letras && !letrasError && <p className="text-[10px] text-white/40">Cargando letras…</p>}
+                                    {letras && !letraActual && (
+                                        <>
+                                            <input value={buscaLetra} onChange={e => setBuscaLetra(e.target.value)} placeholder="Busca canción o una palabra de la letra"
+                                                className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-[#c5a059]/50 mb-2" />
+                                            <div className="max-h-56 overflow-y-auto divide-y divide-white/5 rounded-xl border border-white/5">
+                                                {letrasFiltradas.length === 0 && <p className="p-3 text-[10px] text-white/40">Sin resultados</p>}
+                                                {letrasFiltradas.map(l => (
+                                                    <button key={`${l.title}|${l.artist}`} onClick={() => setLetraElegida(`${l.title}|${l.artist}`)}
+                                                        className="w-full text-left px-3 py-2 hover:bg-white/5">
+                                                        <span className="block text-xs text-white/80 truncate">{l.title}</span>
+                                                        <span className="block text-[9px] text-white/40">{l.artist}</span>
+                                                    </button>
+                                                ))}
+                                            </div>
+                                        </>
+                                    )}
+                                    {letraActual && (
+                                        <>
+                                            <div className="flex items-center justify-between mb-2">
+                                                <span className="text-xs text-white/80 truncate">{letraActual.title}</span>
+                                                <button onClick={() => setLetraElegida('')} className="text-[9px] text-white/40 hover:text-white underline shrink-0 ml-2">Otra canción</button>
+                                            </div>
+                                            <p className="text-[9px] text-white/30 mb-2">Toca un verso para ponerlo; con «+» lo agregas como otro renglón.</p>
+                                            <div className="max-h-72 overflow-y-auto space-y-1">
+                                                {versosDeLetra.map(v => (
+                                                    <div key={v} className="flex items-stretch gap-1">
+                                                        <button onClick={() => setQuoteText(v)} className="flex-1 text-left text-[11px] text-white/70 px-2.5 py-1.5 rounded-lg bg-black/30 hover:bg-[#c5a059]/15 hover:text-white">{v}</button>
+                                                        <button onClick={() => agregarVerso(v)} title="Agregar como otro renglón" className="px-2.5 rounded-lg bg-black/30 text-[#c5a059] hover:bg-[#c5a059]/20">+</button>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+
                         {/* LOGO TAB */}
                         {activeTab === 'logo' && (
                             <div className="space-y-5 bg-white/[0.02] border border-white/5 rounded-2xl p-4 md:p-5">
