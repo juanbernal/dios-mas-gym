@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { fetchMusicCatalog } from '../../services/musicService';
 import { MusicItem } from '../../types';
+import { getAdminKey } from '../../services/adminKey';
 
 // Los enlaces que se copian siempre apuntan al dominio real (no a localhost ni a una vista previa)
 const PUBLIC_BASE = 'https://www.diosmasgym.com';
@@ -124,7 +125,7 @@ const SmartLinksAdmin: React.FC = () => {
     const loadStats = useCallback(async () => {
         setStats(s => ({ ...s, status: 'loading', message: undefined }));
         try {
-            const password = localStorage.getItem('admin_password') || '';
+            const password = getAdminKey();
             const res = await fetch('/api/analytics?action=smartlinks&days=30', { headers: { 'x-admin-password': password } });
             const data = await res.json().catch(() => ({}));
             if (!res.ok || data.status !== 'ok') {

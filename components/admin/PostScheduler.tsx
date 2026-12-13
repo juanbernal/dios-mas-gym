@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import DOMPurify from 'dompurify';
+import { getAdminKey } from '../../services/adminKey';
 
 interface Post {
   id: string;
@@ -27,7 +28,7 @@ export default function PostScheduler() {
   
   const [queue, setQueue] = useState<Post[]>([]);
 
-  const adminPassword = localStorage.getItem('admin_password') || '';
+  const adminPassword = getAdminKey();
 
   const loadQueue = async () => {
     setIsFetching(true);

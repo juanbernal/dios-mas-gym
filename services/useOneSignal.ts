@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { getAdminKey } from './adminKey';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // useOneSignal: estado real de la suscripcion a notificaciones push.
@@ -171,7 +172,7 @@ export function useOneSignal(): OneSignalState {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'x-admin-password': localStorage.getItem('admin_password') || ''
+                    'x-admin-password': getAdminKey()
                 },
             });
             return await res.json();

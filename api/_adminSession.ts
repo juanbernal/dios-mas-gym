@@ -3,8 +3,7 @@
 //
 // Flujo: el navegador manda el "ID token" que da el botón de Google -> verifyGoogleIdToken lo
 // valida con Google y revisa que el correo sea el del dueño -> createAdminSessionToken firma una
-// sesión de 30 días. El panel la guarda donde antes guardaba la clave (localStorage
-// 'admin_password') y la manda en el mismo encabezado x-admin-password, así que las herramientas
+// sesión de 8 horas. El panel la guarda donde antes guardaba la clave (sessionStorage) y la manda en el mismo encabezado x-admin-password, así que las herramientas
 // del panel no cambian. La clave maestra (ADMIN_PASSWORD) sigue sirviendo como respaldo.
 //
 // Variables en Vercel (ninguna lleva la palabra ADMIN a propósito: el código viejo toma cualquier
@@ -15,7 +14,10 @@
 import crypto from 'crypto';
 
 const TOKEN_PREFIX = 'gs1.';
-const SESSION_DAYS = 30;
+// Corta a propósito: el panel además la guarda solo mientras la pestaña esté abierta.
+const SESSION_HOURS = 8;
+// Marca de las sesiones abiertas con la clave maestra (no traen correo de Google).
+export const PASSWORD_SESSION = 'clave-maestra';
 
 const clean = (v?: string) => (v || '').trim().replace(/^["']|["']$/g, '');
 
@@ -39,7 +41,7 @@ export function createAdminSessionToken(email: string): string {
   if (!key) throw new Error('Falta SESSION_SECRET o ADMIN_PASSWORD para firmar la sesión');
   const payload = b64url(Buffer.from(JSON.stringify({
     e: email.toLowerCase(),
-    x: Math.floor(Date.now() / 1000) + SESSION_DAYS * 24 * 60 * 60,
+    x: Math.floor(Date.now() / 1000) + SESSION_HOURS * 60 * 60,
   })));
   const sig = b64url(crypto.createHmac('sha256', key).update(payload).digest());
   return `${TOKEN_PREFIX}${payload}.${sig}`;
@@ -60,7 +62,8 @@ export function isValidAdminSessionToken(value: string): boolean {
   try {
     const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
     if (typeof data?.x !== 'number' || data.x < Date.now() / 1000) return false;
-    return ownerEmails().includes(String(data.e || '').toLowerCase());
+    const who = String(data.e || '').toLowerCase();
+    return who === PASSWORD_SESSION || ownerEmails().includes(who);
   } catch {
     return false;
   }

@@ -1,5 +1,6 @@
 import { MusicItem } from '../types';
 import { syncFetch } from './adminSync';
+import { getAdminKey } from './adminKey';
 
 const generateSlug = (text: string) => {
     return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
@@ -431,7 +432,7 @@ export const fetchSavedLyrics = async (force = false): Promise<any[]> => {
 export const saveLyricToWeb = async (lyric: { id?: string; title: string; artist: string; content: string; status?: string }, adminPassword?: string): Promise<{ success: boolean; message: string }> => {
   try {
     const authKey = adminPassword 
-      || (typeof window !== 'undefined' ? (localStorage.getItem('admin_password') || sessionStorage.getItem('admin_password') || '') : '');
+      || (typeof window !== 'undefined' ? getAdminKey() : '');
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       'x-admin-password': authKey

@@ -1,3 +1,4 @@
+import { getAdminKey } from './adminKey';
 
 export interface SocialCaptionResult {
     caption: string;
@@ -26,7 +27,7 @@ export const generateSocialCaption = async (
             method: 'POST',
             headers: { 
                 'Content-Type': 'application/json',
-                'x-admin-password': localStorage.getItem('admin_password') || ''
+                'x-admin-password': getAdminKey()
             },
             body: JSON.stringify({ content: payload })
         });
@@ -69,7 +70,7 @@ export const generateSocialPost = async (content: string) => {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'x-admin-password': localStorage.getItem('admin_password') || ''
+                'x-admin-password': getAdminKey()
             },
             body: JSON.stringify({ content })
         });

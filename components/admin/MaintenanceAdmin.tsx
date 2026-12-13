@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fetchMaintenanceStatus, updateMaintenanceStatus, MaintenanceStatus } from '../../services/maintenanceService';
+import { getAdminKey } from '../../services/adminKey';
 
 const MaintenanceAdmin: React.FC = () => {
   const navigate = useNavigate();
@@ -8,7 +9,7 @@ const MaintenanceAdmin: React.FC = () => {
     enabled: false,
     videoUrl: '/outros/Robot_performing_dumbbell_curls_202605312331.mp4'
   });
-  const [password, setPassword] = useState(() => localStorage.getItem("admin_password") || "");
+  const [password, setPassword] = useState(() => getAdminKey());
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -39,7 +40,7 @@ const MaintenanceAdmin: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    const activePassword = password.trim() || localStorage.getItem("admin_password") || "";
+    const activePassword = password.trim() || getAdminKey();
     if (!activePassword) {
       setMessage({ type: 'error', text: 'Error de autenticación: Por favor, introduce la clave maestra.' });
       return;
@@ -52,8 +53,6 @@ const MaintenanceAdmin: React.FC = () => {
       const result = await updateMaintenanceStatus(status.enabled, status.videoUrl, activePassword);
       if (result.success) {
         setMessage({ type: 'success', text: 'Modo de mantenimiento actualizado con éxito.' });
-        // Guardamos la clave correcta para que nunca más la tenga que escribir
-        localStorage.setItem("admin_password", activePassword);
       } else {
         setMessage({ type: 'error', text: result.message || 'Error al actualizar el modo de mantenimiento.' });
       }
@@ -147,7 +146,7 @@ const MaintenanceAdmin: React.FC = () => {
               </div>
 
               {/* Password Verification - Only shown if not found in active session */}
-              {!localStorage.getItem("admin_password") && (
+              {!getAdminKey() && (
                 <div className="flex flex-col gap-2 border-t border-white/5 pt-8">
                   <label className="text-white/50 text-[9px] font-black uppercase tracking-wider">Autorización (Llave Maestra)</label>
                   <div className="relative">
