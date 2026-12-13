@@ -112,7 +112,7 @@ const EstrenosModal: React.FC = () => {
             <div className="relative w-full max-w-4xl max-h-full overflow-y-auto rounded-[2rem] border border-[#4a90d9]/20 bg-[#05070a] shadow-[0_0_80px_rgba(37,99,168,0.25)]">
                 <div className="absolute top-0 right-0 w-[500px] h-[500px] rounded-full -mr-64 -mt-64 pointer-events-none" style={{ background: 'radial-gradient(circle, rgba(74,144,217,0.15), transparent 70%)' }}></div>
 
-                <button onClick={cerrar} aria-label="Cerrar" className="absolute top-4 right-4 z-20 w-11 h-11 rounded-full bg-white/5 hover:bg-white/15 border border-white/10 text-white/60 hover:text-white transition-colors">
+                <button onClick={cerrar} aria-label="Cerrar" className="absolute top-4 right-4 z-20 w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white/80 hover:text-white transition-colors">
                     <i className="fas fa-xmark text-lg"></i>
                 </button>
 
@@ -166,7 +166,7 @@ const EstrenosModal: React.FC = () => {
                                                 </a>
                                             )}
                                             {e.audio && (
-                                                <a href={e.audio} target="_blank" rel="noreferrer" aria-label={`Ver ${e.nombre} en YouTube`} className="inline-flex items-center justify-center w-11 h-11 rounded-full border border-white/10 text-white/50 hover:text-red-500 hover:border-red-500/40 transition-colors">
+                                                <a href={e.audio} target="_blank" rel="noreferrer" aria-label={`Ver ${e.nombre} en YouTube`} className="inline-flex items-center justify-center w-11 h-11 rounded-full border border-white/20 text-white/70 hover:text-red-500 hover:border-red-500/40 transition-colors">
                                                     <i className="fab fa-youtube"></i>
                                                 </a>
                                             )}
