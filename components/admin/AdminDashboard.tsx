@@ -3,6 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { fetchMusicCatalog, deduplicateCatalog } from '../../services/musicService';
 import { MusicItem } from '../../types';
 import WeeklyContentAssistant from './WeeklyContentAssistant';
+import { syncFetch } from '../../services/adminSync';
+import { fetchMaintenanceStatus } from '../../services/maintenanceService';
+
+const normalize = (text: string) => (text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 const AdminDashboard: React.FC = () => {
     const navigate = useNavigate();
@@ -12,13 +16,19 @@ const AdminDashboard: React.FC = () => {
     const [isSyncingMusic, setIsSyncingMusic] = useState(false);
     const [lastMusicSync, setLastMusicSync] = useState<string>('Pendiente');
     const [toolSearch, setToolSearch] = useState('');
-    const [activeCategory, setActiveCategory] = useState('Todo');
     const [favoriteToolIds, setFavoriteToolIds] = useState<string[]>(() => {
         try { return JSON.parse(localStorage.getItem('admin_favorite_tools') || '[]'); } catch { return []; }
     });
     const [recentToolIds, setRecentToolIds] = useState<string[]>(() => {
         try { return JSON.parse(localStorage.getItem('admin_recent_tools') || '[]'); } catch { return []; }
     });
+    const [collapsedSections, setCollapsedSections] = useState<string[]>(() => {
+        try { return JSON.parse(localStorage.getItem('admin_collapsed_sections') || '[]'); } catch { return []; }
+    });
+    const [showAssistant, setShowAssistant] = useState(() => localStorage.getItem('admin_show_assistant') !== '0');
+    const [pendingPrayers, setPendingPrayers] = useState(0);
+    const [pendingOrders, setPendingOrders] = useState(0);
+    const [maintenanceOn, setMaintenanceOn] = useState(false);
     const [showCatalogModal, setShowCatalogModal] = useState(false);
     const [catalogFilter, setCatalogFilter] = useState<'oficiales' | 'unicas' | 'raw' | 'diosmasgym' | 'juan614'>('oficiales');
     const [catalogSearch, setCatalogSearch] = useState('');
@@ -90,6 +100,23 @@ const AdminDashboard: React.FC = () => {
 
     useEffect(() => {
         loadMusicCatalog();
+
+        syncFetch(`/api/oraciones?all=1&t=${Date.now()}`)
+            .then(r => r.ok ? r.json() : [])
+            .then(data => { if (Array.isArray(data)) setPendingPrayers(data.filter((o: any) => o?.status === 'pendiente').length); })
+            .catch(() => {});
+
+        syncFetch('/api/tienda?op=pedidos')
+            .then(r => r.ok ? r.json() : ({} as any))
+            .then(data => {
+                const pedidos: any[] = Array.isArray(data?.pedidos) ? data.pedidos : [];
+                setPendingOrders(pedidos.filter(p => p?.estado === 'pagado' || p?.estado === 'error_printful' || (p?.estado === 'enviado_printful' && p?.printfulEstado === 'draft')).length);
+            })
+            .catch(() => {});
+
+        fetchMaintenanceStatus()
+            .then(s => setMaintenanceOn(!!s?.enabled))
+            .catch(() => {});
     }, []);
 
     const handleInstall = async () => {
@@ -102,218 +129,71 @@ const AdminDashboard: React.FC = () => {
         }
     };
 
-    const tools = [
-        {
-            id: 'letras-admin',
-            title: 'Administrar Letras',
-            description: 'Todas tus letras en un solo lugar: edítalas, corrígelas, cambia el artista (una o varias a la vez), publica, pasa a borrador, borra o sube nuevas.',
-            icon: 'fa-pen-to-square',
-            color: '#00ffcc',
-            route: '/admin/letras',
-            category: 'Letras'
-        },
-        {
-            id: 'custom-promo',
-            title: 'Studio HD — Diseñador de Banners',
-            description: 'Motor de diseño pro con 8 estilos cinematográficos: Dark Cinematic, Gold Luxury, Neon Noir, Minimal Type, Grunge Press, Scrapbook, Film Grain y Editorial. Exporta 1920×1920 nítido.',
-            icon: 'fa-wand-magic-sparkles',
-            color: '#c5a059',
-            route: '/admin/custom-promo',
-            category: 'Contenido Audiovisual'
-        },
-        {
-            id: 'anuncio-studio',
-            title: 'Anuncio Studio',
-            description: 'Imágenes tipo anuncio: logo, titular gigante, beneficios con iconos y foto con curva y tu página web. Ideal para promocionar estrenos, el catálogo o eventos.',
-            icon: 'fa-bullhorn',
-            color: '#f26a1b',
-            route: '/admin/anuncio-studio',
-            category: 'Contenido Audiovisual'
-        },
-        {
-            id: 'promo-image',
-            title: 'Promo Image Generator',
-            description: 'Crea imágenes promocionales para Instagram, Stories y más desde el catálogo de canciones.',
-            icon: 'fa-image',
-            color: '#4a90d9',
-            route: '/admin/promo-image',
-            category: 'Contenido Audiovisual'
-        },
-        {
-            id: 'lyric-studio',
-            title: 'Lyric Studio Pro',
-            description: 'Genera videos líricos cinemáticos, formatea letras para Musixmatch y sincroniza audio con efectos visuales modernos.',
-            icon: 'fa-clapperboard',
-            color: '#00ffcc',
-            route: '/admin/lyric-studio',
-            category: 'Letras'
-        },
-        {
-            id: 'lyric-cleaner',
-            title: 'Limpiador de Letras PRO',
-            description: 'Formatea letras en bruto de IA para Musixmatch de manera rápida con enlace directo a Studio.',
-            icon: 'fa-align-left',
-            color: '#10b981',
-            route: '/admin/lyric-cleaner',
-            category: 'Letras'
-        },
-        {
-            id: 'migracion',
-            title: 'Migración a TooLost',
-            description: 'Todo tu catálogo de Diosmasgym y Juan 614 agrupado por disco (sencillo, EP o álbum) con fecha original, sello y género sugerido, para subirlo a TooLost poco a poco y marcar tu avance.',
-            icon: 'fa-compact-disc',
-            color: '#a855f7',
-            route: '/admin/migracion',
-            category: 'Gestión y Utilidades'
-        },
-        {
-            id: 'documentacion-ia',
-            title: 'Documentación IA (TooLost)',
-            description: 'Crea el PDF que TooLost pide en "AI Documentation Required" para cada sencillo, EP o álbum: captura de tu plan, licencia, canciones y tu declaración firmada.',
-            icon: 'fa-file-shield',
-            color: '#f59e0b',
-            route: '/admin/documentacion-ia',
-            category: 'Gestión y Utilidades'
-        },
-        {
-            id: 'tienda',
-            title: 'Tienda de Merch',
-            description: 'Importa tus gorras y playeras de Printful, ponles precio en pesos y revisa los pedidos pagados con Mercado Pago.',
-            icon: 'fa-shirt',
-            color: '#009ee3',
-            route: '/admin/tienda',
-            category: 'Gestión y Utilidades'
-        },
-        {
-            id: 'rutinas',
-            title: 'Rutinas Fe + Gym',
-            description: 'Crea y edita rutinas de casa y gym: ejercicios, series, descansos, fotos o GIFs, videos de técnica, portadas y partes del cuerpo.',
-            icon: 'fa-dumbbell',
-            color: '#4a90d9',
-            route: '/admin/rutinas',
-            category: 'Gestión y Utilidades'
-        },
-        {
-            id: 'oraciones',
-            title: 'Muro de Oración',
-            description: 'Revisa y publica las peticiones de oración que deja la comunidad. Llegan pendientes y tú decides cuáles se publican.',
-            icon: 'fa-hands-praying',
-            color: '#4a90d9',
-            route: '/admin/oraciones',
-            category: 'Gestión y Utilidades'
-        },
-        {
-            id: 'proximos-lanzamientos',
-            title: 'Próximos Lanzamientos',
-            description: 'Gestión y programación de estrenos directamente desde la base de datos centralizada de Google.',
-            icon: 'fa-rocket',
-            color: '#ff4b2b',
-            route: '/admin/proximos-lanzamientos',
-            category: 'Gestión y Utilidades'
-        },
-        {
-            id: 'smart-links',
-            title: 'Smart Links',
-            description: 'Genera enlaces únicos (Pre-Saves) para tus canciones con landing pages dinámicas para cada artista.',
-            icon: 'fa-link',
-            color: '#3b82f6',
-            route: '/admin/smart-links',
-            category: 'Marketing & Social'
-        },
-        {
-            id: 'link-bio',
-            title: 'Link-in-Bio Manager',
-            description: 'Gestiona tu página de enlaces para Instagram y TikTok con el diseño premium de la marca.',
-            icon: 'fa-user-astronaut',
-            color: '#4a90d9',
-            route: '/admin/links',
-            category: 'Marketing & Social'
-        },
-        {
-            id: 'smartlink-video',
-            title: 'SmartLink Image Creator',
-            description: 'Genera imágenes verticales (9:16) en alta resolución con el diseño real de tu SmartLink, listas para compartir en Stories.',
-            icon: 'fa-mobile-screen',
-            color: '#4a90d9',
-            route: '/admin/smartlink-video',
-            category: 'Contenido Audiovisual'
-        },
-        {
-            id: 'lyrics-manager',
-            title: 'Gestor de Letras',
-            description: 'Centraliza todas tus letras de Blogger (Publicadas y Borradores) en un solo gestor inteligente.',
-            icon: 'fa-file-lines',
-            color: '#00ffcc',
-            route: '/admin/lyrics-manager',
-            category: 'Letras'
-        },
-        {
-            id: 'anti-ai-watermark',
-            title: 'Mando Ejecutivo - Marca',
-            description: 'Aplica el logo oficial Mando Ejecutivo, listones de fe y tus redes de Diosmasgym a tus fotos sin perder calidad.',
-            icon: 'fa-shield-halved',
-            color: '#4a90d9',
-            route: '/admin/watermark',
-            category: 'Contenido Audiovisual'
-        },
-        {
-            id: 'analytics',
-            title: 'Centro de Análisis',
-            description: 'Métricas en tiempo real: descubre qué reflexiones y canciones están impactando más.',
-            icon: 'fa-chart-pie',
-            color: '#4a90d9',
-            route: '/admin/analytics',
-            category: 'Métricas & Audiencia'
-        },
-        {
-            id: 'maintenance',
-            title: 'Control de Mantenimiento',
-            description: 'Activa o desactiva el modo de mantenimiento global de la página y configura el video animado.',
-            icon: 'fa-screwdriver-wrench',
-            color: '#ff4b2b',
-            route: '/admin/maintenance',
-            category: 'Gestión y Utilidades'
-        },
-        {
-            id: 'municion-fe',
-            title: 'Centro de Munición de Fe',
-            description: 'Generador de imágenes y tarjetas motivadoras en alta resolución con versículos o citas personalizadas.',
-            icon: 'fa-quote-left',
-            color: '#4a90d9',
-            route: '/admin/municion-fe',
-            category: 'Contenido Audiovisual'
-        },
-        {
-            id: 'top5-social',
-            title: 'Top 5 Canciones',
-            description: 'Genera una imagen atractiva con el Top 5 de canciones para compartir en redes sociales.',
-            icon: 'fa-list-ol',
-            color: '#38bdf8',
-            route: '/admin/top5-social',
-            category: 'Marketing & Social'
-        },
-        {
-            id: 'audio-studio',
-            title: 'Audio Studio Pro',
-            description: 'Estudio completo para tu música: sube tu WAV/MP3, edita metadatos ID3, añade tu marca de agua al artwork, visualiza la forma de onda y exporta con todo corregido.',
-            icon: 'fa-waveform-lines',
-            color: '#a855f7',
-            route: '/admin/audio-studio',
-            category: 'Estudio de Música'
-        }
+    // Secciones del panel, en el orden en que aparecen
+    const sections = [
+        { id: 'musica', title: 'Música y lanzamientos', icon: 'fa-compact-disc', color: '#c5a059', hint: 'Catálogo, estrenos, distribución y papeles de cada canción' },
+        { id: 'letras', title: 'Letras', icon: 'fa-pen-nib', color: '#00ffcc', hint: 'Escribir, corregir y publicar letras' },
+        { id: 'diseno', title: 'Imágenes y video', icon: 'fa-wand-magic-sparkles', color: '#a855f7', hint: 'Banners, portadas, stories y videos para redes' },
+        { id: 'promo', title: 'Promoción y redes', icon: 'fa-bullhorn', color: '#3b82f6', hint: 'Enlaces, calendario y publicaciones' },
+        { id: 'sitio', title: 'Tu sitio web', icon: 'fa-globe', color: '#ff4b2b', hint: 'Lo que ve la gente en diosmasgym.com' }
     ];
 
-    const toolCategories = ['Todo', ...Array.from(new Set(tools.map(tool => tool.category)))];
+    const tools = [
+        // ── Música y lanzamientos ──
+        { id: 'proximos-lanzamientos', title: 'Próximos Lanzamientos', description: 'Programa tus estrenos con fecha y portada desde la base de datos de Google.', icon: 'fa-rocket', color: '#ff4b2b', route: '/admin/proximos-lanzamientos', section: 'musica' },
+        { id: 'migracion', title: 'Migración a TooLost', description: 'Tu catálogo agrupado por disco con fecha, sello y género, para subirlo a TooLost y marcar tu avance.', icon: 'fa-compact-disc', color: '#a855f7', route: '/admin/migracion', section: 'musica' },
+        { id: 'documentacion-ia', title: 'Documentación IA (TooLost)', description: 'El PDF que TooLost pide en "AI Documentation Required" para cada sencillo, EP o álbum.', icon: 'fa-shield-check', color: '#f59e0b', route: '/admin/documentacion-ia', section: 'musica' },
+        { id: 'audio-studio', title: 'Audio Studio Pro', description: 'Sube tu WAV/MP3, edita metadatos ID3, marca el artwork, separa pistas y exporta todo corregido.', icon: 'fa-sliders', color: '#a855f7', route: '/admin/audio-studio', section: 'musica' },
+        { id: 'metadata-tagger', title: 'Editor de Metadatos', description: 'Pon título, artista, portada y datos a un archivo de audio rápido, sin abrir el estudio completo.', icon: 'fa-tags', color: '#a855f7', route: '/admin/metadata-tagger', section: 'musica' },
+        { id: 'split-sheet', title: 'Split Sheet', description: 'Acuerdo de porcentajes de autoría (música y letra) entre compositores, en PDF listo para firmar.', icon: 'fa-file-pen', color: '#c5a059', route: '/admin/split-sheet', section: 'musica' },
+        { id: 'epk-generator', title: 'EPK (Kit de Prensa)', description: 'Kit de prensa del artista con bio, canciones y fotos, armado con datos del catálogo.', icon: 'fa-user-tie', color: '#c5a059', route: '/admin/epk-generator', section: 'musica' },
+        { id: 'press-release', title: 'Comunicado de Prensa IA', description: 'Escribe un comunicado de prensa para un estreno a partir de una idea corta.', icon: 'fa-newspaper', color: '#c5a059', route: '/admin/press-release', section: 'musica' },
+
+        // ── Letras ──
+        { id: 'letras-admin', title: 'Administrar Letras', description: 'Todas tus letras en un solo lugar: edita, corrige, cambia el artista, publica, pasa a borrador o sube nuevas.', icon: 'fa-pen-to-square', color: '#00ffcc', route: '/admin/letras', section: 'letras' },
+        { id: 'lyrics-manager', title: 'Gestor de Letras (Blogger)', description: 'Tus letras de Blogger (publicadas y borradores) con historial de versiones y prueba de autoría.', icon: 'fa-file-lines', color: '#00ffcc', route: '/admin/lyrics-manager', section: 'letras' },
+        { id: 'lyric-cleaner', title: 'Limpiador de Letras', description: 'Deja letras en bruto de IA con el formato de Musixmatch en segundos.', icon: 'fa-align-left', color: '#10b981', route: '/admin/lyric-cleaner', section: 'letras' },
+        { id: 'lyric-studio', title: 'Lyric Studio Pro', description: 'Videos líricos sincronizados con el audio y efectos visuales.', icon: 'fa-clapperboard', color: '#00ffcc', route: '/admin/lyric-studio', section: 'letras' },
+
+        // ── Imágenes y video ──
+        { id: 'custom-promo', title: 'Studio HD (Banners)', description: '8 estilos de diseño (Dark Cinematic, Gold Luxury, Neon Noir...) exportados a 1920×1920.', icon: 'fa-wand-magic-sparkles', color: '#c5a059', route: '/admin/custom-promo', section: 'diseno' },
+        { id: 'anuncio-studio', title: 'Anuncio Studio', description: 'Imágenes tipo anuncio con logo, titular, beneficios y tu página web para estrenos o eventos.', icon: 'fa-bullhorn', color: '#f26a1b', route: '/admin/anuncio-studio', section: 'diseno' },
+        { id: 'promo-image', title: 'Promo de Canción', description: 'Imágenes para Instagram y Stories a partir de una canción del catálogo.', icon: 'fa-image', color: '#4a90d9', route: '/admin/promo-image', section: 'diseno' },
+        { id: 'anti-ai-watermark', title: 'Marca en Fotos', description: 'Pon el logo, listones de fe y tus redes a tus fotos, con recortes y filtros.', icon: 'fa-shield-halved', color: '#4a90d9', route: '/admin/watermark', section: 'diseno' },
+        { id: 'municion-fe', title: 'Munición de Fe', description: 'Tarjetas con versículos o frases motivadoras en alta resolución.', icon: 'fa-quote-left', color: '#4a90d9', route: '/admin/municion-fe', section: 'diseno' },
+        { id: 'top5-social', title: 'Top 5 Canciones', description: 'Imagen con tu Top 5 de canciones para redes.', icon: 'fa-list-ol', color: '#38bdf8', route: '/admin/top5-social', section: 'diseno' },
+        { id: 'smartlink-video', title: 'Imagen de Smart Link', description: 'Imagen vertical 9:16 con el diseño de tu Smart Link para Stories.', icon: 'fa-mobile-screen', color: '#4a90d9', route: '/admin/smartlink-video', section: 'diseno' },
+        { id: 'story-countdown', title: 'Story Cuenta Regresiva', description: 'Story con cuenta regresiva para un estreno.', icon: 'fa-hourglass-half', color: '#f59e0b', route: '/admin/story-countdown', section: 'diseno' },
+        { id: 'video-snippet', title: 'Video Snippet', description: 'Clip corto de una canción con su portada para Reels y TikTok.', icon: 'fa-film', color: '#ef4444', route: '/admin/video-snippet', section: 'diseno' },
+        { id: 'canvas-creator', title: 'Spotify Canvas', description: 'Video vertical en loop para el Canvas de Spotify.', icon: 'fa-spotify', color: '#1db954', route: '/admin/canvas-creator', section: 'diseno' },
+        { id: 'music-video-prompt', title: 'Ideas de Videoclip IA', description: 'Concepto, escenas y prompts para hacer un videoclip con IA.', icon: 'fa-video', color: '#a855f7', route: '/admin/music-video-prompt', section: 'diseno' },
+
+        // ── Promoción y redes ──
+        { id: 'smart-links', title: 'Smart Links', description: 'Enlaces únicos (pre-saves) con página propia para cada canción.', icon: 'fa-link', color: '#3b82f6', route: '/admin/smart-links', section: 'promo' },
+        { id: 'link-bio', title: 'Link-in-Bio', description: 'Tu página de enlaces para Instagram y TikTok.', icon: 'fa-user-astronaut', color: '#4a90d9', route: '/admin/links', section: 'promo' },
+        { id: 'content-calendar', title: 'Calendario de Contenido', description: 'Planea qué publicar cada día del mes.', icon: 'fa-calendar-week', color: '#38bdf8', route: '/admin/content-calendar', section: 'promo' },
+        { id: 'post-scheduler', title: 'Programar Posts', description: 'Arma publicaciones y déjalas en cola.', icon: 'fa-clock', color: '#fbbf24', route: '/admin/post-scheduler', section: 'promo' },
+        { id: 'music-promo-hub', title: 'Centro de Promoción', description: 'Todo lo de promoción de una canción en un lugar: stories, EPK y textos.', icon: 'fa-satellite-dish', color: '#3b82f6', route: '/admin/music-promo-hub', section: 'promo' },
+
+        // ── Tu sitio web ──
+        { id: 'analytics', title: 'Centro de Análisis', description: 'Qué reflexiones y canciones están impactando más, en tiempo real.', icon: 'fa-chart-pie', color: '#4a90d9', route: '/admin/analytics', section: 'sitio' },
+        { id: 'oraciones', title: 'Muro de Oración', description: 'Aprueba o borra las peticiones de oración que deja la comunidad.', icon: 'fa-hands-praying', color: '#4a90d9', route: '/admin/oraciones', section: 'sitio' },
+        { id: 'tienda', title: 'Tienda de Merch', description: 'Productos de Printful, precios en pesos y pedidos pagados con Mercado Pago.', icon: 'fa-shirt', color: '#009ee3', route: '/admin/tienda', section: 'sitio' },
+        { id: 'rutinas', title: 'Rutinas Fe + Gym', description: 'Crea y edita rutinas de casa y gym con ejercicios, fotos y videos.', icon: 'fa-dumbbell', color: '#4a90d9', route: '/admin/rutinas', section: 'sitio' },
+        { id: 'maintenance', title: 'Modo Mantenimiento', description: 'Apaga o prende la página para el público y elige el video de espera.', icon: 'fa-screwdriver-wrench', color: '#ff4b2b', route: '/admin/maintenance', section: 'sitio' }
+    ];
+
+    const sectionTitle = (id: string) => sections.find(s => s.id === id)?.title || '';
     const recentTools = recentToolIds
         .map(id => tools.find(tool => tool.id === id))
         .filter(Boolean) as typeof tools;
-    const visibleTools = tools
-        .filter(tool => activeCategory === 'Todo' || tool.category === activeCategory)
-        .filter(tool => {
-            const term = toolSearch.toLowerCase();
-            return !term || tool.title.toLowerCase().includes(term) || tool.description.toLowerCase().includes(term) || tool.category.toLowerCase().includes(term);
-        })
-        .sort((a, b) => Number(favoriteToolIds.includes(b.id)) - Number(favoriteToolIds.includes(a.id)));
+    const favoriteTools = favoriteToolIds
+        .map(id => tools.find(tool => tool.id === id))
+        .filter(Boolean) as typeof tools;
+    const searchTerm = normalize(toolSearch.trim());
+    const searchResults = searchTerm
+        ? tools.filter(tool => normalize(`${tool.title} ${tool.description} ${sectionTitle(tool.section)}`).includes(searchTerm))
+        : [];
 
     const openTool = (tool: typeof tools[number]) => {
         const nextRecent = [tool.id, ...recentToolIds.filter(id => id !== tool.id)].slice(0, 4);
@@ -377,6 +257,58 @@ const AdminDashboard: React.FC = () => {
         return list;
     }, [catalogFilter, catalogSearch, musicCatalog, deduplicatedMusic]);
 
+
+    const toggleSection = (sectionId: string) => {
+        const next = collapsedSections.includes(sectionId)
+            ? collapsedSections.filter(id => id !== sectionId)
+            : [...collapsedSections, sectionId];
+        setCollapsedSections(next);
+        localStorage.setItem('admin_collapsed_sections', JSON.stringify(next));
+    };
+
+    const toggleAssistant = () => {
+        const next = !showAssistant;
+        setShowAssistant(next);
+        localStorage.setItem('admin_show_assistant', next ? '1' : '0');
+    };
+
+    const renderToolCard = (tool: typeof tools[number], showSection = false) => (
+        <div
+            key={tool.id}
+            onClick={() => openTool(tool)}
+            className="group bg-[#0f111a] border border-white/5 p-5 rounded-2xl cursor-pointer hover:border-[#4a90d9]/40 transition-all hover:-translate-y-1 relative"
+        >
+            <button
+                onClick={(event) => {
+                    event.stopPropagation();
+                    toggleFavorite(tool.id);
+                }}
+                className={`absolute top-4 right-4 z-10 w-7 h-7 rounded-full border transition-all ${favoriteToolIds.includes(tool.id) ? 'bg-[#4a90d9] border-[#4a90d9] text-black' : 'bg-white/5 border-white/10 text-white/20 hover:text-white'}`}
+                title={favoriteToolIds.includes(tool.id) ? 'Quitar de favoritas' : 'Marcar como favorita'}
+            >
+                <i className="fas fa-star text-[9px]"></i>
+            </button>
+            <div className="flex items-center gap-3 mb-3 pr-8">
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border border-white/5"
+                     style={{ backgroundColor: `${tool.color}10`, color: tool.color }}>
+                    <i className={`fas ${tool.icon}`}></i>
+                </div>
+                <div className="min-w-0">
+                    {showSection && <p className="text-[8px] font-black uppercase tracking-widest text-white/20 mb-0.5">{sectionTitle(tool.section)}</p>}
+                    <h4 className="text-white font-bold text-sm leading-tight group-hover:text-[#4a90d9] transition-colors">{tool.title}</h4>
+                </div>
+            </div>
+            <p className="text-white/35 text-[11px] leading-relaxed">{tool.description}</p>
+        </div>
+    );
+
+    // Avisos de lo que está esperando (cada uno falla en silencio si su servicio no responde)
+    const pendingItems: { label: string; icon: string; color: string; route?: string; onClick?: () => void }[] = [];
+    if (maintenanceOn) pendingItems.push({ label: 'La página está en mantenimiento', icon: 'fa-triangle-exclamation', color: '#ff4b2b', route: '/admin/maintenance' });
+    if (pendingPrayers > 0) pendingItems.push({ label: `${pendingPrayers} ${pendingPrayers === 1 ? 'oración por revisar' : 'oraciones por revisar'}`, icon: 'fa-hands-praying', color: '#4a90d9', route: '/admin/oraciones' });
+    if (pendingOrders > 0) pendingItems.push({ label: `${pendingOrders} ${pendingOrders === 1 ? 'pedido necesita' : 'pedidos necesitan'} acción`, icon: 'fa-shirt', color: '#009ee3', route: '/admin/tienda' });
+    if (musicStats.missingCover > 0) pendingItems.push({ label: `${musicStats.missingCover} ${musicStats.missingCover === 1 ? 'canción sin portada' : 'canciones sin portada'}`, icon: 'fa-image', color: '#c5a059', onClick: () => { setCatalogFilter('unicas'); setShowCatalogModal(true); } });
+
     return (
         <div className="min-h-screen bg-transparent pt-32 pb-40 px-6 md:px-8 font-sans relative z-10">
             <div className="max-w-7xl mx-auto">
@@ -409,10 +341,26 @@ const AdminDashboard: React.FC = () => {
                     </div>
                 </div>
 
-                {/* Módulo Central: Asistente Inteligente (Protagonista) */}
-                <div className="mb-16">
-                    <WeeklyContentAssistant catalog={deduplicatedMusic} />
-                </div>
+                {/* Pendientes: lo que necesita tu atención hoy */}
+                {pendingItems.length > 0 && (
+                    <div className="mb-12">
+                        <p className="text-[9px] font-black uppercase tracking-[0.4em] text-white/30 mb-4">Necesita tu atención</p>
+                        <div className="flex flex-wrap gap-3">
+                            {pendingItems.map(item => (
+                                <button
+                                    key={item.label}
+                                    onClick={() => item.onClick ? item.onClick() : navigate(item.route!)}
+                                    className="flex items-center gap-3 bg-[#0f111a] border rounded-2xl px-5 py-4 hover:-translate-y-0.5 transition-all text-left"
+                                    style={{ borderColor: `${item.color}55` }}
+                                >
+                                    <i className={`fas ${item.icon}`} style={{ color: item.color }}></i>
+                                    <span className="text-xs font-bold text-white">{item.label}</span>
+                                    <i className="fas fa-arrow-right text-[9px] text-white/30"></i>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 {/* Grid Superior: Instalación + Stats Rápidos */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-16">
@@ -510,10 +458,10 @@ const AdminDashboard: React.FC = () => {
                     ))}
                 </div>
 
-                {/* Sección de Herramientas Premium (Bento Grid) */}
-                <div className="mb-32">
+                {/* Herramientas, agrupadas por lo que vas a hacer */}
+                <div className="mb-20">
                     <div className="flex flex-col xl:flex-row xl:items-center gap-6 mb-10">
-                        <h3 className="text-white text-[11px] font-black uppercase tracking-[0.6em] shrink-0">Arsenal Creativo</h3>
+                        <h3 className="text-white text-[11px] font-black uppercase tracking-[0.6em] shrink-0">Herramientas</h3>
                         <div className="h-px bg-white/5 flex-1"></div>
                         <div className="relative w-full xl:w-80">
                             <i className="fas fa-search absolute left-5 top-1/2 -translate-y-1/2 text-white/20 text-xs"></i>
@@ -521,82 +469,96 @@ const AdminDashboard: React.FC = () => {
                                 value={toolSearch}
                                 onChange={e => setToolSearch(e.target.value)}
                                 placeholder="Buscar herramienta..."
-                                className="w-full bg-[#0f111a] border border-white/10 rounded-full pl-11 pr-5 py-3 text-xs text-white outline-none focus:border-[#4a90d9]/40"
+                                className="w-full bg-[#0f111a] border border-white/10 rounded-full pl-11 pr-10 py-3 text-xs text-white outline-none focus:border-[#4a90d9]/40"
                             />
-                        </div>
-                    </div>
-
-                    <div className="flex flex-wrap gap-2 mb-8">
-                        {toolCategories.map(category => (
-                            <button
-                                key={category}
-                                onClick={() => setActiveCategory(category)}
-                                className={`px-5 py-2.5 rounded-full border text-[8px] font-black uppercase tracking-widest transition-all ${activeCategory === category ? 'bg-[#4a90d9] text-black border-[#4a90d9]' : 'bg-white/5 text-white/35 border-white/10 hover:text-white'}`}
-                            >
-                                {category}
-                            </button>
-                        ))}
-                    </div>
-
-                    {recentTools.length > 0 && (
-                        <div className="mb-10">
-                            <p className="text-[9px] font-black uppercase tracking-[0.4em] text-white/20 mb-4">Últimas usadas</p>
-                            <div className="flex gap-3 overflow-x-auto pb-2 custom-scrollbar">
-                                {recentTools.map(tool => (
-                                    <button
-                                        key={tool.id}
-                                        onClick={() => openTool(tool)}
-                                        className="shrink-0 bg-white/[0.03] border border-white/5 rounded-2xl px-5 py-4 flex items-center gap-3 hover:border-[#4a90d9]/30 transition-all"
-                                    >
-                                        <i className={`fas ${tool.icon}`} style={{ color: tool.color }}></i>
-                                        <span className="text-[10px] font-bold text-white/70">{tool.title}</span>
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                        {visibleTools.map(tool => (
-                            <div 
-                                key={tool.id}
-                                onClick={() => openTool(tool)}
-                                className="group bg-[#0f111a] border border-white/5 p-8 rounded-[2rem] cursor-pointer hover:border-[#4a90d9]/40 transition-all hover:-translate-y-2 relative overflow-hidden flex flex-col"
-                            >
-                                <div className="absolute -top-10 -right-10 w-24 h-24 bg-white/5 rounded-full blur-2xl opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                                <button
-                                    onClick={(event) => {
-                                        event.stopPropagation();
-                                        toggleFavorite(tool.id);
-                                    }}
-                                    className={`absolute top-5 right-5 z-10 w-8 h-8 rounded-full border transition-all ${favoriteToolIds.includes(tool.id) ? 'bg-[#4a90d9] border-[#4a90d9] text-black' : 'bg-white/5 border-white/10 text-white/20 hover:text-[#4a90d9]'}`}
-                                    title="Marcar como favorito"
-                                >
-                                    <i className="fas fa-star text-[10px]"></i>
+                            {toolSearch && (
+                                <button onClick={() => setToolSearch('')} className="absolute right-4 top-1/2 -translate-y-1/2 text-white/30 hover:text-white" title="Borrar búsqueda">
+                                    <i className="fas fa-xmark text-xs"></i>
                                 </button>
-                                 
-                                <div className="flex items-center gap-4 mb-6">
-                                    <div className="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-inner border border-white/5 group-hover:border-[#4a90d9]/30 transition-all"
-                                         style={{ backgroundColor: `${tool.color}10`, color: tool.color }}>
-                                        <i className={`fas ${tool.icon} text-lg`}></i>
-                                    </div>
-                                    <div className="min-w-0">
-                                        <p className="text-[8px] font-black uppercase tracking-widest text-white/20 mb-0.5">{tool.category}</p>
-                                        <h4 className="text-white font-bold text-sm truncate group-hover:text-[#4a90d9] transition-colors">{tool.title}</h4>
-                                    </div>
-                                </div>
-
-                                <p className="text-white/30 text-[10px] leading-relaxed flex-1 mb-6">
-                                    {tool.description}
-                                </p>
-
-                                <div className="flex items-center justify-between opacity-40 group-hover:opacity-100 transition-opacity">
-                                    <span className="text-[8px] font-black uppercase tracking-[0.2em] text-white">Ejecutar</span>
-                                    <i className="fas fa-arrow-right text-[10px] text-[#4a90d9]"></i>
-                                </div>
-                            </div>
-                        ))}
+                            )}
+                        </div>
                     </div>
+
+                    {searchTerm ? (
+                        <div className="mb-12">
+                            <p className="text-[9px] font-black uppercase tracking-[0.4em] text-white/20 mb-4">{searchResults.length} resultado{searchResults.length === 1 ? '' : 's'}</p>
+                            {searchResults.length === 0
+                                ? <p className="text-white/30 text-sm">No hay herramientas con “{toolSearch}”.</p>
+                                : <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">{searchResults.map(tool => renderToolCard(tool, true))}</div>}
+                        </div>
+                    ) : (
+                        <>
+                            {favoriteTools.length > 0 && (
+                                <div className="mb-12">
+                                    <p className="text-[9px] font-black uppercase tracking-[0.4em] text-[#4a90d9] mb-4"><i className="fas fa-star mr-2"></i>Tus favoritas</p>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                                        {favoriteTools.map(tool => renderToolCard(tool, true))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {recentTools.length > 0 && (
+                                <div className="mb-12">
+                                    <p className="text-[9px] font-black uppercase tracking-[0.4em] text-white/20 mb-4">Últimas usadas</p>
+                                    <div className="flex gap-3 overflow-x-auto pb-2 custom-scrollbar">
+                                        {recentTools.map(tool => (
+                                            <button
+                                                key={tool.id}
+                                                onClick={() => openTool(tool)}
+                                                className="shrink-0 bg-white/[0.03] border border-white/5 rounded-2xl px-5 py-4 flex items-center gap-3 hover:border-[#4a90d9]/30 transition-all"
+                                            >
+                                                <i className={`fas ${tool.icon}`} style={{ color: tool.color }}></i>
+                                                <span className="text-[10px] font-bold text-white/70">{tool.title}</span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="space-y-4">
+                                {sections.map(section => {
+                                    const sectionTools = tools.filter(tool => tool.section === section.id);
+                                    const isOpen = !collapsedSections.includes(section.id);
+                                    return (
+                                        <div key={section.id} className="bg-white/[0.015] border border-white/5 rounded-[2rem]">
+                                            <button
+                                                onClick={() => toggleSection(section.id)}
+                                                className="w-full flex items-center gap-4 p-5 md:p-6 text-left"
+                                            >
+                                                <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: `${section.color}15`, color: section.color }}>
+                                                    <i className={`fas ${section.icon}`}></i>
+                                                </div>
+                                                <div className="flex-1 min-w-0">
+                                                    <h4 className="text-white font-bold text-sm md:text-base">{section.title} <span className="text-white/25 font-normal text-xs ml-1">{sectionTools.length}</span></h4>
+                                                    <p className="text-white/30 text-[10px] md:text-xs truncate">{section.hint}</p>
+                                                </div>
+                                                <i className={`fas fa-chevron-down text-white/30 text-xs transition-transform ${isOpen ? 'rotate-180' : ''}`}></i>
+                                            </button>
+                                            {isOpen && (
+                                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 px-5 pb-5 md:px-6 md:pb-6">
+                                                    {sectionTools.map(tool => renderToolCard(tool))}
+                                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </>
+                    )}
+                </div>
+
+                {/* Asistente semanal (se puede plegar) */}
+                <div className="mb-16">
+                    <button
+                        onClick={toggleAssistant}
+                        className="w-full flex items-center gap-4 mb-6 text-left"
+                    >
+                        <h3 className="text-white text-[11px] font-black uppercase tracking-[0.6em] shrink-0">Asistente de la semana</h3>
+                        <div className="h-px bg-white/5 flex-1"></div>
+                        <span className="text-[9px] font-black uppercase tracking-widest text-white/30">{showAssistant ? 'Ocultar' : 'Mostrar'}</span>
+                        <i className={`fas fa-chevron-down text-white/30 text-xs transition-transform ${showAssistant ? 'rotate-180' : ''}`}></i>
+                    </button>
+                    {showAssistant && <WeeklyContentAssistant catalog={deduplicatedMusic} />}
                 </div>
 
                 {/* Footer del Catálogo (Más discreto) */}
