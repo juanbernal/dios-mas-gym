@@ -43,7 +43,7 @@ const AdminAuthWrapper: React.FC<{ children: React.ReactNode }> = ({ children })
   const navigate = useNavigate();
 
   useEffect(() => {
-    // La sesión vive solo en esta pestaña (sessionStorage) y caduca a las 8 horas.
+    // La sesión se guarda en este dispositivo (localStorage) y caduca a las 8 horas.
     if (getAdminKey()) {
       setIsAuthenticated(true);
       if (typeof window !== 'undefined' && window.OneSignalDeferred) {
@@ -168,7 +168,7 @@ const AdminAuthWrapper: React.FC<{ children: React.ReactNode }> = ({ children })
 
       if (response.ok && data.success) {
         // El servidor da una sesión firmada; así no se guarda la clave real en el navegador.
-        startSession(data.token || password.trim());
+        if (data.token) startSession(data.token); else setError(true);
       } else {
         setError(true);
         setPassword("");
@@ -312,7 +312,7 @@ const AdminAuthWrapper: React.FC<{ children: React.ReactNode }> = ({ children })
 
               <p className="mt-7 flex items-center justify-center gap-2 border-t border-white/5 pt-5 text-[11px] text-white/35">
                 <i className="fas fa-shield-halved text-[#4a90d9]/70" />
-                La sesión dura 8 horas o hasta cerrar la pestaña.
+                La sesión dura 8 horas en este dispositivo, aunque cierres la pestaña.
               </p>
             </div>
 

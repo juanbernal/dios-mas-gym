@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { fetchMusicCatalog, deduplicateCatalog } from '../../services/musicService';
 import { MusicItem } from '../../types';
 import WeeklyContentAssistant from './WeeklyContentAssistant';
+import ResumenDelDia, { ResumenDatos } from './ResumenDelDia';
 import { syncFetch } from '../../services/adminSync';
 import { fetchMaintenanceStatus } from '../../services/maintenanceService';
 import { readToolUsage } from '../../services/adminUsage';
@@ -32,6 +33,7 @@ const AdminDashboard: React.FC = () => {
     const [pendingTestimonios, setPendingTestimonios] = useState(0);
     const [pendingOrders, setPendingOrders] = useState(0);
     const [maintenanceOn, setMaintenanceOn] = useState(false);
+    const [resumen, setResumen] = useState<ResumenDatos>({ oraciones: null, testimonios: null, pedidos: null });
     const [showCatalogModal, setShowCatalogModal] = useState(false);
     const [catalogFilter, setCatalogFilter] = useState<'oficiales' | 'unicas' | 'raw' | 'diosmasgym' | 'juan614'>('oficiales');
     const [catalogSearch, setCatalogSearch] = useState('');
@@ -107,18 +109,19 @@ const AdminDashboard: React.FC = () => {
 
         syncFetch(`/api/oraciones?all=1&t=${Date.now()}`)
             .then(r => r.ok ? r.json() : [])
-            .then(data => { if (Array.isArray(data)) setPendingPrayers(data.filter((o: any) => o?.status === 'pendiente').length); })
+            .then(data => { if (Array.isArray(data)) { setPendingPrayers(data.filter((o: any) => o?.status === 'pendiente').length); setResumen(r => ({ ...r, oraciones: data })); } })
             .catch(() => {});
 
         syncFetch(`/api/testimonios?all=1&t=${Date.now()}`)
             .then(r => r.ok ? r.json() : [])
-            .then(data => { if (Array.isArray(data)) setPendingTestimonios(data.filter((t: any) => t?.status === 'pendiente').length); })
+            .then(data => { if (Array.isArray(data)) { setPendingTestimonios(data.filter((t: any) => t?.status === 'pendiente').length); setResumen(r => ({ ...r, testimonios: data })); } })
             .catch(() => {});
 
         syncFetch('/api/tienda?op=pedidos')
             .then(r => r.ok ? r.json() : ({} as any))
             .then(data => {
                 const pedidos: any[] = Array.isArray(data?.pedidos) ? data.pedidos : [];
+                setResumen(r => ({ ...r, pedidos }));
                 setPendingOrders(pedidos.filter(p => p?.estado === 'pagado' || p?.estado === 'error_printful' || (p?.estado === 'enviado_printful' && p?.printfulEstado === 'draft')).length);
             })
             .catch(() => {});
@@ -182,6 +185,7 @@ const AdminDashboard: React.FC = () => {
         { id: 'testimonios', title: 'Testimonios', description: 'Publica o borra los testimonios que deja la comunidad en /testimonios.', icon: 'fa-star', color: '#c5a059', route: '/admin/testimonios', section: 'sitio' },
         { id: 'tienda', title: 'Tienda de Merch', description: 'Productos de Printful, precios en pesos y pedidos pagados con Mercado Pago.', icon: 'fa-shirt', color: '#009ee3', route: '/admin/tienda', section: 'sitio' },
         { id: 'rutinas', title: 'Rutinas Fe + Gym', description: 'Crea y edita rutinas de casa y gym con ejercicios, fotos y videos.', icon: 'fa-dumbbell', color: '#4a90d9', route: '/admin/rutinas', section: 'sitio' },
+        { id: 'registro', title: 'Registro de Cambios', description: 'Qué se guardó o borró desde el panel, quién lo hizo y a qué hora.', icon: 'fa-history', color: '#7eb8f7', route: '/admin/registro', section: 'sitio' },
         { id: 'maintenance', title: 'Modo Mantenimiento', description: 'Apaga o prende la página para el público y elige el video de espera.', icon: 'fa-screwdriver-wrench', color: '#ff4b2b', route: '/admin/maintenance', section: 'sitio' }
     ];
 
@@ -362,6 +366,9 @@ const AdminDashboard: React.FC = () => {
                         </div>
                     </div>
                 </div>
+
+                {/* Resumen de las últimas 24 horas, avisos al celular y último cambio */}
+                <ResumenDelDia {...resumen} />
 
                 {/* Pendientes: lo que necesita tu atención hoy */}
                 {pendingItems.length > 0 && (

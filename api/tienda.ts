@@ -3,6 +3,8 @@ import crypto from 'crypto';
 import { requestHasAdminSession } from './_adminSession.js';
 import { get as blobGet, put as blobPut, list as blobList } from '@vercel/blob';
 import { dbActiva, dbLeerDoc, dbGuardarDoc, dbListarDocs } from './_db.js';
+import { avisarAdmin } from './_avisos.js';
+import { registrarAlResponder } from './_registro.js';
 
 // ── Tienda de merch ──
 // Productos: se importan de Printful (productos ya diseñados en tu tienda "API" de Printful) y el admin
@@ -278,17 +280,11 @@ async function mercadoPago(path: string, init: { method?: string; body?: unknown
   return j;
 }
 
+// Aviso al dueño (push en sus dispositivos y Telegram si está configurado).
+// La primera línea del texto es el título del aviso.
 async function notifyTelegram(text: string): Promise<void> {
-  const token = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
-  const chat = (process.env.TELEGRAM_CHAT_ID || '').trim();
-  if (!token || !chat) return;
-  try {
-    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chat, text, disable_web_page_preview: true }),
-      signal: AbortSignal.timeout(8000),
-    });
-  } catch (_) { /* el aviso es opcional */ }
+  const [titulo, ...resto] = text.split('\n');
+  await avisarAdmin(titulo, resto.join('\n').trim() || titulo, '/admin/tienda');
 }
 
 // Revisa un pago en la API de Mercado Pago (nunca se confia en lo que llega al webhook) y, si esta
@@ -466,6 +462,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(401).json({ error: 'No autorizado' });
     }
     adminFails.delete(ip);
+
+    // Registro de cambios del panel
+    if (req.method === 'POST') {
+      const cambios: Record<string, string> = {
+        guardar: 'Guardó el catálogo de la tienda', importar: 'Importó productos de Printful',
+        reenviar: 'Reenvió un pedido a Printful', confirmar: 'Confirmó un pedido en Printful',
+        cancelar: 'Canceló un pedido', 'revisar-pago': 'Revisó el pago de un pedido',
+      };
+      if (cambios[op]) registrarAlResponder(req, res, { area: 'Tienda', accion: cambios[op], detalle: String(body.id || '').slice(0, 60) });
+    }
 
     if (req.method === 'GET' && op === 'admin') {
       const catalogo = await readCatalogo(true);

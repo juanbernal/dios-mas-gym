@@ -391,3 +391,45 @@ export async function dbImportarTestimoniosSiFalta(leerFilasDeLaHoja: () => Prom
   }
   await dbGuardarDoc('migrado/testimonios', { en: Date.now(), testimonios: lista.length });
 }
+
+// ── Registro de cambios del panel ──
+// Una fila por cada cosa que se guarda o borra desde /admin (quién, qué y cuándo).
+export interface CambioFila { id: number; creado: number; quien: string; area: string; accion: string; detalle: string }
+let registroListo: Promise<void> | null = null;
+function asegurarRegistro(): Promise<void> {
+  if (!registroListo) {
+    registroListo = (async () => {
+      await asegurarTablas();
+      await q(`CREATE TABLE IF NOT EXISTS registro_cambios (
+        id BIGSERIAL PRIMARY KEY,
+        creado TIMESTAMPTZ NOT NULL DEFAULT now(),
+        quien TEXT NOT NULL DEFAULT '',
+        area TEXT NOT NULL,
+        accion TEXT NOT NULL,
+        detalle TEXT NOT NULL DEFAULT ''
+      )`);
+      await q(`CREATE INDEX IF NOT EXISTS registro_cambios_creado ON registro_cambios (creado DESC)`);
+    })().catch(e => { registroListo = null; throw e; });
+  }
+  return registroListo;
+}
+
+export async function dbRegistrarCambio(c: { quien: string; area: string; accion: string; detalle?: string }): Promise<void> {
+  await asegurarRegistro();
+  await q(`INSERT INTO registro_cambios (quien, area, accion, detalle) VALUES ($1, $2, $3, $4)`,
+    [c.quien.slice(0, 120), c.area.slice(0, 60), c.accion.slice(0, 200), (c.detalle || '').slice(0, 500)]);
+  // Se guardan los ultimos 2000 cambios; lo mas viejo se borra solo
+  if (Math.random() < 0.05) {
+    await q(`DELETE FROM registro_cambios WHERE id < (SELECT COALESCE(MIN(id), 0) FROM (SELECT id FROM registro_cambios ORDER BY id DESC LIMIT 2000) t)`);
+  }
+}
+
+export async function dbLeerCambios(limite = 200, area = ''): Promise<CambioFila[]> {
+  await asegurarRegistro();
+  const rows = area
+    ? await q(`SELECT * FROM registro_cambios WHERE area = $1 ORDER BY id DESC LIMIT $2`, [area, limite])
+    : await q(`SELECT * FROM registro_cambios ORDER BY id DESC LIMIT $1`, [limite]);
+  return rows.map(r => ({
+    id: Number(r.id), creado: new Date(r.creado).getTime(), quien: r.quien, area: r.area, accion: r.accion, detalle: r.detalle,
+  }));
+}

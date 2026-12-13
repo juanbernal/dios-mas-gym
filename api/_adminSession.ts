@@ -111,3 +111,17 @@ export async function verifyGoogleIdToken(idToken: string): Promise<{ ok: boolea
   if (!verified || !allowed.includes(email)) return { ok: false, error: 'Esta cuenta de Google no tiene acceso al panel' };
   return { ok: true, email };
 }
+
+// Quién hizo la petición: el correo de Google, "clave maestra" o '' si no hay sesión firmada.
+export function adminSessionWho(req: any): string {
+  let provided = '';
+  if (typeof req?.headers?.get === 'function') provided = req.headers.get('x-admin-password') || '';
+  else if (req?.headers) provided = String(req.headers['x-admin-password'] || '');
+  if (!isValidAdminSessionToken(provided)) return provided ? 'clave maestra' : '';
+  try {
+    const who = String(JSON.parse(Buffer.from(provided.trim().slice(TOKEN_PREFIX.length).split('.')[0], 'base64url').toString('utf8')).e || '');
+    return who === PASSWORD_SESSION ? 'clave maestra' : who;
+  } catch {
+    return '';
+  }
+}
