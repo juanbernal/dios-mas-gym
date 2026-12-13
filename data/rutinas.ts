@@ -1052,22 +1052,457 @@ const RUTINAS_V2: Rutina[] = [
   },
 ];
 
+// Plantilla v3 (dic 2026): dos rutinas nuevas por parte y lugar. Exprés de 15 min para los días
+// sin tiempo y opciones para quemar grasa, resistencia y fuerza.
+const RUTINAS_V3: Rutina[] = [
+  // ── Pecho ──
+  {
+    id: 'pecho-casa-x1', parte: 'pecho', lugar: 'casa', nivel: 'Principiante', titulo: 'Exprés: coraza en 15', minutos: 15, objetivo: 'Resistencia',
+    descripcion: 'Para los días sin tiempo: tres ejercicios, tres vueltas, sin equipo.',
+    ejercicios: [
+      e('Lagartijas inclinadas (manos en silla o sillón)', 3, '12', 45, 'Cuerpo recto de cabeza a talones.', 'Pecho'),
+      e('Lagartijas de rodillas', 3, '10', 45, 'Baja el pecho, no la cadera.', 'Pecho'),
+      e('Apretón de palmas isométrico', 3, '30 s', 30, 'Empuja una palma contra la otra a la altura del pecho.', 'Pecho'),
+    ],
+  },
+  {
+    id: 'pecho-casa-x2', parte: 'pecho', lugar: 'casa', nivel: 'Intermedio', titulo: 'Mochila de Elías', minutos: 30, objetivo: 'Fuerza',
+    descripcion: 'Mete libros o garrafas en una mochila y úsala como peso.',
+    ejercicios: [
+      e('Lagartijas con mochila cargada', 4, '8-10', 90, 'Mochila bien ajustada a la espalda.', 'Pecho'),
+      e('Lagartijas declinadas (pies en silla)', 3, '10', 75, 'Pecho alto; baja controlado.', 'Pecho alto'),
+      e('Aperturas en el piso con botellas', 3, '12', 60, 'Codos un poco doblados; abre hasta tocar el piso.', 'Pecho'),
+      e('Fondos entre dos sillas', 3, '8-10', 75, 'Inclínate un poco al frente para cargar el pecho.', 'Pecho y tríceps'),
+      e('Lagartija isométrica abajo', 2, '20 s', 60, 'A 2 cm del piso, sin tocar.', 'Pecho'),
+    ],
+  },
+  {
+    id: 'pecho-gym-x1', parte: 'pecho', lugar: 'gym', nivel: 'Principiante', titulo: 'Primeros pasos en máquinas', minutos: 35, objetivo: 'Técnica',
+    descripcion: 'Solo máquinas guiadas para aprender el movimiento sin miedo.',
+    ejercicios: [
+      e('Press de pecho en máquina', 3, '12', 75, 'Ajusta el asiento: agarres a la altura del pecho.', 'Pecho'),
+      e('Aperturas en máquina (pec deck)', 3, '12', 60, 'Junta las manos sin chocar las placas.', 'Pecho'),
+      e('Press inclinado en máquina Smith', 3, '10', 75, 'Banco a 30°; barra a la parte alta del pecho.', 'Pecho alto'),
+      e('Fondos en máquina', 3, '12', 60, 'Codos atrás, hombros abajo.', 'Pecho y tríceps'),
+    ],
+  },
+  {
+    id: 'pecho-gym-x2', parte: 'pecho', lugar: 'gym', nivel: 'Intermedio', titulo: 'Bombeo de Gedeón', minutos: 45, objetivo: 'Hipertrofia',
+    descripcion: 'Volumen alto y descansos cortos para llenar el pecho.',
+    ejercicios: [
+      e('Press plano con mancuernas', 4, '10-12', 90, 'Mancuernas a la altura del pezón.', 'Pecho'),
+      e('Press inclinado con mancuernas', 3, '10-12', 90, 'Estira abajo, junta arriba.', 'Pecho alto'),
+      e('Cruce de poleas', 3, '15', 60, 'Cruza las manos al final y aprieta 1 s.', 'Pecho'),
+      e('Fondos en paralelas', 3, 'Al fallo', 90, 'Torso inclinado al frente.', 'Pecho y tríceps'),
+      e('Lagartijas (final)', 1, 'Al fallo', 0, 'Lo que quede en el tanque.', 'Pecho'),
+    ],
+  },
+  // ── Espalda ──
+  {
+    id: 'espalda-casa-x1', parte: 'espalda', lugar: 'casa', nivel: 'Principiante', titulo: 'Exprés: espalda en 15', minutos: 15, objetivo: 'Resistencia',
+    descripcion: 'Sin barra: una mesa firme, una toalla y una mochila.',
+    ejercicios: [
+      e('Remo invertido bajo una mesa', 3, '8-10', 60, 'Mesa firme; jala el pecho hacia el borde.', 'Espalda media'),
+      e('Remo con toalla en el marco de la puerta', 3, '12', 45, 'Toalla alrededor del marco; inclínate atrás y jala.', 'Espalda'),
+      e('Superman', 3, '12', 45, 'Sube brazos y piernas; aprieta 1 s.', 'Espalda baja'),
+    ],
+  },
+  {
+    id: 'espalda-casa-x2', parte: 'espalda', lugar: 'casa', nivel: 'Avanzado', titulo: 'Puerta estrecha', minutos: 35, objetivo: 'Fuerza',
+    descripcion: 'Con barra de puerta. Mateo 7:13: el camino angosto también se entrena.',
+    ejercicios: [
+      e('Dominadas en barra de puerta', 5, '5-8', 120, 'Sube el pecho a la barra, baja completo.', 'Dorsales'),
+      e('Dominadas negativas lentas', 3, '4 (5 s bajando)', 90, 'Salta arriba y baja lo más lento que puedas.', 'Dorsales'),
+      e('Remo con mochila cargada', 4, '10', 75, 'Espalda plana; codos hacia la cadera.', 'Espalda media'),
+      e('Pull-over con mochila en el piso', 3, '12', 60, 'Brazos casi rectos; siente el estiramiento.', 'Dorsales'),
+      e('Colgado activo', 3, '30 s', 45, 'Hombros abajo, lejos de las orejas.', 'Espalda y agarre'),
+    ],
+  },
+  {
+    id: 'espalda-gym-x1', parte: 'espalda', lugar: 'gym', nivel: 'Principiante', titulo: 'Poleas para empezar', minutos: 35, objetivo: 'Técnica',
+    descripcion: 'Aprende a jalar con la espalda, no con los brazos.',
+    ejercicios: [
+      e('Jalón al pecho', 3, '12', 75, 'Lleva la barra a la clavícula; pecho arriba.', 'Dorsales'),
+      e('Remo sentado en polea', 3, '12', 75, 'Junta los omóplatos al final.', 'Espalda media'),
+      e('Remo en máquina con apoyo de pecho', 3, '12', 60, 'Pecho pegado al apoyo todo el tiempo.', 'Espalda media'),
+      e('Hiperextensiones', 3, '12', 60, 'Sube hasta quedar en línea, no más.', 'Espalda baja'),
+    ],
+  },
+  {
+    id: 'espalda-gym-x2', parte: 'espalda', lugar: 'gym', nivel: 'Intermedio', titulo: 'Las alas de águila', minutos: 50, objetivo: 'Hipertrofia',
+    descripcion: 'Espalda ancha y gruesa. Isaías 40:31.',
+    ejercicios: [
+      e('Dominadas (o jalón asistido)', 4, '6-10', 120, 'Rango completo; sin balanceo.', 'Dorsales'),
+      e('Remo con barra', 4, '8-10', 120, 'Torso a 45°; barra al ombligo.', 'Espalda media'),
+      e('Jalón a una mano en polea', 3, '12 por lado', 60, 'Codo hacia el bolsillo.', 'Dorsales'),
+      e('Pull-over en polea (brazos rectos)', 3, '15', 60, 'Brazos rectos, baja hasta los muslos.', 'Dorsales'),
+      e('Face pull en polea', 3, '15', 45, 'Cuerda a la frente; codos altos.', 'Espalda alta'),
+    ],
+  },
+  // ── Piernas ──
+  {
+    id: 'piernas-casa-x1', parte: 'piernas', lugar: 'casa', nivel: 'Principiante', titulo: 'Exprés: piernas en 15', minutos: 15, objetivo: 'Resistencia',
+    descripcion: 'Circuito corto sin equipo. Tres vueltas.',
+    ejercicios: [
+      e('Sentadilla al aire', 3, '15', 30, 'Talones pegados; baja como a una silla.', 'Cuádriceps'),
+      e('Zancadas alternas', 3, '10 por pierna', 30, 'Rodilla de atrás casi toca el piso.', 'Cuádriceps y glúteo'),
+      e('Sentadilla isométrica en la pared', 3, '30 s', 45, 'Muslos paralelos al piso.', 'Cuádriceps'),
+      e('Elevación de talones', 3, '20', 30, 'Sube alto y baja lento.', 'Pantorrillas'),
+    ],
+  },
+  {
+    id: 'piernas-casa-x2', parte: 'piernas', lugar: 'casa', nivel: 'Avanzado', titulo: 'Una pierna, un propósito', minutos: 35, objetivo: 'Fuerza',
+    descripcion: 'Trabajo a una pierna: sin pesas pesadas, igual de duro.',
+    ejercicios: [
+      e('Sentadilla pistol asistida', 4, '6 por pierna', 90, 'Agárrate de un marco; baja lo más que puedas.', 'Cuádriceps'),
+      e('Sentadilla búlgara con mochila', 4, '8 por pierna', 90, 'Pie de atrás en la silla; baja recto.', 'Cuádriceps y glúteo'),
+      e('Peso muerto rumano a una pierna con mochila', 3, '10 por pierna', 75, 'Cadera atrás; espalda plana.', 'Femoral'),
+      e('Curl nórdico (negativas con el sofá)', 3, '5', 90, 'Pies bajo el sofá; baja lo más lento posible.', 'Femoral'),
+      e('Pantorrilla a una pierna en escalón', 3, '15 por pierna', 45, 'Estira abajo, pausa arriba.', 'Pantorrillas'),
+    ],
+  },
+  {
+    id: 'piernas-gym-x1', parte: 'piernas', lugar: 'gym', nivel: 'Principiante', titulo: 'Máquinas de pierna', minutos: 40, objetivo: 'Técnica',
+    descripcion: 'Todo guiado para ganar fuerza con seguridad.',
+    ejercicios: [
+      e('Prensa de piernas', 3, '12', 90, 'Pies al ancho de hombros; no bloquees las rodillas.', 'Cuádriceps'),
+      e('Extensión de cuádriceps', 3, '12', 60, 'Pausa de 1 s arriba.', 'Cuádriceps'),
+      e('Curl femoral sentado', 3, '12', 60, 'Baja controlado.', 'Femoral'),
+      e('Pantorrilla en máquina', 3, '15', 45, 'Rango completo.', 'Pantorrillas'),
+    ],
+  },
+  {
+    id: 'piernas-gym-x2', parte: 'piernas', lugar: 'gym', nivel: 'Intermedio', titulo: 'Pierna y pulmón', minutos: 45, objetivo: 'Quemar grasa',
+    descripcion: 'Pesas y cardio intercalados: sales empapado.',
+    ejercicios: [
+      e('Sentadilla goblet', 4, '12', 60, 'Mancuerna pegada al pecho; codos entre las rodillas.', 'Cuádriceps'),
+      e('Saltos al cajón', 4, '8', 60, 'Cae suave, baja caminando.', 'Piernas'),
+      e('Zancadas caminando con mancuernas', 3, '12 por pierna', 75, 'Pasos largos, torso derecho.', 'Cuádriceps y glúteo'),
+      e('Kettlebell swing', 4, '15', 60, 'El impulso sale de la cadera, no de los brazos.', 'Femoral y glúteo'),
+      e('Bicicleta estática a tope', 4, '30 s', 60, 'Todo lo que tengas; luego pedalea suave.', 'Cardio'),
+    ],
+  },
+  // ── Glúteo ──
+  {
+    id: 'gluteo-casa-x1', parte: 'gluteo', lugar: 'casa', nivel: 'Principiante', titulo: 'Exprés: glúteo en 15', minutos: 15, objetivo: 'Técnica',
+    descripcion: 'En el piso de tu cuarto, sin equipo.',
+    ejercicios: [
+      e('Puente de glúteo con pausa', 3, '15', 30, 'Aprieta 2 s arriba.', 'Glúteo'),
+      e('Patada de glúteo en cuatro puntos', 3, '15 por lado', 30, 'No arquees la espalda.', 'Glúteo'),
+      e('Almeja (clamshell) acostado de lado', 3, '15 por lado', 30, 'Pies juntos; abre la rodilla.', 'Glúteo medio'),
+      e('Frog pumps', 2, '20', 30, 'Plantas de los pies juntas; empuja la cadera.', 'Glúteo'),
+    ],
+  },
+  {
+    id: 'gluteo-casa-x2', parte: 'gluteo', lugar: 'casa', nivel: 'Intermedio', titulo: 'Firmes como la roca', minutos: 30, objetivo: 'Hipertrofia',
+    descripcion: 'Con mochila y sofá. Tiempo bajo tensión alto.',
+    ejercicios: [
+      e('Hip thrust a una pierna en el sofá', 4, '12 por lado', 60, 'Espalda alta en el sofá; sube hasta quedar en línea.', 'Glúteo'),
+      e('Sentadilla búlgara con mochila (torso inclinado)', 3, '10 por pierna', 75, 'Inclinarte carga más el glúteo.', 'Glúteo'),
+      e('Puente de glúteo con mochila y pausa', 3, '12', 60, 'Mochila sobre la cadera; pausa 2 s.', 'Glúteo'),
+      e('Caminata lateral en media sentadilla', 3, '12 pasos por lado', 45, 'No subas entre pasos.', 'Glúteo medio'),
+      e('Hip thrust isométrico', 2, '40 s', 45, 'Arriba y apretando todo el tiempo.', 'Glúteo'),
+    ],
+  },
+  {
+    id: 'gluteo-gym-x1', parte: 'gluteo', lugar: 'gym', nivel: 'Principiante', titulo: 'Glúteo en máquinas', minutos: 35, objetivo: 'Técnica',
+    descripcion: 'Máquinas y polea para aprender a sentir el glúteo.',
+    ejercicios: [
+      e('Hip thrust con barra', 3, '12', 90, 'Barbilla abajo; costillas cerradas.', 'Glúteo'),
+      e('Abducción en máquina', 3, '15', 45, 'Inclínate un poco al frente.', 'Glúteo medio'),
+      e('Patada de glúteo en polea', 3, '12 por lado', 45, 'Pierna atrás sin arquear la espalda.', 'Glúteo'),
+      e('Hiperextensión enfocada a glúteo', 3, '15', 60, 'Espalda redonda, empuja con la cadera.', 'Glúteo'),
+    ],
+  },
+  {
+    id: 'gluteo-gym-x2', parte: 'gluteo', lugar: 'gym', nivel: 'Avanzado', titulo: 'Cimiento de Salomón', minutos: 55, objetivo: 'Fuerza',
+    descripcion: 'Cargas pesadas para la cadera. Construye sobre buen cimiento.',
+    ejercicios: [
+      e('Hip thrust pesado con pausa', 5, '6', 150, 'Pausa de 2 s arriba con el peso.', 'Glúteo'),
+      e('Peso muerto sumo', 4, '5', 150, 'Pies anchos; empuja el piso hacia afuera.', 'Glúteo y femoral'),
+      e('Sentadilla búlgara con mancuernas', 3, '8 por pierna', 90, 'Torso un poco inclinado.', 'Glúteo'),
+      e('Pull-through en polea', 3, '12', 60, 'Bisagra de cadera; aprieta arriba.', 'Glúteo'),
+      e('Abducción con banda sentado', 3, '20', 45, 'Abre rápido, cierra lento.', 'Glúteo medio'),
+    ],
+  },
+  // ── Hombros ──
+  {
+    id: 'hombros-casa-x1', parte: 'hombros', lugar: 'casa', nivel: 'Principiante', titulo: 'Exprés: hombros en 15', minutos: 15, objetivo: 'Resistencia',
+    descripcion: 'Con dos botellas de agua basta.',
+    ejercicios: [
+      e('Círculos de brazos', 2, '30 s', 15, 'Adelante y atrás para calentar.', 'Hombros'),
+      e('Elevaciones laterales con botellas', 3, '15', 45, 'Sube hasta la altura del hombro.', 'Deltoide lateral'),
+      e('Elevaciones frontales con botellas', 3, '12', 45, 'Sin balancearte.', 'Deltoide frontal'),
+      e('Pájaros con botellas', 3, '15', 45, 'Inclinado al frente; abre los brazos.', 'Deltoide posterior'),
+    ],
+  },
+  {
+    id: 'hombros-casa-x2', parte: 'hombros', lugar: 'casa', nivel: 'Avanzado', titulo: 'Moisés con los brazos en alto', minutos: 30, objetivo: 'Fuerza',
+    descripcion: 'Éxodo 17:12: sostener los brazos arriba también es batalla.',
+    ejercicios: [
+      e('Lagartijas pica con pies elevados', 4, '8', 90, 'Cadera alta; la cabeza va entre las manos.', 'Hombros'),
+      e('Lagartija en parada de manos (negativas)', 3, '4', 120, 'Contra la pared; baja en 5 s.', 'Hombros'),
+      e('Press de hombro con mochila de pie', 3, '10', 75, 'Aprieta el abdomen; no arquees.', 'Hombros'),
+      e('Laterales isométricas con mochila', 3, '30 s', 45, 'Brazos a la altura del hombro.', 'Deltoide lateral'),
+      e('Elevación en Y boca abajo', 3, '12', 45, 'Pulgares arriba; sube despacio.', 'Hombro posterior'),
+    ],
+  },
+  {
+    id: 'hombros-gym-x1', parte: 'hombros', lugar: 'gym', nivel: 'Principiante', titulo: 'Hombros sin lesiones', minutos: 35, objetivo: 'Técnica',
+    descripcion: 'Máquina y polea con foco en hombros sanos.',
+    ejercicios: [
+      e('Press de hombro en máquina', 3, '12', 75, 'Agarres a la altura de la barbilla.', 'Hombros'),
+      e('Elevación lateral en polea a un brazo', 3, '12 por lado', 45, 'Polea baja, cruza por delante.', 'Deltoide lateral'),
+      e('Pec deck inverso', 3, '15', 45, 'Abre los brazos con codos un poco doblados.', 'Deltoide posterior'),
+      e('Rotación externa en polea', 3, '15', 30, 'Codo pegado al cuerpo.', 'Manguito rotador'),
+    ],
+  },
+  {
+    id: 'hombros-gym-x2', parte: 'hombros', lugar: 'gym', nivel: 'Intermedio', titulo: 'Hombros redondos', minutos: 45, objetivo: 'Hipertrofia',
+    descripcion: 'Las tres cabezas del hombro con series descendentes.',
+    ejercicios: [
+      e('Press con mancuernas sentado', 4, '8-10', 90, 'Baja hasta la oreja.', 'Hombros'),
+      e('Press Arnold', 3, '10', 75, 'Gira las palmas mientras subes.', 'Hombros'),
+      e('Laterales con mancuernas (triple descendente)', 3, '10 + 10 + 10', 90, 'Baja el peso dos veces sin descansar.', 'Deltoide lateral'),
+      e('Face pull con rotación externa', 3, '15', 45, 'Termina con los puños arriba.', 'Hombro posterior'),
+      e('Encogimientos con mancuernas', 3, '12', 60, 'Sube recto; pausa 1 s.', 'Trapecio'),
+    ],
+  },
+  // ── Brazos ──
+  {
+    id: 'brazos-casa-x1', parte: 'brazos', lugar: 'casa', nivel: 'Principiante', titulo: 'Exprés: brazos en 15', minutos: 15, objetivo: 'Hipertrofia',
+    descripcion: 'Superseries de bíceps y tríceps con lo que hay en casa.',
+    ejercicios: [
+      e('Curl con mochila', 3, '12', 0, 'Codos quietos; pasa directo al siguiente.', 'Bíceps'),
+      e('Fondos en silla con rodillas dobladas', 3, '12', 60, 'Codos hacia atrás, no a los lados.', 'Tríceps'),
+      e('Curl martillo con botellas', 3, '15', 0, 'Palmas mirándose.', 'Bíceps y antebrazo'),
+      e('Lagartijas cerradas de rodillas', 3, '10', 60, 'Manos debajo del pecho.', 'Tríceps'),
+    ],
+  },
+  {
+    id: 'brazos-casa-x2', parte: 'brazos', lugar: 'casa', nivel: 'Avanzado', titulo: 'Brazos de Sansón', minutos: 30, objetivo: 'Fuerza',
+    descripcion: 'Pocas repeticiones, mucho control.',
+    ejercicios: [
+      e('Curl 21s con garrafa', 3, '21', 90, '7 abajo, 7 arriba, 7 completas.', 'Bíceps'),
+      e('Lagartijas diamante con déficit', 4, '8', 90, 'Manos sobre libros para bajar más.', 'Tríceps'),
+      e('Curl isométrico con toalla', 3, '30 s', 60, 'Pisa la toalla y jala con todo a 90°.', 'Bíceps'),
+      e('Extensión de tríceps tipo esfinge', 3, '8', 75, 'De codos a manos sin mover la cadera.', 'Tríceps'),
+      e('Curl concentrado con mochila', 3, '10 por lado', 60, 'Codo apoyado en el muslo.', 'Bíceps'),
+    ],
+  },
+  {
+    id: 'brazos-gym-x1', parte: 'brazos', lugar: 'gym', nivel: 'Principiante', titulo: 'Brazos en polea', minutos: 30, objetivo: 'Técnica',
+    descripcion: 'La polea mantiene la tensión todo el recorrido.',
+    ejercicios: [
+      e('Curl en polea a una mano', 3, '12 por lado', 45, 'Codo fijo al costado.', 'Bíceps'),
+      e('Jalón de tríceps en polea con cuerda', 3, '12', 45, 'Abre la cuerda abajo.', 'Tríceps'),
+      e('Curl en máquina predicador', 3, '12', 60, 'Baja hasta casi estirar.', 'Bíceps'),
+      e('Extensión en polea sobre la cabeza', 3, '12', 60, 'Codos apuntando al frente.', 'Tríceps'),
+    ],
+  },
+  {
+    id: 'brazos-gym-x2', parte: 'brazos', lugar: 'gym', nivel: 'Intermedio', titulo: 'Bombeo de David', minutos: 40, objetivo: 'Hipertrofia',
+    descripcion: 'Superseries para un bombeo completo.',
+    ejercicios: [
+      e('Curl con barra', 4, '10', 0, 'Sin balanceo; pasa al siguiente.', 'Bíceps'),
+      e('Press francés con barra Z', 4, '10', 90, 'Barra a la frente; codos quietos.', 'Tríceps'),
+      e('Curl inclinado con mancuernas', 3, '12', 0, 'Brazos atrás para estirar el bíceps.', 'Bíceps'),
+      e('Jalón de tríceps en polea con barra', 3, '12', 75, 'Codos pegados.', 'Tríceps'),
+      e('Curl inverso con barra Z', 3, '12', 60, 'Palmas abajo.', 'Antebrazo'),
+    ],
+  },
+  // ── Abdomen ──
+  {
+    id: 'abdomen-casa-x1', parte: 'abdomen', lugar: 'casa', nivel: 'Intermedio', titulo: 'Exprés: abdomen en 10', minutos: 10, objetivo: 'Resistencia',
+    descripcion: '40 s de trabajo, 20 s de descanso. Dos vueltas.',
+    ejercicios: [
+      e('Crunch', 2, '40 s', 20, 'Sube los hombros, no jales el cuello.', 'Abdomen'),
+      e('Escaladores', 2, '40 s', 20, 'Cadera abajo; rodillas al pecho.', 'Abdomen'),
+      e('Elevación de piernas acostado', 2, '40 s', 20, 'Espalda baja pegada al piso.', 'Abdomen bajo'),
+      e('Plancha lateral', 2, '20 s por lado', 20, 'Cadera alta.', 'Oblicuos'),
+      e('Hollow hold (barquito)', 2, '30 s', 20, 'Espalda pegada al piso.', 'Abdomen'),
+    ],
+  },
+  {
+    id: 'abdomen-casa-x2', parte: 'abdomen', lugar: 'casa', nivel: 'Principiante', titulo: 'Centro firme para la espalda', minutos: 15, objetivo: 'Técnica',
+    descripcion: 'Abdomen que protege la espalda baja.',
+    ejercicios: [
+      e('Dead bug (bicho muerto)', 3, '10 por lado', 30, 'Lento; espalda pegada al piso.', 'Abdomen'),
+      e('Bird-dog (perro de caza)', 3, '10 por lado', 30, 'Brazo y pierna contrarios; sin girar.', 'Zona media'),
+      e('Plancha', 3, '30 s', 30, 'Glúteos y abdomen apretados.', 'Abdomen'),
+      e('Plancha lateral de rodillas', 2, '20 s por lado', 30, 'Cadera en línea.', 'Oblicuos'),
+    ],
+  },
+  {
+    id: 'abdomen-gym-x1', parte: 'abdomen', lugar: 'gym', nivel: 'Principiante', titulo: 'Abdomen en máquinas', minutos: 15, objetivo: 'Técnica',
+    descripcion: 'Rápido, al final de cualquier entreno.',
+    ejercicios: [
+      e('Crunch en máquina', 3, '15', 45, 'Enrolla la espalda, no jales con los brazos.', 'Abdomen'),
+      e('Elevación de rodillas en silla romana', 3, '12', 45, 'Sin balanceo.', 'Abdomen bajo'),
+      e('Pallof press en polea', 3, '10 por lado', 30, 'Que la polea no te gire.', 'Oblicuos'),
+    ],
+  },
+  {
+    id: 'abdomen-gym-x2', parte: 'abdomen', lugar: 'gym', nivel: 'Avanzado', titulo: 'Abdomen de hierro', minutos: 25, objetivo: 'Fuerza',
+    descripcion: 'Carga real para un abdomen fuerte.',
+    ejercicios: [
+      e('Elevación de piernas colgado', 4, '10', 75, 'Sube las piernas sin columpiarte.', 'Abdomen bajo'),
+      e('Crunch en polea pesado', 4, '10', 60, 'De rodillas; enrolla hacia el piso.', 'Abdomen'),
+      e('Rueda abdominal', 3, '8', 75, 'Llega lejos sin hundir la cadera.', 'Abdomen'),
+      e('Leñador en polea (alto a bajo)', 3, '10 por lado', 45, 'Gira el torso, no los brazos.', 'Oblicuos'),
+      e('Plancha con peso', 3, '30 s', 45, 'Disco sobre la espalda alta.', 'Abdomen'),
+    ],
+  },
+  // ── Cuerpo completo ──
+  {
+    id: 'completo-casa-x1', parte: 'completo', lugar: 'casa', nivel: 'Principiante', titulo: 'Exprés: cuerpo completo en 15', minutos: 15, objetivo: 'Quemar grasa',
+    descripcion: 'Cinco ejercicios, 3 vueltas. Ideal para la mañana.',
+    ejercicios: [
+      e('Sentadilla al aire', 3, '15', 15, 'Rápido pero con técnica.', 'Piernas'),
+      e('Lagartijas inclinadas', 3, '10', 15, 'Manos en la mesa o sillón.', 'Pecho'),
+      e('Remo invertido bajo una mesa', 3, '8', 15, 'O remo con mochila.', 'Espalda'),
+      e('Jumping jacks', 3, '30 s', 15, 'Sin salto si vives en departamento.', 'Cardio'),
+      e('Plancha', 3, '20 s', 60, 'Descansa 1 min y repite la vuelta.', 'Abdomen'),
+    ],
+  },
+  {
+    id: 'completo-casa-x2', parte: 'completo', lugar: 'casa', nivel: 'Avanzado', titulo: 'Cuarenta días en el desierto', minutos: 40, objetivo: 'Resistencia',
+    descripcion: 'Escalera: 40 repeticiones de cada ejercicio, divídelas como puedas.',
+    ejercicios: [
+      e('Burpees', 1, '40', 60, 'Divide en bloques de 10.', 'Todo el cuerpo'),
+      e('Sentadilla con salto', 1, '40', 60, 'Cae suave.', 'Piernas'),
+      e('Lagartijas', 1, '40', 60, 'Las que salgan seguidas, luego por bloques.', 'Pecho'),
+      e('Zancadas alternas', 1, '40', 60, '20 por pierna.', 'Piernas'),
+      e('Escaladores', 1, '40 por pierna', 60, 'Rápido.', 'Abdomen'),
+      e('Superman', 1, '40', 0, 'Termina fuerte.', 'Espalda baja'),
+    ],
+  },
+  {
+    id: 'completo-gym-x1', parte: 'completo', lugar: 'gym', nivel: 'Principiante', titulo: 'Mi primera semana en el gym', minutos: 45, objetivo: 'Técnica',
+    descripcion: 'Un ejercicio por músculo grande, en máquinas. Para el primer mes.',
+    ejercicios: [
+      e('Prensa de piernas', 3, '12', 90, 'Pies al ancho de hombros.', 'Piernas'),
+      e('Press de pecho en máquina', 3, '12', 75, 'Agarres a la altura del pecho.', 'Pecho'),
+      e('Jalón al pecho', 3, '12', 75, 'Barra a la clavícula.', 'Espalda'),
+      e('Press de hombro en máquina', 3, '12', 75, 'Sin arquear la espalda.', 'Hombros'),
+      e('Curl femoral sentado', 3, '12', 60, 'Controla la bajada.', 'Femoral'),
+      e('Crunch en máquina', 2, '15', 45, 'Enrolla la espalda.', 'Abdomen'),
+    ],
+  },
+  {
+    id: 'completo-gym-x2', parte: 'completo', lugar: 'gym', nivel: 'Intermedio', titulo: 'Fuerza en 5 x 5', minutos: 60, objetivo: 'Fuerza',
+    descripcion: 'Tres básicos pesados. Sube un poco el peso cada semana.',
+    ejercicios: [
+      e('Sentadilla con barra', 5, '5', 180, 'Mismo peso las 5 series; profundidad completa.', 'Piernas'),
+      e('Press de banca con barra', 5, '5', 180, 'Pies firmes; omóplatos juntos.', 'Pecho'),
+      e('Remo con barra', 5, '5', 120, 'Barra al ombligo.', 'Espalda'),
+      e('Plancha', 3, '45 s', 60, 'Cierra con el abdomen.', 'Abdomen'),
+    ],
+  },
+  // ── Cardio ──
+  {
+    id: 'cardio-casa-x1', parte: 'cardio', lugar: 'casa', nivel: 'Intermedio', titulo: 'Exprés: cardio en 12', minutos: 12, objetivo: 'Quemar grasa',
+    descripcion: '30 s fuerte y 30 s suave. Tres vueltas.',
+    ejercicios: [
+      e('Jumping jacks', 3, '30 s', 30, 'Ritmo alto.', 'Cardio'),
+      e('Sprint en el lugar', 3, '30 s', 30, 'Rodillas arriba, brazos rápidos.', 'Cardio'),
+      e('Saltos de patinador', 3, '30 s', 30, 'De lado a lado; cae suave.', 'Piernas y cardio'),
+      e('Escaladores cruzados', 3, '30 s', 30, 'Rodilla al codo contrario.', 'Abdomen y cardio'),
+    ],
+  },
+  {
+    id: 'cardio-casa-x2', parte: 'cardio', lugar: 'casa', nivel: 'Principiante', titulo: 'Cardio sin saltos', minutos: 20, objetivo: 'Quemar grasa',
+    descripcion: 'Sin brincar: perfecto para departamento o rodillas sensibles.',
+    ejercicios: [
+      e('Marcha con rodillas altas', 4, '45 s', 15, 'Brazos activos.', 'Cardio'),
+      e('Jumping jacks sin salto', 4, '45 s', 15, 'Un pie a la vez.', 'Cardio'),
+      e('Boxeo de sombra', 4, '45 s', 15, 'Golpes rápidos, abdomen firme.', 'Cardio y hombros'),
+      e('Escaladores lentos', 4, '45 s', 15, 'Controlado.', 'Abdomen'),
+      e('Sentadilla al aire', 4, '45 s', 60, 'Descansa 1 min y repite.', 'Piernas'),
+    ],
+  },
+  {
+    id: 'cardio-gym-x1', parte: 'cardio', lugar: 'gym', nivel: 'Principiante', titulo: 'Caminata inclinada', minutos: 30, objetivo: 'Quemar grasa',
+    descripcion: 'Bajo impacto y efectivo: inclinación alta, paso firme.',
+    ejercicios: [
+      e('Caminata inclinada (calentar)', 1, '5 min', 0, 'Inclinación 5%, velocidad cómoda.', 'Cardio'),
+      e('Sprint en caminadora inclinada', 5, '3 min', 60, 'Camina rápido con inclinación 10-12%; sin agarrarte.', 'Cardio'),
+      e('Caminata suave (enfriar)', 1, '5 min', 0, 'Baja la inclinación y respira.', 'Cardio'),
+    ],
+  },
+  {
+    id: 'cardio-gym-x2', parte: 'cardio', lugar: 'gym', nivel: 'Avanzado', titulo: 'Los tres motores', minutos: 35, objetivo: 'Resistencia',
+    descripcion: 'Remo, bici y cuerdas: 4 vueltas sin parar.',
+    ejercicios: [
+      e('Remo ergómetro (sprint)', 4, '250 m', 0, 'Empuja con las piernas.', 'Cardio'),
+      e('Bicicleta de aire (assault bike)', 4, '12 calorías', 0, 'Brazos y piernas a la vez.', 'Cardio'),
+      e('Cuerdas de batalla', 4, '30 s', 0, 'Olas rápidas, rodillas dobladas.', 'Hombros y cardio'),
+      e('Kettlebell swing', 4, '15', 120, 'Ahora sí descansa 2 min.', 'Cadera'),
+    ],
+  },
+  // ── Movilidad ──
+  {
+    id: 'movilidad-casa-x1', parte: 'movilidad', lugar: 'casa', nivel: 'Principiante', titulo: 'Estírate en la mañana', minutos: 10, objetivo: 'Movilidad',
+    descripcion: 'Diez minutos para empezar el día sin dolor. Lamentaciones 3:23.',
+    ejercicios: [
+      e('Gato-camello', 2, '10', 15, 'Respira lento.', 'Columna'),
+      e('El mejor estiramiento del mundo', 2, '5 por lado', 15, 'Zancada, codo al piso y gira.', 'Cadera y torso'),
+      e('Libro abierto (rotación torácica)', 2, '8 por lado', 15, 'Acostado de lado; abre el brazo.', 'Espalda alta'),
+      e('Postura del niño', 2, '40 s', 15, 'Brazos al frente; suelta los hombros.', 'Espalda'),
+    ],
+  },
+  {
+    id: 'movilidad-casa-x2', parte: 'movilidad', lugar: 'casa', nivel: 'Intermedio', titulo: 'Cadera libre', minutos: 20, objetivo: 'Movilidad',
+    descripcion: 'Para quien pasa mucho tiempo sentado.',
+    ejercicios: [
+      e('90/90 de cadera', 3, '6 por lado', 20, 'Cambia de lado sin usar las manos si puedes.', 'Cadera'),
+      e('Estiramiento de flexor de cadera', 2, '40 s por lado', 15, 'Aprieta el glúteo de la pierna de atrás.', 'Flexor de cadera'),
+      e('Sentadilla cosaca lenta', 3, '6 por lado', 30, 'Baja de lado lo que puedas.', 'Aductores'),
+      e('Sentadilla profunda sostenida', 2, '45 s', 30, 'Codos empujando las rodillas.', 'Cadera y tobillos'),
+      e('Estiramiento de femoral sentado', 2, '40 s', 15, 'Espalda larga.', 'Femoral'),
+    ],
+  },
+  {
+    id: 'movilidad-gym-x1', parte: 'movilidad', lugar: 'gym', nivel: 'Principiante', titulo: 'Enfriamiento del guerrero', minutos: 15, objetivo: 'Movilidad',
+    descripcion: 'Al terminar cualquier rutina, para recuperar mejor.',
+    ejercicios: [
+      e('Rodillo de espuma en piernas', 1, '2 min', 15, 'Despacio por cuádriceps y femoral.', 'Piernas'),
+      e('Rodillo de espuma en espalda alta', 1, '90 s', 15, 'Manos detrás de la cabeza.', 'Espalda alta'),
+      e('Estiramiento de dorsal en polea', 2, '30 s por lado', 15, 'Cadera atrás.', 'Dorsales'),
+      e('Estiramiento de pantorrilla en escalón', 2, '30 s por lado', 15, 'Talón abajo.', 'Pantorrillas'),
+      e('Colgado pasivo en barra', 2, '30 s', 30, 'Suelta todo el cuerpo.', 'Columna y hombros'),
+    ],
+  },
+  {
+    id: 'movilidad-gym-x2', parte: 'movilidad', lugar: 'gym', nivel: 'Intermedio', titulo: 'Hombros libres', minutos: 20, objetivo: 'Movilidad',
+    descripcion: 'Para hombros cargados de tanto press.',
+    ejercicios: [
+      e('Dislocaciones con liga', 3, '10', 20, 'Brazos rectos; abre más si duele.', 'Hombros'),
+      e('Face pull con rotación externa', 3, '15', 30, 'Ligero y lento.', 'Hombro posterior'),
+      e('Rotación externa en polea', 3, '12 por lado', 20, 'Codo pegado.', 'Manguito rotador'),
+      e('Estiramiento de pecho en el marco de la puerta', 2, '40 s por lado', 15, 'Da un paso al frente.', 'Pecho'),
+      e('Colgado activo en la barra', 3, '20 s', 30, 'Sube y baja los hombros.', 'Hombros'),
+    ],
+  },
+];
+
 // Cada vez que se agregan rutinas a la plantilla sube la version; quien ya guardo antes
 // recibe solas las nuevas (sin tocar ni revivir las que borro o edito).
-export const PLANTILLA_VERSION = 2;
+export const PLANTILLA_VERSION = 3;
 const IDS_V2 = new Set(RUTINAS_V2.map(r => r.id));
-const versionDe = (id: string) => (IDS_V2.has(id) ? 2 : 1);
+const IDS_V3 = new Set(RUTINAS_V3.map(r => r.id));
+const versionDe = (id: string) => (IDS_V3.has(id) ? 3 : IDS_V2.has(id) ? 2 : 1);
 
 export const aplicarPlantilla = (data: RutinasData): RutinasData => {
   const desde = data.plantilla ?? 1;
   if (desde >= PLANTILLA_VERSION) return data;
   const ids = new Set(data.rutinas.map(r => r.id));
   const partes = new Set(data.partes.map(p => p.id));
-  const nuevas = [...RUTINAS_BASE, ...RUTINAS_V2].filter(r => versionDe(r.id) > desde && !ids.has(r.id) && partes.has(r.parte));
+  const nuevas = [...RUTINAS_BASE, ...RUTINAS_V2, ...RUTINAS_V3].filter(r => versionDe(r.id) > desde && !ids.has(r.id) && partes.has(r.parte));
   return { ...data, rutinas: [...data.rutinas, ...nuevas], plantilla: PLANTILLA_VERSION };
 };
 
-export const DEFAULT_RUTINAS: RutinasData = { partes: PARTES_BASE, rutinas: [...RUTINAS_BASE, ...RUTINAS_V2], plantilla: PLANTILLA_VERSION };
+export const DEFAULT_RUTINAS: RutinasData = { partes: PARTES_BASE, rutinas: [...RUTINAS_BASE, ...RUTINAS_V2, ...RUTINAS_V3], plantilla: PLANTILLA_VERSION };
 
 // Dia del año local: una parte del cuerpo por dia, igual para todos
 const diaLocal = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
