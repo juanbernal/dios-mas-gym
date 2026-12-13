@@ -5,6 +5,7 @@ import { useOneSignal } from '../../services/useOneSignal';
 import { syncFetch } from '../../services/adminSync';
 
 interface ReleaseData {
+    id?: string; // solo cuando vienen de la base de datos (Neon): se pueden editar y borrar
     Artista: string;
     name: string;
     releaseDate: string;
@@ -64,6 +65,7 @@ const ProximosLanzamientos: React.FC = () => {
     const [loadingReleases, setLoadingReleases] = useState(true);
     const [pendingSync, setPendingSync] = useState<ReleaseData[]>([]);
     const [isSyncing, setIsSyncing] = useState(false);
+    const [editingId, setEditingId] = useState<string | null>(null);
     const [scanLog, setScanLog] = useState<{name: string, artist: string, found: boolean}[]>([]);
     const syncStartedRef = React.useRef(false);
     const [notifPrefs, setNotifPrefs] = useState<Record<string, boolean>>(getNotifPrefs);
@@ -118,7 +120,7 @@ const ProximosLanzamientos: React.FC = () => {
         setIsSyncing(false);
         if (failed.length === 0) {
             setPendingSync([]);
-            setStatus({ type: 'success', message: `¡Sincronizado con Google Sheets! Enviando notificaciones...` });
+            setStatus({ type: 'success', message: `¡Lanzamientos guardados! Enviando notificaciones...` });
             try {
                 await testNotification();
             } catch (notifErr) {
@@ -223,7 +225,7 @@ const ProximosLanzamientos: React.FC = () => {
             setScanLog(logs.slice(0, 20)); // Limit display logs
             if (missing.length > 0) {
                 setPendingSync(missing);
-                console.log(`[Sync] Se detectaron ${missing.length} lanzamientos nuevos. Sincronizando automáticamente con Google Sheets...`);
+                console.log(`[Sync] Se detectaron ${missing.length} lanzamientos nuevos. Guardando automáticamente...`);
                 handleAutoSync(missing);
             } else if (force) {
                 setStatus({ type: 'success', message: 'El catálogo ya está 100% sincronizado.' });
@@ -266,6 +268,7 @@ const ProximosLanzamientos: React.FC = () => {
                     }
 
                     return {
+                        id: r.id ? String(r.id) : undefined,
                         Artista: findKey(['artista']),
                         name: findKey(['name', 'nombre', 'titulo', 'título']),
                         releaseDate: rawDate,
@@ -365,17 +368,64 @@ const ProximosLanzamientos: React.FC = () => {
                 audioUrl: formData.youtube,
                 coverImageUrl: formData.imagen
             };
-            // Send data ONLY in the JSON body
-            await syncFetch(`/api/sheet-proxy`, {
+            // Editar uno que ya existe va directo a la base de datos; uno nuevo pasa por sheet-proxy,
+            // que lo guarda en la base de datos (o en la hoja si Neon no esta conectado)
+            const res = editingId
+                ? await syncFetch(`/api/common?action=lanzamientos`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ...payload, id: editingId })
+                })
+                : await syncFetch(`/api/sheet-proxy`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            setStatus({ type: 'success', message: editingId ? '¡Lanzamiento actualizado!' : '¡Lanzamiento guardado!' });
+            setEditingId(null);
+            setFormData({ artista: 'Diosmasgym', titulo: '', fecha: '', spotify: '', youtube: '', apple: '', imagen: '' });
+            setTimeout(() => { setStatus({ type: 'idle' }); fetchCurrentReleases(true); }, 1500);
+        } catch (error) {
+            setStatus({ type: 'error', message: 'No se pudo guardar el lanzamiento.' });
+        }
+    };
+
+    const startEdit = (rev: ReleaseData) => {
+        if (!rev.id) return;
+        setEditingId(rev.id);
+        setFormData({
+            artista: rev.Artista || 'Diosmasgym',
+            titulo: rev.name || '',
+            fecha: (rev.releaseDate || '').slice(0, 10),
+            spotify: rev.preSaveLink || '',
+            youtube: rev.audioUrl || '',
+            apple: '',
+            imagen: rev.coverImageUrl || ''
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    const cancelEdit = () => {
+        setEditingId(null);
+        setFormData({ artista: 'Diosmasgym', titulo: '', fecha: '', spotify: '', youtube: '', apple: '', imagen: '' });
+    };
+
+    const deleteRelease = async (rev: ReleaseData) => {
+        if (!rev.id || !window.confirm(`¿Borrar "${rev.name}" de los próximos lanzamientos?`)) return;
+        setStatus({ type: 'loading', message: 'Borrando...' });
+        try {
+            const res = await syncFetch(`/api/common?action=lanzamientos`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
+                body: JSON.stringify({ op: 'borrar', id: rev.id })
             });
-            setStatus({ type: 'success', message: '¡Lanzamiento sincronizado con éxito!' });
-            setFormData({ artista: 'Diosmasgym', titulo: '', fecha: '', spotify: '', youtube: '', apple: '', imagen: '' });
-            setTimeout(() => { setStatus({ type: 'idle' }); fetchCurrentReleases(); }, 3000);
-        } catch (error) {
-            setStatus({ type: 'error', message: 'Error en la sincronización.' });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            if (editingId === rev.id) cancelEdit();
+            setStatus({ type: 'success', message: 'Lanzamiento borrado.' });
+            fetchCurrentReleases(true);
+        } catch {
+            setStatus({ type: 'error', message: 'No se pudo borrar el lanzamiento.' });
         }
     };
 
@@ -491,6 +541,9 @@ const ProximosLanzamientos: React.FC = () => {
                                         <option value="Diosmasgym">Diosmasgym</option>
                                         <option value="Juan 614">Juan 614</option>
                                         <option value="Otro / Colaboración">Otro / Colaboración</option>
+                                        {!['Diosmasgym', 'Juan 614', 'Otro / Colaboración'].includes(formData.artista) && (
+                                            <option value={formData.artista}>{formData.artista}</option>
+                                        )}
                                     </select>
                                 </div>
                                 <div>
@@ -509,10 +562,19 @@ const ProximosLanzamientos: React.FC = () => {
                                     <label className="block text-[10px] font-black uppercase tracking-widest text-[#c5a059] mb-4">YouTube URL</label>
                                     <input type="url" name="youtube" value={formData.youtube} onChange={handleChange} className="w-full bg-transparent border-b border-white/10 py-4 text-sm text-white outline-none" />
                                 </div>
-                                <div className="col-span-1 md:col-span-2 mt-12">
+                                <div className="col-span-1 md:col-span-2">
+                                    <label className="block text-[10px] font-black uppercase tracking-widest text-[#c5a059] mb-4">Portada (URL de la imagen)</label>
+                                    <input type="url" name="imagen" value={formData.imagen} onChange={handleChange} className="w-full bg-transparent border-b border-white/10 py-4 text-sm text-white outline-none" />
+                                </div>
+                                <div className="col-span-1 md:col-span-2 mt-12 flex flex-col gap-4">
                                     <button disabled={status.type === 'loading'} type="submit" className="w-full py-8 text-[11px] font-black uppercase tracking-[0.5em] bg-[#c5a059] text-black hover:bg-white transition-all rounded-full">
-                                        {status.type === 'loading' ? 'Sincronizando...' : 'Programar Lanzamiento'}
+                                        {status.type === 'loading' ? 'Guardando...' : (editingId ? 'Guardar Cambios' : 'Programar Lanzamiento')}
                                     </button>
+                                    {editingId && (
+                                        <button type="button" onClick={cancelEdit} className="w-full py-4 text-[10px] font-black uppercase tracking-[0.4em] border border-white/10 text-white/60 hover:text-white rounded-full">
+                                            Cancelar edición
+                                        </button>
+                                    )}
                                 </div>
                             </form>
                         </div>
@@ -543,8 +605,14 @@ const ProximosLanzamientos: React.FC = () => {
                                                         </div>
                                                     </div>
                                                     <div className="flex items-center justify-between pt-4 border-t border-white/5">
-                                                        <div className="flex gap-4">
+                                                        <div className="flex gap-4 items-center">
                                                             {rev.preSaveLink && <a href={rev.preSaveLink} target="_blank" rel="noreferrer" className="text-white/20 hover:text-[#1DB954]"><i className="fab fa-spotify"></i></a>}
+                                                            {rev.id && (
+                                                                <>
+                                                                    <button onClick={() => startEdit(rev)} title="Editar" className="text-white/30 hover:text-[#c5a059]"><i className="fas fa-pen"></i></button>
+                                                                    <button onClick={() => deleteRelease(rev)} title="Borrar" className="text-white/30 hover:text-red-400"><i className="fas fa-trash"></i></button>
+                                                                </>
+                                                            )}
                                                         </div>
                                                         <button onClick={() => toggleNotif(rev.name, notifOn)} className={`text-[9px] font-black uppercase px-3 py-1.5 rounded-full border ${notifOn ? 'border-[#c5a059] text-[#c5a059]' : 'border-white/10 text-white/30'}`}>
                                                             {notifOn ? 'Notif. ON' : 'Notif. OFF'}
