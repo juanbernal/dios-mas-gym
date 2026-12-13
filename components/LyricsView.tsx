@@ -2,6 +2,7 @@ import React, { useMemo, useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { MusicItem } from '../types';
 import { fetchSavedLyrics } from '../services/musicService';
+import KaraokePanel from './KaraokePanel';
 
 interface LyricsViewProps {
   catalog: MusicItem[];
@@ -411,6 +412,7 @@ const LyricsView: React.FC<LyricsViewProps> = ({ catalog, onPlaySong }) => {
                 )}
               </div>
 
+              {hasLyrics && <KaraokePanel song={song} onPlay={() => onPlaySong(song)} />}
               {hasLyrics ? (
                 <div
                   className="space-y-1 relative z-10"

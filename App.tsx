@@ -33,6 +33,7 @@ const TestimoniosView = React.lazy(() => import('./components/TestimoniosView'))
 const HomeComunidad = React.lazy(() => import('./components/HomeComunidad'));
 const RutinasView = React.lazy(() => import('./components/RutinasView'));
 const OracionView = React.lazy(() => import('./components/OracionView'));
+const RetoView = React.lazy(() => import('./components/RetoView'));
 const OracionesAdmin = React.lazy(() => import('./components/admin/OracionesAdmin'));
 const TestimoniosAdmin = React.lazy(() => import('./components/admin/TestimoniosAdmin'));
 const RutinasAdmin = React.lazy(() => import('./components/admin/RutinasAdmin'));
@@ -641,6 +642,7 @@ const App: React.FC = () => {
           <Route path="/testimonios" element={<TestimoniosView />} />
           <Route path="/rutinas" element={<React.Suspense fallback={<div className="min-h-screen" />}><RutinasView catalog={combinedCatalog} onPlaySong={(song) => setState(p => ({ ...p, activeSong: song }))} /></React.Suspense>} />
           <Route path="/tienda" element={<React.Suspense fallback={<div className="min-h-screen" />}><TiendaView /></React.Suspense>} />
+          <Route path="/reto" element={<RetoView catalog={combinedCatalog} onPlaySong={(song) => setState(p => ({ ...p, activeSong: song }))} />} />
           <Route path="/oracion" element={<React.Suspense fallback={<div className="min-h-screen" />}><OracionView /></React.Suspense>} />
           <Route path="*" element={<NotFound />} />
         </Routes>

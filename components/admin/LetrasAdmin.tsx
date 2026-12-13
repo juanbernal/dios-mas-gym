@@ -4,6 +4,7 @@ import { syncFetch } from '../../services/adminSync';
 import { invalidateSavedLyricsCache, fetchMusicCatalog } from '../../services/musicService';
 import { MusicItem } from '../../types';
 import { limpiarLetra, quitarTimestamps } from '../../services/limpiadorLetras';
+import KaraokeEditor from './KaraokeEditor';
 
 // Módulo de Letras: ver, editar, corregir, cambiar de artista, subir y borrar
 // todas las letras publicadas en la web (/api/lyrics + Google Sheets).
@@ -490,6 +491,7 @@ const LetrasAdmin: React.FC = () => {
                                 </label>
                                 {original && <button onClick={() => setEditando({ ...original })} className="px-4 py-2 rounded-xl bg-white/5 text-xs font-bold">Deshacer cambios</button>}
                             </div>
+                            <KaraokeEditor titulo={editando.title} contenido={editando.content} notificar={notificar} />
                         </div>
                     )}
                 </div>

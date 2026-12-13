@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { CALENTAMIENTO_GENERAL, Ejercicio, Lugar, NIVELES, Nivel, Rutina, parteDeMusculo, parteDelDia, rutinaPrincipal, rutinasVisibles, zonasDeParte } from '../data/rutinas';
 import BodyMap from './BodyMap';
 import BuscadorRutinas from './rutinas/BuscadorRutinas';
@@ -412,6 +412,9 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
                 Rutinas <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#4a90d9] via-[#9cc8f5] to-white">Fe + Gym</span>
               </h1>
               <p className="text-sm md:text-base text-white/55 mt-4 max-w-xl">{data.rutinas.filter(r => !r.oculta).length} rutinas para entrenar el cuerpo y el espíritu. Elige dónde entrenas, la parte y tu nivel; anota tus pesos, marca cada serie y el descanso corre solo.</p>
+              <Link to="/reto" className="inline-flex items-center gap-2 mt-4 px-4 py-2 rounded-full border border-[#c5a059]/50 text-[#e6c88a] text-[10px] font-black uppercase tracking-[0.2em] hover:bg-[#c5a059]/10">
+                <i className="fas fa-trophy"></i>Reto de 30 días
+              </Link>
             </div>
             {/* Racha y meta semanal */}
             <div className="flex gap-2">

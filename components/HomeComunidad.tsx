@@ -67,6 +67,12 @@ const HomeComunidad: React.FC = () => {
             >
               <i className="fas fa-play"></i>Empezar rutina
             </button>
+            <button
+              onClick={() => navigate('/reto')}
+              className="mt-3 sm:mt-6 sm:ml-3 w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-4 rounded-xl border border-[#c5a059]/50 text-[#e6c88a] text-[11px] font-black uppercase tracking-[0.2em] hover:bg-[#c5a059]/10 transition-colors"
+            >
+              <i className="fas fa-trophy"></i>Reto de 30 días
+            </button>
             <div className="mt-5 flex flex-wrap gap-2">
               {data.partes.filter(p => p.id !== parte.id).map(p => (
                 <button key={p.id} onClick={() => navigate(`/rutinas?parte=${p.id}&lugar=${lugar}`)} className="px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-[10px] font-bold text-white/60 hover:text-white hover:border-white/30 transition-colors">

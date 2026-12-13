@@ -1293,6 +1293,47 @@ export default async function handler(
     }
   }
 
+  // ── Letra que avanza con la canción: tiempos de cada línea, por canción ──
+  // GET ?clave=  → { lineas: [{t, texto}], desfase }   (público)
+  // POST { clave, lineas, desfase } / DELETE ?clave=     (solo panel)
+  if (action === 'karaoke') {
+    const clave = String((req.query.clave as string) || (req.body && (req.body as any).clave) || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 80);
+    if (!clave) return res.status(400).json({ error: 'Falta la canción' });
+    if (!dbActiva()) {
+      if (req.method === 'GET') return res.status(404).json({ error: 'Sin tiempos' });
+      return res.status(503).json({ error: 'La base de datos no está configurada' });
+    }
+    const doc = `karaoke/${clave}`;
+    try {
+      if (req.method === 'GET') {
+        const t = await dbLeerDoc<any>(doc);
+        res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
+        if (!t || !Array.isArray(t.lineas) || !t.lineas.length) return res.status(404).json({ error: 'Sin tiempos' });
+        return res.status(200).json(t);
+      }
+      if (!verifyAdminPassword(req)) return res.status(401).json({ error: 'No autorizado' });
+      res.setHeader('Cache-Control', 'no-store');
+      if (req.method === 'DELETE') {
+        await dbGuardarDoc(doc, { lineas: [], actualizado: Date.now() });
+        return res.status(200).json({ ok: true });
+      }
+      if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+      let body: any = req.body;
+      if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
+      const lineas = (Array.isArray(body?.lineas) ? body.lineas : [])
+        .map((l: any) => ({ t: Math.round(Number(l?.t) * 100) / 100, texto: String(l?.texto ?? '').slice(0, 300) }))
+        .filter((l: any) => isFinite(l.t) && l.t >= 0 && l.t < 3600)
+        .sort((a: any, b: any) => a.t - b.t)
+        .slice(0, 400);
+      if (!lineas.length) return res.status(400).json({ error: 'No se encontraron tiempos' });
+      const desfase = Math.max(-60, Math.min(60, Number(body?.desfase) || 0));
+      await dbGuardarDoc(doc, { lineas, desfase, actualizado: Date.now() });
+      return res.status(200).json({ ok: true, lineas: lineas.length });
+    } catch (e: any) {
+      return res.status(500).json({ error: e?.message || 'No se pudo guardar' });
+    }
+  }
+
   // ── Rate limiting for expensive endpoints ──────────────────────────────────
   const costlyActions = ['youtube-top', 'youtube-descriptions', 'sheet-proxy', 'image-proxy', 'smartlink-ssr', 'smartlink', 'post-ssr', 'post'];
   if (costlyActions.includes(action || '')) {
@@ -2831,6 +2872,7 @@ export default async function handler(
       xml += urlBlock(`${BASE}/testimonios`, today, 'monthly', '0.7');
       xml += urlBlock(`${BASE}/tienda`, today, 'weekly', '0.7');
       xml += urlBlock(`${BASE}/rutinas`, today, 'weekly', '0.8');
+      xml += urlBlock(`${BASE}/reto`, today, 'monthly', '0.7');
       xml += urlBlock(`${BASE}/oracion`, today, 'daily', '0.7');
       xml += urlBlock(`${BASE}/catalogo`, today, 'daily', '0.9');
       xml += urlBlock(`${BASE}/buscar`, today, 'weekly', '0.6');
@@ -3438,6 +3480,11 @@ ${sections}
         title: 'Rutinas de ejercicio en casa y en el gym | Fe + Gym | Diosmasgym',
         description: 'Rutinas por parte del cuerpo (pecho, espalda, piernas, hombros, brazos, abdomen y cuerpo completo) para entrenar en casa o en el gym, con versículo y música cristiana para entrenar.',
         canonical: `${BASE}/rutinas`,
+      },
+      '/reto': {
+        title: 'Reto de 30 días Fe + Gym | Diosmasgym',
+        description: 'Treinta días para entrenar el cuerpo y el espíritu: cada día una rutina en casa o en el gym, un versículo y una canción para entrenar. Gratis y sin cuenta.',
+        canonical: `${BASE}/reto`,
       },
       '/oracion': {
         title: 'Muro de oración | Diosmasgym',
