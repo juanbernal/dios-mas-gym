@@ -1,6 +1,7 @@
 import { BetaAnalyticsDataClient } from '@google-analytics/data';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import crypto from 'crypto';
+import { requestHasAdminSession } from './_adminSession.js';
 
 // ─────────────────────────────────────────────────────────────
 // SMART LINKS: estadisticas por enlace (vistas, clics por plataforma, origen)
@@ -141,6 +142,7 @@ export async function querySmartLinkStats(client: any, propertyId: string, start
 
 // Autenticacion del admin (misma variable que /api/common, sin las llaves de confianza fijas)
 export function isAdminRequest(req: any): boolean {
+  if (requestHasAdminSession(req)) return true; // sesión iniciada con Google
   const keyName = process.env.ADMIN_PASSWORD ? 'ADMIN_PASSWORD' : (Object.keys(process.env).find(k => k.toUpperCase().includes('ADMIN_PASSWORD')) || 'ADMIN_PASSWORD');
   const master = (process.env[keyName] || '').trim().replace(/^["']|["']$/g, '');
   const provided = String(req.headers?.['x-admin-password'] || '').trim();

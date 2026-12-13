@@ -1,4 +1,32 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+
+// Las sesiones de Google ("gs1.<datos>.<firma>") caducan: si ya venció, se pide entrar otra vez.
+const isExpiredGoogleSession = (value: string): boolean => {
+  if (!value.startsWith("gs1.")) return false;
+  try {
+    const payload = value.slice(4).split(".")[0].replace(/-/g, "+").replace(/_/g, "/");
+    const data = JSON.parse(atob(payload));
+    return typeof data?.x !== "number" || data.x * 1000 < Date.now();
+  } catch {
+    return true;
+  }
+};
+
+const GSI_SRC = "https://accounts.google.com/gsi/client";
+const loadGoogleScript = (): Promise<void> =>
+  new Promise((resolve, reject) => {
+    if ((window as any).google?.accounts?.id) return resolve();
+    const existing = document.querySelector<HTMLScriptElement>(`script[src="${GSI_SRC}"]`);
+    const script = existing || document.createElement("script");
+    script.addEventListener("load", () => resolve());
+    script.addEventListener("error", () => reject(new Error("No cargó Google")));
+    if (!existing) {
+      script.src = GSI_SRC;
+      script.async = true;
+      script.defer = true;
+      document.head.appendChild(script);
+    }
+  });
 import { useLocation, useNavigate } from "react-router-dom";
 
 const AdminAuthWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -7,13 +35,16 @@ const AdminAuthWrapper: React.FC<{ children: React.ReactNode }> = ({ children })
   const [error, setError] = useState(false);
 
   const [isVerifying, setIsVerifying] = useState(false);
+  const [googleError, setGoogleError] = useState("");
+  const [googleReady, setGoogleReady] = useState(false);
+  const googleButtonRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
 
   useEffect(() => {
     const session = localStorage.getItem("admin_session");
     const storedPassword = localStorage.getItem("admin_password");
-    if (session === "true" && storedPassword && storedPassword.trim() !== "") {
+    if (session === "true" && storedPassword && storedPassword.trim() !== "" && !isExpiredGoogleSession(storedPassword)) {
       setIsAuthenticated(true);
       if (typeof window !== 'undefined' && window.OneSignalDeferred) {
           window.OneSignalDeferred.push((OneSignal: any) => {
@@ -32,6 +63,69 @@ const AdminAuthWrapper: React.FC<{ children: React.ReactNode }> = ({ children })
     }
   }, []);
 
+  const startSession = useCallback((secret: string) => {
+    localStorage.setItem("admin_session", "true");
+    localStorage.setItem("admin_password", secret);
+    setIsAuthenticated(true);
+    if (typeof window !== 'undefined' && window.OneSignalDeferred) {
+      window.OneSignalDeferred.push((OneSignal: any) => {
+          if (OneSignal.User) OneSignal.User.addTag("admin", "true");
+      });
+    }
+  }, []);
+
+  // Botón "Iniciar sesión con Google": solo aparece si GOOGLE_CLIENT_ID está configurado en Vercel.
+  useEffect(() => {
+    if (isAuthenticated) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const cfg = await fetch('/api/google-config').then(r => r.ok ? r.json() : null);
+        if (cancelled || !cfg?.clientId) return;
+        await loadGoogleScript();
+        const gsi = (window as any).google?.accounts?.id;
+        if (cancelled || !gsi || !googleButtonRef.current) return;
+        gsi.initialize({
+          client_id: cfg.clientId,
+          ux_mode: "popup",
+          callback: async ({ credential }: { credential: string }) => {
+            setIsVerifying(true);
+            setGoogleError("");
+            try {
+              const res = await fetch('/api/google-login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ credential }),
+              });
+              const data = await res.json().catch(() => ({}));
+              if (res.ok && data.success && data.token) {
+                startSession(data.token);
+              } else {
+                setGoogleError(data.message || "No se pudo entrar con Google");
+              }
+            } catch {
+              setGoogleError("No se pudo entrar con Google");
+            } finally {
+              setIsVerifying(false);
+            }
+          },
+        });
+        gsi.renderButton(googleButtonRef.current, {
+          theme: "filled_black",
+          size: "large",
+          shape: "pill",
+          text: "signin_with",
+          locale: "es",
+          width: 320,
+        });
+        setGoogleReady(true);
+      } catch (err) {
+        console.warn("Google login no disponible:", err);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [isAuthenticated, startSession]);
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsVerifying(true);
@@ -47,14 +141,7 @@ const AdminAuthWrapper: React.FC<{ children: React.ReactNode }> = ({ children })
       const data = await response.json();
 
       if (response.ok && data.success) {
-        localStorage.setItem("admin_session", "true");
-        localStorage.setItem("admin_password", password.trim());
-        setIsAuthenticated(true);
-        if (typeof window !== 'undefined' && window.OneSignalDeferred) {
-          window.OneSignalDeferred.push((OneSignal: any) => {
-              if (OneSignal.User) OneSignal.User.addTag("admin", "true");
-          });
-        }
+        startSession(password.trim());
       } else {
         setError(true);
         setPassword("");
@@ -80,6 +167,16 @@ const AdminAuthWrapper: React.FC<{ children: React.ReactNode }> = ({ children })
             </h1>
             <p className="text-white/40 text-xs uppercase tracking-widest font-bold mb-8">Acceso Restringido</p>
             
+            <div className={googleReady ? "mb-6" : "hidden"}>
+              <div ref={googleButtonRef} className="flex justify-center min-h-[44px]" />
+              {googleError && <p className="mt-3 text-red-500 text-[10px] uppercase font-black">{googleError}</p>}
+              <div className="flex items-center gap-3 mt-6">
+                <span className="h-px flex-1 bg-white/10" />
+                <span className="text-white/30 text-[10px] uppercase tracking-widest font-bold">o con la clave maestra</span>
+                <span className="h-px flex-1 bg-white/10" />
+              </div>
+            </div>
+
             <form onSubmit={handleLogin} className="space-y-4">
               <input 
                 type="password"

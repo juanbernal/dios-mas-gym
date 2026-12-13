@@ -80,6 +80,16 @@ async function startServer() {
     commonHandler(req as any, res as any);
   });
 
+  app.get("/api/google-config", (req, res) => {
+    req.query.action = 'google-config';
+    commonHandler(req as any, res as any);
+  });
+
+  app.post("/api/google-login", (req, res) => {
+    req.query.action = 'google-login';
+    commonHandler(req as any, res as any);
+  });
+
   // Sheet proxy (Google Apps Script)
   const GS_MAIN_URL = 'https://script.google.com/macros/s/AKfycbwg6vqZAc7VYmj3pRu85wnS7fsBWw1801ymY_XdcMBn3uShOK0k9T0rZC7SfbYxgr8R4g/exec';
   const GS_LYRICS_URL = 'https://script.google.com/macros/s/AKfycbz6lGyxzBH1rW_1E48LUf35EAKobx5mQ7mY-CgbwHAqVxYUt3J2X6B1drql4MamRhMqkw/exec';
