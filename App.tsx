@@ -10,6 +10,7 @@ import SmartLinkView from "./components/SmartLinkView";
 import AdminAuthWrapper from "./components/admin/AdminAuthWrapper";
 import LinkBioPublic from "./components/LinkBioPublic";
 import UpcomingReleases from "./components/UpcomingReleases";
+import EstrenosModal from "./components/EstrenosModal";
 import VideoSpotlight from "./components/VideoSpotlight";
 import TemploGuerrero from "./components/TemploGuerrero";
 import ArmaduraPromo from "./components/ArmaduraPromo";
@@ -519,6 +520,7 @@ const App: React.FC = () => {
 
               
               <section id="arsenal-content"><UpcomingReleases /></section>
+              <EstrenosModal />
 
               {/* VIDEOS RECIENTES */}
               <VideoSpotlight catalog={combinedCatalog} />
