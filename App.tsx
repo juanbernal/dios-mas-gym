@@ -43,13 +43,9 @@ import PWAInstallPrompt from './components/PWAInstallPrompt';
 const AdminDashboard = React.lazy(() => import('./components/admin/AdminDashboard'));
 const PromoImageApp = React.lazy(() => import('./components/admin/PromoImageApp'));
 const SmartLinksAdmin = React.lazy(() => import('./components/admin/SmartLinksAdmin'));
-const EPKGenerator = React.lazy(() => import('./components/admin/EPKGenerator'));
-const CanvasCreator = React.lazy(() => import('./components/admin/CanvasCreator'));
 const LyricStudio = React.lazy(() => import('./components/admin/LyricStudio'));
 const ProximosLanzamientos = React.lazy(() => import('./components/admin/ProximosLanzamientos'));
 const LyricCleaner = React.lazy(() => import('./components/admin/LyricCleaner'));
-const AIPressRelease = React.lazy(() => import('./components/admin/AIPressRelease'));
-const MetadataTagger = React.lazy(() => import('./components/admin/MetadataTagger'));
 const LinkBioAdmin = React.lazy(() => import('./components/admin/LinkBioAdmin'));
 const VideoSnippetCreator = React.lazy(() => import('./components/admin/VideoSnippetCreator'));
 const SmartLinkVideoGenerator = React.lazy(() => import('./components/admin/SmartLinkVideoGenerator'));
@@ -58,21 +54,18 @@ const LetrasAdmin = React.lazy(() => import('./components/admin/LetrasAdmin'));
 const ContentCalendar = React.lazy(() => import('./components/admin/ContentCalendar'));
 const AntiAIWatermark = React.lazy(() => import('./components/admin/AntiAIWatermark'));
 const AnalyticsDashboard = React.lazy(() => import('./components/admin/AnalyticsDashboard'));
-const MusicVideoPromptGenerator = React.lazy(() => import('./components/admin/MusicVideoPromptGenerator'));
 const CustomPromoCreator = React.lazy(() => import('./components/admin/CustomPromoCreator'));
-const SplitSheetGenerator = React.lazy(() => import('./components/admin/SplitSheetGenerator'));
 const MaintenanceAdmin = React.lazy(() => import('./components/admin/MaintenanceAdmin'));
 const MunicionFe = React.lazy(() => import('./components/admin/MunicionFe'));
 const Top5SocialGenerator = React.lazy(() => import('./components/admin/Top5SocialGenerator'));
-const StoryCountdownCreator = React.lazy(() => import('./components/admin/StoryCountdownCreator'));
 const PostScheduler = React.lazy(() => import('./components/admin/PostScheduler'));
-const MusicPromoHub = React.lazy(() => import('./components/admin/MusicPromoHub'));
 const WeeklyContentAssistant = React.lazy(() => import('./components/admin/WeeklyContentAssistant'));
 const AudioStudioPro = React.lazy(() => import('./components/admin/AudioStudioPro'));
 const AnuncioStudio = React.lazy(() => import('./components/admin/AnuncioStudio'));
 
 import MaintenanceView from './components/MaintenanceView';
 import { fetchMaintenanceStatus } from './services/maintenanceService';
+import { recordToolVisit } from './services/adminUsage';
 
 const VERSES = [
   { t: "MIRA QUE TE MANDO QUE TE ESFUERCES Y SEAS VALIENTE; NO TEMAS NI DESMAYES.", r: "JOSUÉ 1:9" },
@@ -434,6 +427,9 @@ const App: React.FC = () => {
     if (location.search.includes('m=1') && path === '/') { navigate('/', { replace: true }); }
   }, [location.pathname, location.search, navigate]);
 
+  // Cuenta las visitas a cada herramienta del panel para saber cuáles se usan
+  useEffect(() => { recordToolVisit(location.pathname); }, [location.pathname]);
+
   const isSmartLinkRoute = location.pathname.startsWith('/link/');
   const isToolRoute = location.pathname.startsWith('/admin');
   const isBioRoute = location.pathname.startsWith('/bio');
@@ -584,13 +580,9 @@ const App: React.FC = () => {
                 <Route path="" element={<AdminAuthWrapper><AdminDashboard/></AdminAuthWrapper>} />
                 <Route path="promo-image" element={<AdminAuthWrapper><PromoImageApp/></AdminAuthWrapper>} />
                 <Route path="smart-links" element={<AdminAuthWrapper><SmartLinksAdmin/></AdminAuthWrapper>} />
-                <Route path="epk-generator" element={<AdminAuthWrapper><EPKGenerator/></AdminAuthWrapper>} />
-                <Route path="canvas-creator" element={<AdminAuthWrapper><CanvasCreator/></AdminAuthWrapper>} />
                 <Route path="lyric-studio" element={<AdminAuthWrapper><LyricStudio/></AdminAuthWrapper>} />
                 <Route path="lyric-cleaner" element={<AdminAuthWrapper><LyricCleaner/></AdminAuthWrapper>} />
                 <Route path="proximos-lanzamientos" element={<AdminAuthWrapper><ProximosLanzamientos/></AdminAuthWrapper>} />
-                <Route path="press-release" element={<AdminAuthWrapper><AIPressRelease/></AdminAuthWrapper>} />
-                <Route path="metadata-tagger" element={<AdminAuthWrapper><MetadataTagger/></AdminAuthWrapper>} />
                 <Route path="links" element={<AdminAuthWrapper><LinkBioAdmin/></AdminAuthWrapper>} />
                 <Route path="video-snippet" element={<AdminAuthWrapper><VideoSnippetCreator/></AdminAuthWrapper>} />
                 <Route path="smartlink-video" element={<AdminAuthWrapper><SmartLinkVideoGenerator/></AdminAuthWrapper>} />
@@ -601,15 +593,11 @@ const App: React.FC = () => {
                 <Route path="anti-ai-watermark" element={<AdminAuthWrapper><AntiAIWatermark/></AdminAuthWrapper>} />
                 <Route path="mando-ejecutivo" element={<AdminAuthWrapper><AntiAIWatermark/></AdminAuthWrapper>} />
                 <Route path="analytics" element={<AdminAuthWrapper><AnalyticsDashboard/></AdminAuthWrapper>} />
-                <Route path="music-video-prompt" element={<AdminAuthWrapper><MusicVideoPromptGenerator/></AdminAuthWrapper>} />
                 <Route path="custom-promo" element={<AdminAuthWrapper><CustomPromoCreator/></AdminAuthWrapper>} />
-                <Route path="split-sheet" element={<AdminAuthWrapper><SplitSheetGenerator/></AdminAuthWrapper>} />
                 <Route path="maintenance" element={<AdminAuthWrapper><MaintenanceAdmin/></AdminAuthWrapper>} />
                 <Route path="municion-fe" element={<AdminAuthWrapper><MunicionFe/></AdminAuthWrapper>} />
                 <Route path="top5-social" element={<AdminAuthWrapper><Top5SocialGenerator/></AdminAuthWrapper>} />
-                <Route path="story-countdown" element={<AdminAuthWrapper><StoryCountdownCreator/></AdminAuthWrapper>} />
                 <Route path="post-scheduler" element={<AdminAuthWrapper><PostScheduler/></AdminAuthWrapper>} />
-                <Route path="music-promo-hub" element={<AdminAuthWrapper><MusicPromoHub/></AdminAuthWrapper>} />
                 <Route path="weekly-content" element={<AdminAuthWrapper><WeeklyContentAssistant catalog={combinedCatalog}/></AdminAuthWrapper>} />
                 <Route path="audio-studio" element={<AdminAuthWrapper><AudioStudioPro/></AdminAuthWrapper>} />
                 <Route path="anuncio-studio" element={<AdminAuthWrapper><AnuncioStudio/></AdminAuthWrapper>} />
