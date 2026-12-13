@@ -145,10 +145,6 @@ const AdminDashboard: React.FC = () => {
         { id: 'migracion', title: 'Migración a TooLost', description: 'Tu catálogo agrupado por disco con fecha, sello y género, para subirlo a TooLost y marcar tu avance.', icon: 'fa-compact-disc', color: '#a855f7', route: '/admin/migracion', section: 'musica' },
         { id: 'documentacion-ia', title: 'Documentación IA (TooLost)', description: 'El PDF que TooLost pide en "AI Documentation Required" para cada sencillo, EP o álbum.', icon: 'fa-shield-check', color: '#f59e0b', route: '/admin/documentacion-ia', section: 'musica' },
         { id: 'audio-studio', title: 'Audio Studio Pro', description: 'Sube tu WAV/MP3, edita metadatos ID3, marca el artwork, separa pistas y exporta todo corregido.', icon: 'fa-sliders', color: '#a855f7', route: '/admin/audio-studio', section: 'musica' },
-        { id: 'metadata-tagger', title: 'Editor de Metadatos', description: 'Pon título, artista, portada y datos a un archivo de audio rápido, sin abrir el estudio completo.', icon: 'fa-tags', color: '#a855f7', route: '/admin/metadata-tagger', section: 'musica' },
-        { id: 'split-sheet', title: 'Split Sheet', description: 'Acuerdo de porcentajes de autoría (música y letra) entre compositores, en PDF listo para firmar.', icon: 'fa-file-pen', color: '#c5a059', route: '/admin/split-sheet', section: 'musica' },
-        { id: 'epk-generator', title: 'EPK (Kit de Prensa)', description: 'Kit de prensa del artista con bio, canciones y fotos, armado con datos del catálogo.', icon: 'fa-user-tie', color: '#c5a059', route: '/admin/epk-generator', section: 'musica' },
-        { id: 'press-release', title: 'Comunicado de Prensa IA', description: 'Escribe un comunicado de prensa para un estreno a partir de una idea corta.', icon: 'fa-newspaper', color: '#c5a059', route: '/admin/press-release', section: 'musica' },
 
         // ── Letras ──
         { id: 'letras-admin', title: 'Administrar Letras', description: 'Todas tus letras en un solo lugar: edita, corrige, cambia el artista, publica, pasa a borrador o sube nuevas.', icon: 'fa-pen-to-square', color: '#00ffcc', route: '/admin/letras', section: 'letras' },
@@ -164,17 +160,13 @@ const AdminDashboard: React.FC = () => {
         { id: 'municion-fe', title: 'Munición de Fe', description: 'Tarjetas con versículos o frases motivadoras en alta resolución.', icon: 'fa-quote-left', color: '#4a90d9', route: '/admin/municion-fe', section: 'diseno' },
         { id: 'top5-social', title: 'Top 5 Canciones', description: 'Imagen con tu Top 5 de canciones para redes.', icon: 'fa-list-ol', color: '#38bdf8', route: '/admin/top5-social', section: 'diseno' },
         { id: 'smartlink-video', title: 'Imagen de Smart Link', description: 'Imagen vertical 9:16 con el diseño de tu Smart Link para Stories.', icon: 'fa-mobile-screen', color: '#4a90d9', route: '/admin/smartlink-video', section: 'diseno' },
-        { id: 'story-countdown', title: 'Story Cuenta Regresiva', description: 'Story con cuenta regresiva para un estreno.', icon: 'fa-hourglass-half', color: '#f59e0b', route: '/admin/story-countdown', section: 'diseno' },
         { id: 'video-snippet', title: 'Video Snippet', description: 'Clip corto de una canción con su portada para Reels y TikTok.', icon: 'fa-film', color: '#ef4444', route: '/admin/video-snippet', section: 'diseno' },
-        { id: 'canvas-creator', title: 'Spotify Canvas', description: 'Video vertical en loop para el Canvas de Spotify.', icon: 'fa-spotify', color: '#1db954', route: '/admin/canvas-creator', section: 'diseno' },
-        { id: 'music-video-prompt', title: 'Ideas de Videoclip IA', description: 'Concepto, escenas y prompts para hacer un videoclip con IA.', icon: 'fa-video', color: '#a855f7', route: '/admin/music-video-prompt', section: 'diseno' },
 
         // ── Promoción y redes ──
         { id: 'smart-links', title: 'Smart Links', description: 'Enlaces únicos (pre-saves) con página propia para cada canción.', icon: 'fa-link', color: '#3b82f6', route: '/admin/smart-links', section: 'promo' },
         { id: 'link-bio', title: 'Link-in-Bio', description: 'Tu página de enlaces para Instagram y TikTok.', icon: 'fa-user-astronaut', color: '#4a90d9', route: '/admin/links', section: 'promo' },
         { id: 'content-calendar', title: 'Calendario de Contenido', description: 'Planea qué publicar cada día del mes.', icon: 'fa-calendar-week', color: '#38bdf8', route: '/admin/content-calendar', section: 'promo' },
         { id: 'post-scheduler', title: 'Programar Posts', description: 'Arma publicaciones y déjalas en cola.', icon: 'fa-clock', color: '#fbbf24', route: '/admin/post-scheduler', section: 'promo' },
-        { id: 'music-promo-hub', title: 'Centro de Promoción', description: 'Todo lo de promoción de una canción en un lugar: stories, EPK y textos.', icon: 'fa-satellite-dish', color: '#3b82f6', route: '/admin/music-promo-hub', section: 'promo' },
 
         // ── Tu sitio web ──
         { id: 'analytics', title: 'Centro de Análisis', description: 'Qué reflexiones y canciones están impactando más, en tiempo real.', icon: 'fa-chart-pie', color: '#4a90d9', route: '/admin/analytics', section: 'sitio' },
