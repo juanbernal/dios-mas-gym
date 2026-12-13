@@ -4,15 +4,18 @@ import path from 'path';
 import https from 'https';
 import http from 'http';
 import crypto from 'crypto';
-import { requestHasAdminSession, verifyGoogleIdToken, createAdminSessionToken, googleClientId, PASSWORD_SESSION } from './_adminSession.js';
+import { requestHasAdminSession, verifyGoogleIdToken, createAdminSessionToken, googleClientId, PASSWORD_SESSION, adminSessionWho } from './_adminSession.js';
 import { get as blobGet, put as blobPut, list as blobList, del as blobDel } from '@vercel/blob';
 import { waitUntil } from '@vercel/functions';
+import { avisarAdmin } from './_avisos.js';
+import { describirCambio, registrarAlResponder } from './_registro.js';
 import {
   dbActiva, dbLeerDoc, dbGuardarDoc, dbEstado,
   dbContarOraciones, dbLeerOraciones, dbAgregarOraciones, dbOrar, dbAprobarOracion, dbBorrarOracion,
   dbLeerLanzamientos, dbGuardarLanzamiento, dbBorrarLanzamiento, dbImportarLanzamientosSiFalta, limpiarLanzamiento,
   dbLeerLetras, dbGuardarLetra, dbBorrarLetra, dbImportarLetrasSiFalta,
   dbLeerTestimonios, dbAgregarTestimonio, dbAprobarTestimonio, dbBorrarTestimonio, dbImportarTestimoniosSiFalta,
+  dbLeerCambios,
 } from './_db.js';
 
 // ── In-memory rate limiter (per IP, resets per serverless instance lifecycle) ──
@@ -149,19 +152,6 @@ async function flushOracionDeltas(force = false): Promise<void> {
   await saveOraciones(list);
 }
 
-async function notifyTelegram(text: string): Promise<void> {
-  const token = (process.env.TELEGRAM_BOT_TOKEN || '').trim();
-  const chat = (process.env.TELEGRAM_CHAT_ID || '').trim();
-  if (!token || !chat) return;
-  try {
-    await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: chat, text, disable_web_page_preview: true }),
-      signal: AbortSignal.timeout(8000)
-    });
-  } catch (e) { console.error('[oraciones] telegram:', (e as any)?.message); }
-}
 
 // ── Rutinas Fe + Gym ──
 // El admin las edita desde /admin/rutinas y se guardan completas como JSON en Vercel Blob.
@@ -1286,6 +1276,23 @@ export default async function handler(
   // Determine action from query or route
   const action = (req.query.action as string) || req.url?.split('?')[0].split('/').pop();
 
+  // Registro de cambios: lo que el admin guarda o borra queda anotado (quién, qué y cuándo)
+  const cambio = describirCambio(action || '', req);
+  if (cambio && verifyAdminPassword(req)) registrarAlResponder(req, res, cambio);
+
+  // Lista del registro de cambios para el panel (/admin/registro)
+  if (action === 'registro') {
+    if (!verifyAdminPassword(req)) return res.status(401).json({ error: 'No autorizado' });
+    res.setHeader('Cache-Control', 'no-store');
+    if (!dbActiva()) return res.status(200).json({ activa: false, cambios: [] });
+    try {
+      const limite = Math.min(Math.max(parseInt(String(req.query.limite || '200'), 10) || 200, 1), 500);
+      return res.status(200).json({ activa: true, cambios: await dbLeerCambios(limite, String(req.query.area || '')) });
+    } catch (e: any) {
+      return res.status(500).json({ error: e?.message || 'No se pudo leer el registro' });
+    }
+  }
+
   // ── Rate limiting for expensive endpoints ──────────────────────────────────
   const costlyActions = ['youtube-top', 'youtube-descriptions', 'sheet-proxy', 'image-proxy', 'smartlink-ssr', 'smartlink', 'post-ssr', 'post'];
   if (costlyActions.includes(action || '')) {
@@ -2167,7 +2174,7 @@ export default async function handler(
         const list = await readOraciones(true);
         await saveOraciones([item, ...list]);
       }
-      waitUntil(notifyTelegram(`🙏 Nueva petición de oración (pendiente)\n\n${name}: ${text}\n\nApruébala en https://www.diosmasgym.com/admin/oraciones`));
+      waitUntil(avisarAdmin('🙏 Nueva petición de oración', `${name}: ${text}`, '/admin/oraciones'));
       return res.status(200).json({ success: true });
     } catch (e: any) {
       console.error('[oraciones] save:', e?.message);
@@ -2380,7 +2387,7 @@ export default async function handler(
         try {
           await dbImportarTestimoniosSiFalta(() => getMainSheetRows());
           await dbAgregarTestimonio({ name, location, text, createdAt: Date.now(), status: 'pendiente' });
-          waitUntil(notifyTelegram(`⭐ Nuevo testimonio de ${name}${location ? ` (${location})` : ''}:\n\n${text}\n\nPublícalo en el panel: https://www.diosmasgym.com/admin/testimonios`));
+          waitUntil(avisarAdmin(`⭐ Nuevo testimonio de ${name}${location ? ` (${location})` : ''}`, text, '/admin/testimonios'));
           return res.status(200).json({ success: true });
         } catch (e) {
           console.error('[testimonios] base de datos, se usa la hoja:', (e as any)?.message);

@@ -1,13 +1,18 @@
 // Llave de sesión del panel /admin.
-// Se guarda en sessionStorage: se borra al cerrar la pestaña o el navegador, así que cada vez
-// que se vuelve a abrir el panel se pide iniciar sesión (Google o clave). Además el servidor
-// la hace caducar a las 8 horas. Antes se guardaba la clave tal cual en localStorage para siempre.
+// Se guarda en localStorage: dura las 8 horas que firma el servidor aunque cierres la pestaña
+// o el navegador, así no hay que iniciar sesión a cada rato. Pasadas las 8 horas se pide otra vez.
+// Solo se aceptan sesiones firmadas ("gs1."), que traen su vencimiento; nunca la clave tal cual.
 const KEY = 'admin_key';
 
-// Limpia lo que dejaban las versiones anteriores (la clave en texto plano en localStorage).
+// Limpia lo que dejaban las versiones anteriores (la clave en texto plano y la sesión por pestaña).
 try {
   localStorage.removeItem('admin_password');
   localStorage.removeItem('admin_session');
+  const dePestana = sessionStorage.getItem(KEY);
+  if (dePestana) {
+    if (dePestana.startsWith('gs1.') && !localStorage.getItem(KEY)) localStorage.setItem(KEY, dePestana);
+    sessionStorage.removeItem(KEY);
+  }
 } catch { /* sin storage */ }
 
 // Las sesiones firmadas ("gs1.<datos>.<firma>") traen su vencimiento: si ya pasó, no sirven.
@@ -24,9 +29,9 @@ export const isExpiredAdminKey = (value: string): boolean => {
 
 export const getAdminKey = (): string => {
   try {
-    const value = sessionStorage.getItem(KEY) || '';
-    if (value && isExpiredAdminKey(value)) {
-      sessionStorage.removeItem(KEY);
+    const value = localStorage.getItem(KEY) || '';
+    if (value && (!value.startsWith('gs1.') || isExpiredAdminKey(value))) {
+      localStorage.removeItem(KEY);
       return '';
     }
     return value;
@@ -36,11 +41,11 @@ export const getAdminKey = (): string => {
 };
 
 export const setAdminKey = (value: string): void => {
-  try { sessionStorage.setItem(KEY, value); } catch { /* sin storage */ }
+  try { localStorage.setItem(KEY, value); } catch { /* sin storage */ }
 };
 
 export const clearAdminKey = (): void => {
-  try { sessionStorage.removeItem(KEY); } catch { /* sin storage */ }
+  try { localStorage.removeItem(KEY); } catch { /* sin storage */ }
 };
 
 // Hora en que vence la sesión actual (solo las sesiones firmadas la traen).

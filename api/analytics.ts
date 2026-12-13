@@ -251,7 +251,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return handleClientError(req, res);
   }
 
-  if (['smartlinks', 'realtime'].includes(String(req.query.action)) && !isAdminRequest(req)) {
+  if (['smartlinks', 'realtime', 'resumen'].includes(String(req.query.action)) && !isAdminRequest(req)) {
     return res.status(401).json({ status: 'error', message: 'No autorizado' });
   }
 
@@ -297,6 +297,34 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const stats = await querySmartLinkStats(analyticsDataClient, propertyId, startDate, endDate);
       res.setHeader('Cache-Control', 'private, max-age=120');
       return res.status(200).json({ status: 'ok', days: daysRaw, ...stats });
+    }
+
+    // ── Resumen del dia para la portada del panel: visitantes y vistas de ayer y de hoy ──
+    if (req.query.action === 'resumen') {
+      const request = {
+        property: `properties/${propertyId}`,
+        dateRanges: [{ startDate: 'yesterday', endDate: 'yesterday', name: 'ayer' }, { startDate: 'today', endDate: 'today', name: 'hoy' }],
+        metrics: [{ name: 'activeUsers' }, { name: 'screenPageViews' }],
+      };
+      let report: any;
+      try {
+        [report] = await analyticsDataClient.runReport({ ...request, dimensionFilter: publicFilter('all') });
+      } catch (e: any) {
+        console.warn('[analytics] resumen con filtro rechazado, se reintenta sin filtro:', e?.message);
+        [report] = await analyticsDataClient.runReport(request);
+      }
+      const out: Record<string, { visitantes: number; vistas: number }> = { ayer: { visitantes: 0, vistas: 0 }, hoy: { visitantes: 0, vistas: 0 } };
+      for (const row of report?.rows || []) {
+        // Con dos periodos Google agrega la dimension dateRange ("ayer" / "hoy")
+        const key = String(row.dimensionValues?.[0]?.value || '');
+        if (!out[key]) continue;
+        out[key] = {
+          visitantes: parseInt(row.metricValues?.[0]?.value || '0', 10),
+          vistas: parseInt(row.metricValues?.[1]?.value || '0', 10),
+        };
+      }
+      res.setHeader('Cache-Control', 'private, max-age=300');
+      return res.status(200).json({ status: 'ok', ...out });
     }
 
     // ── Visitantes activos ahora (tiempo real, ultimos 30 minutos) ──

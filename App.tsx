@@ -58,6 +58,7 @@ const AntiAIWatermark = React.lazy(() => import('./components/admin/AntiAIWaterm
 const AnalyticsDashboard = React.lazy(() => import('./components/admin/AnalyticsDashboard'));
 const CustomPromoCreator = React.lazy(() => import('./components/admin/CustomPromoCreator'));
 const MaintenanceAdmin = React.lazy(() => import('./components/admin/MaintenanceAdmin'));
+const RegistroCambios = React.lazy(() => import('./components/admin/RegistroCambios'));
 const MunicionFe = React.lazy(() => import('./components/admin/MunicionFe'));
 const Top5SocialGenerator = React.lazy(() => import('./components/admin/Top5SocialGenerator'));
 const PostScheduler = React.lazy(() => import('./components/admin/PostScheduler'));
@@ -598,6 +599,7 @@ const App: React.FC = () => {
                 <Route path="analytics" element={<AdminAuthWrapper><AnalyticsDashboard/></AdminAuthWrapper>} />
                 <Route path="custom-promo" element={<AdminAuthWrapper><CustomPromoCreator/></AdminAuthWrapper>} />
                 <Route path="maintenance" element={<AdminAuthWrapper><MaintenanceAdmin/></AdminAuthWrapper>} />
+                <Route path="registro" element={<AdminAuthWrapper><RegistroCambios/></AdminAuthWrapper>} />
                 <Route path="municion-fe" element={<AdminAuthWrapper><MunicionFe/></AdminAuthWrapper>} />
                 <Route path="top5-social" element={<AdminAuthWrapper><Top5SocialGenerator/></AdminAuthWrapper>} />
                 <Route path="post-scheduler" element={<AdminAuthWrapper><PostScheduler/></AdminAuthWrapper>} />
