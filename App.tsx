@@ -6,9 +6,9 @@ import Hero from './components/Hero';
 import MusicCard from './components/MusicCard';
 import GlobalPlayer from './components/GlobalPlayer';
 import ArtistPromo from './components/ArtistPromo';
-import SmartLinkView from "./components/SmartLinkView";
-import AdminAuthWrapper from "./components/admin/AdminAuthWrapper";
-import LinkBioPublic from "./components/LinkBioPublic";
+const SmartLinkView = React.lazy(() => import('./components/SmartLinkView'));
+const AdminAuthWrapper = React.lazy(() => import('./components/admin/AdminAuthWrapper'));
+const LinkBioPublic = React.lazy(() => import('./components/LinkBioPublic'));
 import UpcomingReleases from "./components/UpcomingReleases";
 import EstrenosModal from "./components/EstrenosModal";
 import VideoSpotlight from "./components/VideoSpotlight";
@@ -26,12 +26,14 @@ import { useAnalytics } from './hooks/useAnalytics';
 import { safeStorage } from './services/safeStorage';
 import ErrorBoundary from './components/ErrorBoundary';
 import NotFound from './components/NotFound';
-import SearchView from './components/SearchView';
-import LyricsView from './components/LyricsView';
-import TestimoniosView from './components/TestimoniosView';
-import HomeComunidad from './components/HomeComunidad';
+const SearchView = React.lazy(() => import('./components/SearchView'));
+const LyricsView = React.lazy(() => import('./components/LyricsView'));
+const TestimoniosView = React.lazy(() => import('./components/TestimoniosView'));
+// La rutina del dia trae todos los datos de rutinas (~77 KB): se carga aparte, despues de lo de arriba
+const HomeComunidad = React.lazy(() => import('./components/HomeComunidad'));
 const RutinasView = React.lazy(() => import('./components/RutinasView'));
 const OracionView = React.lazy(() => import('./components/OracionView'));
+const RetoView = React.lazy(() => import('./components/RetoView'));
 const OracionesAdmin = React.lazy(() => import('./components/admin/OracionesAdmin'));
 const TestimoniosAdmin = React.lazy(() => import('./components/admin/TestimoniosAdmin'));
 const RutinasAdmin = React.lazy(() => import('./components/admin/RutinasAdmin'));
@@ -180,7 +182,12 @@ const DiagnosticConsole: React.FC<DiagnosticConsoleProps> = ({ appError }) => {
   );
 };
 
-const SPLASH_MIN_MS = 2200;
+// La animacion de entrada solo se ve completa la primera vez. En las siguientes visitas el
+// catalogo sale de la copia del telefono y el sitio aparece en cuanto esta listo, sin esperar.
+const SPLASH_SEEN_KEY = 'dmg_splash_visto';
+const splashYaVisto = (() => { try { return localStorage.getItem(SPLASH_SEEN_KEY) === '1'; } catch { return false; } })();
+const SPLASH_MIN_MS = splashYaVisto ? 0 : 1200;
+const SPLASH_MAX_MS = splashYaVisto ? 1500 : 3500;
 
 const App: React.FC = () => {
   const [catalogArtist, setCatalogArtist] = useState<"diosmasgym" | "juan614">("diosmasgym");
@@ -312,7 +319,8 @@ const App: React.FC = () => {
       // Fallback para ocultar el splash si la API tarda demasiado
       const splashTimeout = setTimeout(() => {
          setShowSplash(false);
-      }, 3500);
+      }, SPLASH_MAX_MS);
+      try { localStorage.setItem(SPLASH_SEEN_KEY, '1'); } catch { /* modo privado */ }
 
       // Con la cache del catalogo los datos llegan casi al instante y la animacion
       // desaparecia en un parpadeo: se garantiza un minimo visible.
@@ -320,7 +328,8 @@ const App: React.FC = () => {
       const hideSplash = () => {
         clearTimeout(splashTimeout);
         const remaining = Math.max(0, SPLASH_MIN_MS - (Date.now() - splashStart));
-        setTimeout(() => setShowSplash(false), remaining);
+        if (remaining === 0) setShowSplash(false);
+        else setTimeout(() => setShowSplash(false), remaining);
       };
 
       try {
@@ -504,6 +513,8 @@ const App: React.FC = () => {
       {!hideGlobalUI && <Navbar currentView={state.currentView} changeView={changeView} />}
       {!hideGlobalUI && <PWAInstallPrompt />}
       <main id="contenido" tabIndex={-1} className={!hideGlobalUI ? "pt-20 pb-24 md:pb-0" : ""}>
+        {/* Las paginas que no son la portada se descargan solo cuando se abren */}
+        <React.Suspense fallback={<div className="min-h-screen" />}>
         <Routes>
           <Route path="/" element={
             <>
@@ -527,7 +538,7 @@ const App: React.FC = () => {
               <VideoSpotlight catalog={combinedCatalog} />
 
               {/* RUTINA DEL DIA + MURO DE ORACION */}
-              <HomeComunidad />
+              <React.Suspense fallback={<div className="min-h-[40vh]" />}><HomeComunidad /></React.Suspense>
 
               
 
@@ -631,9 +642,11 @@ const App: React.FC = () => {
           <Route path="/testimonios" element={<TestimoniosView />} />
           <Route path="/rutinas" element={<React.Suspense fallback={<div className="min-h-screen" />}><RutinasView catalog={combinedCatalog} onPlaySong={(song) => setState(p => ({ ...p, activeSong: song }))} /></React.Suspense>} />
           <Route path="/tienda" element={<React.Suspense fallback={<div className="min-h-screen" />}><TiendaView /></React.Suspense>} />
+          <Route path="/reto" element={<RetoView catalog={combinedCatalog} onPlaySong={(song) => setState(p => ({ ...p, activeSong: song }))} />} />
           <Route path="/oracion" element={<React.Suspense fallback={<div className="min-h-screen" />}><OracionView /></React.Suspense>} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </React.Suspense>
       </main>
       {!hideGlobalUI && <BottomNav currentView={state.currentView} changeView={changeView} />}
       {!hideGlobalUI && <GlobalPlayer activeSong={state.activeSong} onClear={() => setState(p => ({ ...p, activeSong: null }))} />}

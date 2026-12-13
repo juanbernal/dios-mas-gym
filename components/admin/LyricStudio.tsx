@@ -156,13 +156,13 @@ const LyricStudio: React.FC = () => {
     if (branding === 'juan614') {
         if (!outroImagesRef.current[0]) outroImagesRef.current[0] = new Image();
         if (!outroImagesRef.current[1]) outroImagesRef.current[1] = new Image();
-        outroImagesRef.current[0]!.src = "/outros/outro_juan_1.png";
-        outroImagesRef.current[1]!.src = "/outros/outro_juan_2.png";
+        outroImagesRef.current[0]!.src = "/outros/outro_juan_1.jpg";
+        outroImagesRef.current[1]!.src = "/outros/outro_juan_2.jpg";
     } else if (branding === 'diosmasgym') {
         if (!outroImagesRef.current[0]) outroImagesRef.current[0] = new Image();
         if (!outroImagesRef.current[1]) outroImagesRef.current[1] = new Image();
-        outroImagesRef.current[0]!.src = "/outros/outro_dios_1.png";
-        outroImagesRef.current[1]!.src = "/outros/outro_dios_2.png";
+        outroImagesRef.current[0]!.src = "/outros/outro_dios_1.jpg";
+        outroImagesRef.current[1]!.src = "/outros/outro_dios_2.jpg";
     }
   }, [branding]);
 

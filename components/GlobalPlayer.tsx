@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { EVENTO_TIEMPO, DetalleTiempo } from '../services/karaoke';
 import { Link } from 'react-router-dom';
 import { MusicItem } from '../types';
 import { useDominantColor } from '../hooks/useDominantColor';
@@ -194,6 +195,8 @@ const GlobalPlayer: React.FC<GlobalPlayerProps> = ({ activeSong, onClear }) => {
         const total = p.getDuration ? p.getDuration() || 0 : 0;
         setElapsed(time);
         if (total > 0) setDuration(total);
+        // La página de la letra escucha esto para resaltar el verso que suena (modo karaoke)
+        if (songRef.current) window.dispatchEvent(new CustomEvent<DetalleTiempo>(EVENTO_TIEMPO, { detail: { id: songRef.current.id, nombre: songRef.current.name, segundo: time, sonando: true } }));
         ticks++;
         const id = songRef.current?.id;
         if (id && ticks % 10 === 0) {
@@ -201,7 +204,11 @@ const GlobalPlayer: React.FC<GlobalPlayerProps> = ({ activeSong, onClear }) => {
           writePosition(id, total > 0 && time > total - 20 ? null : time);
         }
     }, 500);
-    return () => clearInterval(interval);
+    return () => {
+      clearInterval(interval);
+      const p = playerRef.current;
+      if (songRef.current) window.dispatchEvent(new CustomEvent<DetalleTiempo>(EVENTO_TIEMPO, { detail: { id: songRef.current.id, nombre: songRef.current.name, segundo: p?.getCurrentTime?.() || 0, sonando: false } }));
+    };
   }, [isPlaying]);
 
   // El aviso de donde empezo se oculta solo despues de unos segundos
