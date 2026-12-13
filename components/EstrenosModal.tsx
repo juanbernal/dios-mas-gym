@@ -106,7 +106,7 @@ const EstrenosModal: React.FC = () => {
     const hayProximo = estrenos.some(e => faltante(e.fecha, ahora));
 
     return (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 md:p-8 font-['Poppins']" role="dialog" aria-modal="true" aria-label="Estrenos">
+        <div className="fixed inset-0 z-[5000] flex items-center justify-center p-4 md:p-8 font-['Poppins']" role="dialog" aria-modal="true" aria-label="Estrenos">
             <div className="absolute inset-0 bg-black/80 backdrop-blur-md" onClick={cerrar} />
 
             <div className="relative w-full max-w-4xl max-h-full overflow-y-auto rounded-[2rem] border border-[#4a90d9]/20 bg-[#05070a] shadow-[0_0_80px_rgba(37,99,168,0.25)]">
@@ -123,7 +123,7 @@ const EstrenosModal: React.FC = () => {
                             <span className="text-[10px] font-black uppercase tracking-[0.4em] text-[#4a90d9]">{hayProximo ? 'Cuenta regresiva' : 'Recién salido'}</span>
                         </div>
                         <h2 className="font-serif italic text-4xl md:text-6xl text-white leading-none">
-                            {hayProximo ? 'Próximo' : 'Nuevo'} <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#4a90d9] via-[#9cc8f5] to-[#4a90d9]">{estrenos.length > 1 ? 'Estrenos' : 'Estreno'}</span>
+                            {estrenos.length > 1 ? (hayProximo ? 'Próximos' : 'Nuevos') : (hayProximo ? 'Próximo' : 'Nuevo')} <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#4a90d9] via-[#9cc8f5] to-[#4a90d9]">{estrenos.length > 1 ? 'Estrenos' : 'Estreno'}</span>
                         </h2>
                     </div>
 
@@ -132,7 +132,7 @@ const EstrenosModal: React.FC = () => {
                             const falta = faltante(e.fecha, ahora);
                             const d = parseFecha(e.fecha);
                             return (
-                                <div key={e.id || i} className="flex flex-col sm:flex-row gap-5 sm:gap-6 p-4 md:p-5 rounded-[1.5rem] bg-[#0a0c14] border border-[#4a90d9]/10 opacity-0 animate-fade-in-up" style={{ animationDelay: `${i * 120}ms` }}>
+                                <div key={e.id || i} className="flex flex-col sm:flex-row gap-5 sm:gap-6 p-4 md:p-5 rounded-[1.5rem] bg-[#0a0c14] border border-[#4a90d9]/10 opacity-0 animate-fade-in-up" style={{ animationDelay: `${i * 120}ms`, animationFillMode: 'forwards' }}>
                                     <div className="relative w-full sm:w-44 md:w-52 shrink-0 aspect-square rounded-2xl overflow-hidden bg-white/5">
                                         {e.portada && <img src={e.portada} alt={e.nombre} className={`w-full h-full object-cover ${falta ? 'grayscale-[40%]' : ''}`} />}
                                         <div className="absolute top-3 left-3 py-1 px-3 rounded-full bg-[#4a90d9]/90 text-[8px] font-black uppercase tracking-[0.2em] text-black">
