@@ -154,8 +154,10 @@ async function asegurarLanzamientos(): Promise<void> {
   )`);
 }
 
-const aLanzamiento = (r: any): LanzamientoFila => ({
-  id: r.id, Artista: r.artista, name: r.nombre, releaseDate: r.fecha,
+// rowId: la portada y los smart links arman el enlace /link/prx-<rowId> con este campo (en la hoja
+// era el numero de fila). Sin el, cada visita inventaba un id distinto y el enlace no abria.
+const aLanzamiento = (r: any): LanzamientoFila & { rowId: string } => ({
+  id: r.id, rowId: r.id, Artista: r.artista, name: r.nombre, releaseDate: r.fecha,
   preSaveLink: r.presave, audioUrl: r.audio, coverImageUrl: r.portada,
 });
 
