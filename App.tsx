@@ -73,6 +73,7 @@ const AnuncioStudio = React.lazy(() => import('./components/admin/AnuncioStudio'
 
 import MaintenanceView from './components/MaintenanceView';
 import { fetchMaintenanceStatus } from './services/maintenanceService';
+import { recordToolVisit } from './services/adminUsage';
 
 const VERSES = [
   { t: "MIRA QUE TE MANDO QUE TE ESFUERCES Y SEAS VALIENTE; NO TEMAS NI DESMAYES.", r: "JOSUÉ 1:9" },
@@ -433,6 +434,9 @@ const App: React.FC = () => {
 
     if (location.search.includes('m=1') && path === '/') { navigate('/', { replace: true }); }
   }, [location.pathname, location.search, navigate]);
+
+  // Cuenta las visitas a cada herramienta del panel para saber cuáles se usan
+  useEffect(() => { recordToolVisit(location.pathname); }, [location.pathname]);
 
   const isSmartLinkRoute = location.pathname.startsWith('/link/');
   const isToolRoute = location.pathname.startsWith('/admin');

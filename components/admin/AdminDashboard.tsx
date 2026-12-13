@@ -5,6 +5,7 @@ import { MusicItem } from '../../types';
 import WeeklyContentAssistant from './WeeklyContentAssistant';
 import { syncFetch } from '../../services/adminSync';
 import { fetchMaintenanceStatus } from '../../services/maintenanceService';
+import { readToolUsage } from '../../services/adminUsage';
 
 const normalize = (text: string) => (text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -184,9 +185,17 @@ const AdminDashboard: React.FC = () => {
     ];
 
     const sectionTitle = (id: string) => sections.find(s => s.id === id)?.title || '';
-    const recentTools = recentToolIds
+    // Más usadas: cuenta las visitas a cada ruta del panel (services/adminUsage)
+    const routeKey = (route: string) => route.replace('/admin/', '');
+    const usage = readToolUsage();
+    const usageOf = (tool: typeof tools[number]) => usage[routeKey(tool.route)] || { n: 0, last: 0 };
+    const mostUsedTools = tools
+        .filter(tool => usageOf(tool).n > 0)
+        .sort((a, b) => usageOf(b).n - usageOf(a).n || usageOf(b).last - usageOf(a).last)
+        .slice(0, 6);
+    const recentTools = (mostUsedTools.length > 0 ? mostUsedTools : recentToolIds
         .map(id => tools.find(tool => tool.id === id))
-        .filter(Boolean) as typeof tools;
+        .filter(Boolean)) as typeof tools;
     const favoriteTools = favoriteToolIds
         .map(id => tools.find(tool => tool.id === id))
         .filter(Boolean) as typeof tools;
@@ -499,7 +508,7 @@ const AdminDashboard: React.FC = () => {
 
                             {recentTools.length > 0 && (
                                 <div className="mb-12">
-                                    <p className="text-[9px] font-black uppercase tracking-[0.4em] text-white/20 mb-4">Últimas usadas</p>
+                                    <p className="text-[9px] font-black uppercase tracking-[0.4em] text-white/20 mb-4">{mostUsedTools.length > 0 ? 'Las que más usas' : 'Últimas usadas'}</p>
                                     <div className="flex gap-3 overflow-x-auto pb-2 custom-scrollbar">
                                         {recentTools.map(tool => (
                                             <button
@@ -509,6 +518,7 @@ const AdminDashboard: React.FC = () => {
                                             >
                                                 <i className={`fas ${tool.icon}`} style={{ color: tool.color }}></i>
                                                 <span className="text-[10px] font-bold text-white/70">{tool.title}</span>
+                                                {usageOf(tool).n > 0 && <span className="text-[9px] font-mono text-white/30">{usageOf(tool).n}×</span>}
                                             </button>
                                         ))}
                                     </div>
