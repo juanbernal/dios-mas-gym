@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { pedirTurnoPopup } from '../services/popupTurno';
 
 // Ventana de estrenos de la portada, con el estilo del sitio (azul, serif en cursiva).
 // Lee los proximos lanzamientos (Admin > Proximos Lanzamientos) y sale una vez por cada grupo
@@ -78,7 +79,7 @@ const EstrenosModal: React.FC = () => {
                 const forzada = /^#(estrenos|landing)$/.test(window.location.hash);
                 let visto = '';
                 try { visto = localStorage.getItem(VISTO_KEY) || ''; } catch { /* modo privado */ }
-                if (forzada || visto !== firma(unoPorArtista)) setAbierta(true);
+                if (forzada || (visto !== firma(unoPorArtista) && pedirTurnoPopup('estrenos'))) setAbierta(true);
             })
             .catch(() => {});
         return () => { cancelado = true; };

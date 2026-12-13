@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { pedirTurnoPopup } from '../services/popupTurno';
 
 const PWAInstallPrompt: React.FC = () => {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
@@ -22,8 +23,8 @@ const PWAInstallPrompt: React.FC = () => {
     const handler = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e);
-      // Show banner after a short delay
-      setTimeout(() => setShow(true), 3000);
+      // Sale despues de 15 s para no interrumpir la entrada y dar prioridad a la ventana de estrenos
+      setTimeout(() => { if (pedirTurnoPopup('instalar')) setShow(true); }, 15000);
     };
 
     window.addEventListener('beforeinstallprompt', handler as EventListener);

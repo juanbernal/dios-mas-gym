@@ -4,7 +4,6 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import './index.css';
 import App from './App';
-import { HelmetProvider } from 'react-helmet-async';
 import { reloadOnceForNewVersion } from './services/chunkReload';
 
 // Vite lanza este evento cuando falla la carga de un modulo lazy (tipico tras un despliegue)
@@ -49,10 +48,8 @@ if (!rootElement) {
 const root = ReactDOM.createRoot(rootElement);
 root.render(
   <React.StrictMode>
-    <HelmetProvider>
       <BrowserRouter>
         <App />
       </BrowserRouter>
-    </HelmetProvider>
   </React.StrictMode>
 );

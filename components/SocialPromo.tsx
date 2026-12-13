@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { safeStorage } from '../services/safeStorage';
+import { pedirTurnoPopup } from '../services/popupTurno';
 
 // El Popup Inteligente Premium (Comunidad + Redes Sociales)
 export const SocialPopup: React.FC = () => {
@@ -14,7 +15,7 @@ export const SocialPopup: React.FC = () => {
             const show = () => {
                 if (shown) return;
                 shown = true;
-                setShowPopup(true);
+                if (pedirTurnoPopup('redes')) setShowPopup(true);
                 cleanup();
             };
             const onScroll = () => { if (window.scrollY > window.innerHeight * 2.5) show(); };
