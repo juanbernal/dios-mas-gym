@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SocialLink, LinkBioData } from '../../types';
+import { getAdminKey } from '../../services/adminKey';
 
 const LinkBioAdmin: React.FC = () => {
     const navigate = useNavigate();
@@ -44,7 +45,7 @@ const LinkBioAdmin: React.FC = () => {
                 method: 'POST',
                 headers: { 
                     'Content-Type': 'application/json',
-                    'x-admin-password': localStorage.getItem('admin_password') || ''
+                    'x-admin-password': getAdminKey()
                 },
                 body: JSON.stringify(data)
             });

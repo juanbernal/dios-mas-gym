@@ -5,6 +5,7 @@ import { MusicItem } from '../../types';
 import { getCorsFriendlyUrl } from '../../services/imageHelpers';
 import html2canvas from 'html2canvas';
 import { rasterizeIconsForCanvas } from '../../services/canvasIcons';
+import { getAdminKey } from '../../services/adminKey';
 
 interface CampaignStrategy {
   phase: string;
@@ -145,7 +146,7 @@ Genera lo siguiente en JSON estricto:
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'x-admin-password': localStorage.getItem('admin_password') || ''
+          'x-admin-password': getAdminKey()
         },
         body: JSON.stringify({ content: prompt })
       });

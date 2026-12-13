@@ -5,6 +5,7 @@ import DOMPurify from 'dompurify';
 import { fetchMusicCatalog, invalidateSavedLyricsCache } from '../../services/musicService';
 import { MusicItem } from '../../types';
 import { syncFetch } from '../../services/adminSync';
+import { getAdminKey } from '../../services/adminKey';
 
 interface LyricItem {
     id: string;
@@ -517,7 +518,7 @@ const LyricsManager: React.FC = () => {
     const handleBulkPublish = async () => {
         const pending = bulkImportPreview.filter(p => !liveSlugs.has(toSlug(p.title)));
         if (pending.length === 0) { showNotification('Todas esas letras ya están en la web'); return; }
-        const adminPass = localStorage.getItem('admin_password') || '';
+        const adminPass = getAdminKey();
         setIsBulkImporting(true);
         setBulkResults([]);
         const results: BulkResult[] = [];
@@ -697,7 +698,7 @@ const LyricsManager: React.FC = () => {
         const album = quickKind === 'single' ? '' : quickAlbum.trim();
         // Las del mismo disco llevan la misma fecha para que salgan juntas
         const albumDate = new Date().toISOString();
-        const adminPass = localStorage.getItem('admin_password') || '';
+        const adminPass = getAdminKey();
         setIsQuickPublishing(true);
         setQuickResults([]);
         const results: BulkResult[] = [];
@@ -809,7 +810,7 @@ const LyricsManager: React.FC = () => {
         setIsFetchingYoutubeDescriptions(true);
         try {
             const ids = [...idToSong.keys()];
-            const adminPass = localStorage.getItem('admin_password') || '';
+            const adminPass = getAdminKey();
             const res = await fetch(`/api/common?action=youtube-descriptions&ids=${ids.join(',')}`, {
                 headers: { 'x-admin-password': adminPass }
             });
@@ -938,7 +939,7 @@ const LyricsManager: React.FC = () => {
         if (!selectedLyric) return;
         setIsSaving(true);
         try {
-            const adminPass = localStorage.getItem('admin_password') || '';
+            const adminPass = getAdminKey();
             const res = await fetch('/api/lyrics', {
                 method: 'POST',
                 headers: {
@@ -1130,7 +1131,7 @@ ${cleanedLyrics}`;
                 method: 'POST',
                 headers: { 
                     'Content-Type': 'application/json',
-                    'x-admin-password': localStorage.getItem('admin_password') || ''
+                    'x-admin-password': getAdminKey()
                 },
                 body: JSON.stringify({ content: JSON.stringify({ input: prompt }) })
             });

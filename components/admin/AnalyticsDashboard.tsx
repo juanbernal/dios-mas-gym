@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { fetchMusicCatalog } from '../../services/musicService';
 import { AreaChart, Area, XAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
+import { getAdminKey } from '../../services/adminKey';
 
 const COLORS = ['#c5a059', '#1a2536', '#0088cc', '#00ffcc'];
 
@@ -26,7 +27,7 @@ const AnalyticsDashboard: React.FC = () => {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    'x-admin-password': localStorage.getItem('admin_password') || ''
+                    'x-admin-password': getAdminKey()
                 },
                 body: JSON.stringify({ action: 'sendReport' })
             });
@@ -145,7 +146,7 @@ const AnalyticsDashboard: React.FC = () => {
     }, [samplingFilter]);
 
     // ── Visitantes activos ahora + Smart Links (necesitan la clave de admin) ──
-    const adminHeaders = () => ({ 'x-admin-password': localStorage.getItem('admin_password') || '' });
+    const adminHeaders = () => ({ 'x-admin-password': getAdminKey() });
     const [realtime, setRealtime] = useState<any>(null);
     const [realtimeError, setRealtimeError] = useState('');
     const [sl, setSl] = useState<any>(null);

@@ -1,17 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 
-// Las sesiones de Google ("gs1.<datos>.<firma>") caducan: si ya venció, se pide entrar otra vez.
-const isExpiredGoogleSession = (value: string): boolean => {
-  if (!value.startsWith("gs1.")) return false;
-  try {
-    const payload = value.slice(4).split(".")[0].replace(/-/g, "+").replace(/_/g, "/");
-    const data = JSON.parse(atob(payload));
-    return typeof data?.x !== "number" || data.x * 1000 < Date.now();
-  } catch {
-    return true;
-  }
-};
-
 const GSI_SRC = "https://accounts.google.com/gsi/client";
 const loadGoogleScript = (): Promise<void> =>
   new Promise((resolve, reject) => {
@@ -28,6 +16,7 @@ const loadGoogleScript = (): Promise<void> =>
     }
   });
 import { useLocation, useNavigate } from "react-router-dom";
+import { getAdminKey, setAdminKey, clearAdminKey } from "../../services/adminKey";
 
 const AdminAuthWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -42,9 +31,8 @@ const AdminAuthWrapper: React.FC<{ children: React.ReactNode }> = ({ children })
   const navigate = useNavigate();
 
   useEffect(() => {
-    const session = localStorage.getItem("admin_session");
-    const storedPassword = localStorage.getItem("admin_password");
-    if (session === "true" && storedPassword && storedPassword.trim() !== "" && !isExpiredGoogleSession(storedPassword)) {
+    // La sesión vive solo en esta pestaña (sessionStorage) y caduca a las 8 horas.
+    if (getAdminKey()) {
       setIsAuthenticated(true);
       if (typeof window !== 'undefined' && window.OneSignalDeferred) {
           window.OneSignalDeferred.push((OneSignal: any) => {
@@ -53,8 +41,7 @@ const AdminAuthWrapper: React.FC<{ children: React.ReactNode }> = ({ children })
       }
     } else {
       setIsAuthenticated(false);
-      localStorage.removeItem("admin_session");
-      localStorage.removeItem("admin_password");
+      clearAdminKey();
       if (typeof window !== 'undefined' && window.OneSignalDeferred) {
           window.OneSignalDeferred.push((OneSignal: any) => {
               if (OneSignal.User) OneSignal.User.removeTag("admin");
@@ -64,8 +51,7 @@ const AdminAuthWrapper: React.FC<{ children: React.ReactNode }> = ({ children })
   }, []);
 
   const startSession = useCallback((secret: string) => {
-    localStorage.setItem("admin_session", "true");
-    localStorage.setItem("admin_password", secret);
+    setAdminKey(secret);
     setIsAuthenticated(true);
     if (typeof window !== 'undefined' && window.OneSignalDeferred) {
       window.OneSignalDeferred.push((OneSignal: any) => {
@@ -141,7 +127,8 @@ const AdminAuthWrapper: React.FC<{ children: React.ReactNode }> = ({ children })
       const data = await response.json();
 
       if (response.ok && data.success) {
-        startSession(password.trim());
+        // El servidor da una sesión firmada; así no se guarda la clave real en el navegador.
+        startSession(data.token || password.trim());
       } else {
         setError(true);
         setPassword("");
