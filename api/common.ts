@@ -10,6 +10,7 @@ import { waitUntil } from '@vercel/functions';
 import {
   dbActiva, dbLeerDoc, dbGuardarDoc, dbEstado,
   dbContarOraciones, dbLeerOraciones, dbAgregarOraciones, dbOrar, dbAprobarOracion, dbBorrarOracion,
+  dbLeerLanzamientos, dbGuardarLanzamiento, dbBorrarLanzamiento, dbImportarLanzamientosSiFalta, limpiarLanzamiento,
 } from './_db.js';
 
 // ── In-memory rate limiter (per IP, resets per serverless instance lifecycle) ──
@@ -1057,6 +1058,31 @@ async function getMainSheetRows(force = false): Promise<any[]> {
     MAIN_SHEET_FRESH_MS
   );
   return JSON.parse(body);
+}
+
+// ── Proximos lanzamientos en Neon ──
+// Con la base de datos conectada, los lanzamientos ya no se leen ni se escriben en la hoja
+// principal (ahi solo quedan las filas CONFIG_ de testimonios y mantenimiento). La primera vez
+// se copian solos los lanzamientos que habia en la hoja.
+const esFilaConfig = (r: any) => String(r?.Artista || '').trim().toUpperCase().startsWith('CONFIG_');
+
+let lanzamientosImportados = false;
+async function importarLanzamientosDeSheets(): Promise<void> {
+  if (lanzamientosImportados) return;
+  await dbImportarLanzamientosSiFalta(async () => (await getMainSheetRows(true)).filter((f: any) => !esFilaConfig(f)));
+  lanzamientosImportados = true;
+}
+
+async function leerLanzamientos(): Promise<any[]> {
+  if (dbActiva()) {
+    try {
+      await importarLanzamientosDeSheets();
+      return await dbLeerLanzamientos();
+    } catch (e: any) {
+      console.error('[db] lanzamientos:', e?.message);
+    }
+  }
+  return (await getMainSheetRows()).filter((r: any) => !esFilaConfig(r));
 }
 
 // Tras escribir en la hoja principal, releerla para que el cambio se vea sin esperar
@@ -2188,6 +2214,36 @@ export default async function handler(
   // -------------------------------------------------------------
   // ACTION: SHEET PROXY
   // -------------------------------------------------------------
+  // -------------------------------------------------------------
+  // ACTION: LANZAMIENTOS (editar o borrar desde el panel; solo con Neon conectado)
+  // -------------------------------------------------------------
+  if (action === 'lanzamientos') {
+    res.setHeader('Cache-Control', 'no-store');
+    if (req.method === 'GET') {
+      try { return res.status(200).json({ baseDeDatos: dbActiva(), lanzamientos: await leerLanzamientos() }); }
+      catch (e: any) { return res.status(500).json({ error: e?.message }); }
+    }
+    if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+    if (!verifyAdminPassword(req)) return res.status(401).json({ error: 'No autorizado' });
+    if (!dbActiva()) return res.status(501).json({ error: 'La base de datos no esta conectada' });
+    let body: any = req.body;
+    if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
+    body = body || {};
+    try {
+      await importarLanzamientosDeSheets();
+      if (body.op === 'borrar') {
+        await dbBorrarLanzamiento(String(body.id || ''));
+        return res.status(200).json({ success: true });
+      }
+      const l = limpiarLanzamiento(body);
+      if (!l) return res.status(400).json({ error: 'Falta el titulo o la fecha (AAAA-MM-DD)' });
+      const guardado = await dbGuardarLanzamiento({ ...l, id: body.id ? String(body.id) : undefined });
+      return res.status(200).json({ success: true, lanzamiento: guardado });
+    } catch (e: any) {
+      return res.status(500).json({ error: e?.message });
+    }
+  }
+
   if (action === 'sheet-proxy') {
     try {
       const script = (req.query.script as string) || 'main';
@@ -2214,6 +2270,19 @@ export default async function handler(
           try { bodyData = JSON.parse(req.body); } catch {}
         } else if (req.body && typeof req.body === 'object') {
           bodyData = req.body as Record<string, string>;
+        }
+
+        // Un lanzamiento (no una fila CONFIG_) va a la base de datos si esta conectada
+        if (script === 'main' && dbActiva() && !esFilaConfig(bodyData)) {
+          const l = limpiarLanzamiento(bodyData);
+          if (!l) return res.status(400).json({ result: 'error', error: 'Falta el titulo o la fecha (AAAA-MM-DD)' });
+          try {
+            await importarLanzamientosDeSheets();
+            const guardado = await dbGuardarLanzamiento(l);
+            return res.status(200).json({ result: 'success', success: true, lanzamiento: guardado });
+          } catch (e: any) {
+            return res.status(500).json({ result: 'error', error: e?.message });
+          }
         }
 
         let fetchOptions: RequestInit = {
@@ -2260,8 +2329,9 @@ export default async function handler(
         // Lectura publica de la hoja principal: copia rapida (nocache=admin, lee la hoja al momento)
         if (script === 'main' && q.read === 'true' && Object.keys(q).every(k => ['read', 'nocache', 't'].includes(k))) {
           // Las filas CONFIG_ (mantenimiento, testimonios) viven en la misma hoja pero no son lanzamientos
-          const rows = (await getMainSheetRows(hasNoCache))
-            .filter((r: any) => !String(r?.Artista || '').trim().toUpperCase().startsWith('CONFIG_'));
+          const rows = dbActiva()
+            ? await leerLanzamientos()
+            : (await getMainSheetRows(hasNoCache)).filter((r: any) => !esFilaConfig(r));
           res.setHeader('Cache-Control', hasNoCache ? 'no-store, no-cache, must-revalidate' : 's-maxage=300, stale-while-revalidate=3600');
           return res.status(200).json(rows);
         }

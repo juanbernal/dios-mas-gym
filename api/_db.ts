@@ -131,3 +131,97 @@ export async function dbEstado(): Promise<{ activa: boolean; ok?: boolean; error
   try { await asegurarTablas(); await q('SELECT 1'); return { activa: true, ok: true }; }
   catch (e: any) { return { activa: true, ok: false, error: e?.message }; }
 }
+
+// ── Proximos lanzamientos ──
+// Antes vivian en la hoja principal de Google Sheets (una fila por artista que el Apps Script
+// reemplazaba). Aqui cada lanzamiento es su propia fila y se puede editar o borrar desde el panel.
+export interface LanzamientoFila {
+  id: string; Artista: string; name: string; releaseDate: string;
+  preSaveLink: string; audioUrl: string; coverImageUrl: string;
+}
+
+async function asegurarLanzamientos(): Promise<void> {
+  await asegurarTablas();
+  await q(`CREATE TABLE IF NOT EXISTS lanzamientos (
+    id TEXT PRIMARY KEY,
+    artista TEXT NOT NULL,
+    nombre TEXT NOT NULL,
+    fecha TEXT NOT NULL,
+    presave TEXT NOT NULL DEFAULT '',
+    audio TEXT NOT NULL DEFAULT '',
+    portada TEXT NOT NULL DEFAULT '',
+    creado BIGINT NOT NULL
+  )`);
+}
+
+const aLanzamiento = (r: any): LanzamientoFila => ({
+  id: r.id, Artista: r.artista, name: r.nombre, releaseDate: r.fecha,
+  preSaveLink: r.presave, audioUrl: r.audio, coverImageUrl: r.portada,
+});
+
+// Acepta una fila de la hoja o lo que manda el panel (nombres de columna en ingles o espanol)
+export function limpiarLanzamiento(r: any): Omit<LanzamientoFila, 'id'> | null {
+  const campo = (keys: string[]) => {
+    const k = Object.keys(r || {}).find(key => keys.includes(key.replace(/\s+/g, '').trim().toLowerCase()));
+    return k && r[k] != null ? String(r[k]).trim() : '';
+  };
+  let fecha = campo(['releasedate', 'fecha']);
+  if (fecha.includes('/') && !fecha.includes('-')) {
+    const [d, m, y] = fecha.split('/');
+    if (d && m && y) fecha = `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}`;
+  }
+  fecha = fecha.slice(0, 10);
+  const out = {
+    Artista: campo(['artista']).slice(0, 80) || 'Diosmasgym',
+    name: campo(['name', 'nombre', 'titulo', 'título']).slice(0, 200),
+    releaseDate: fecha,
+    preSaveLink: campo(['presavelink', 'spotify', 'presave']).slice(0, 500),
+    audioUrl: campo(['audiourl', 'youtube', 'audio']).slice(0, 500),
+    coverImageUrl: campo(['coverimageurl', 'imagen', 'portada']).slice(0, 1000),
+  };
+  if (!out.name || !/^\d{4}-\d{2}-\d{2}$/.test(out.releaseDate)) return null;
+  return out;
+}
+
+// La primera vez copia los lanzamientos de la hoja (sin duplicar: guarda por artista + titulo).
+// Una marca evita volver a copiarlos despues de que el admin edite o borre.
+export async function dbImportarLanzamientosSiFalta(leerFilasDeLaHoja: () => Promise<any[]>): Promise<void> {
+  await asegurarLanzamientos();
+  if (await dbLeerDoc('migrado/lanzamientos')) return;
+  const filas = await leerFilasDeLaHoja();
+  for (const r of Array.isArray(filas) ? filas : []) {
+    const l = limpiarLanzamiento(r);
+    if (l) await dbGuardarLanzamiento(l);
+  }
+  await dbGuardarDoc('migrado/lanzamientos', { en: Date.now(), filas: Array.isArray(filas) ? filas.length : 0 });
+}
+
+export async function dbLeerLanzamientos(): Promise<LanzamientoFila[]> {
+  await asegurarLanzamientos();
+  const rows = await q('SELECT * FROM lanzamientos ORDER BY fecha DESC, creado DESC LIMIT 500');
+  return rows.map(aLanzamiento);
+}
+
+// Si ya hay uno con el mismo artista y titulo se actualiza (asi no se duplican al resincronizar)
+export async function dbGuardarLanzamiento(l: Omit<LanzamientoFila, 'id'> & { id?: string }): Promise<LanzamientoFila> {
+  await asegurarLanzamientos();
+  const existente = l.id
+    ? await q('SELECT id FROM lanzamientos WHERE id = $1', [l.id])
+    : await q('SELECT id, artista, nombre FROM lanzamientos WHERE lower(artista) = lower($1) AND lower(nombre) = lower($2) LIMIT 1', [l.Artista, l.name]);
+  const id = existente[0]?.id || l.id || `l${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  // Al resincronizar uno que ya estaba se respeta como esta escrito el artista y el titulo
+  if (!l.id && existente.length) l = { ...l, Artista: existente[0].artista, name: existente[0].nombre };
+  const vals = [id, l.Artista, l.name, l.releaseDate, l.preSaveLink || '', l.audioUrl || '', l.coverImageUrl || ''];
+  if (existente.length) {
+    await q(`UPDATE lanzamientos SET artista=$2, nombre=$3, fecha=$4, presave=$5, audio=$6, portada=$7 WHERE id=$1`, vals);
+  } else {
+    await q(`INSERT INTO lanzamientos (id, artista, nombre, fecha, presave, audio, portada, creado)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, [...vals, Date.now()]);
+  }
+  return { id, Artista: l.Artista, name: l.name, releaseDate: l.releaseDate, preSaveLink: l.preSaveLink || '', audioUrl: l.audioUrl || '', coverImageUrl: l.coverImageUrl || '' };
+}
+
+export async function dbBorrarLanzamiento(id: string): Promise<void> {
+  await asegurarLanzamientos();
+  await q('DELETE FROM lanzamientos WHERE id = $1', [id]);
+}

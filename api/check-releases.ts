@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 
 import crypto from 'crypto';
 import { requestHasAdminSession } from './_adminSession.js';
+import { dbActiva, dbLeerLanzamientos, dbGuardarLanzamiento, dbImportarLanzamientosSiFalta, limpiarLanzamiento } from './_db.js';
 
 function timingSafeCompare(a: string, b: string): boolean {
   const strA = String(a).trim();
@@ -100,7 +101,21 @@ function parseCSV(text: string): Record<string, string>[] {
     });
 }
 
+// Con Neon conectado los lanzamientos viven en la base de datos (la primera vez se copian de la hoja)
 async function fetchRows(): Promise<Record<string, string>[]> {
+    if (dbActiva()) {
+        try {
+            await dbImportarLanzamientosSiFalta(async () =>
+                (await fetchRowsFromSheet()).filter(r => !String(r?.Artista || '').trim().toUpperCase().startsWith('CONFIG_')));
+            return (await dbLeerLanzamientos()) as any;
+        } catch (e: any) {
+            console.error('[check-releases] base de datos:', e?.message, '- se usa la hoja');
+        }
+    }
+    return fetchRowsFromSheet();
+}
+
+async function fetchRowsFromSheet(): Promise<Record<string, string>[]> {
     const res = await fetch(`${GOOGLE_SHEET_URL}?read=true&t=${Date.now()}`);
     if (!res.ok) throw new Error(`Google Sheet respondió con error ${res.status}`);
     
@@ -268,6 +283,14 @@ async function syncToGoogleSheet(item: any): Promise<boolean> {
             preSaveLink: item.id ? `https://www.diosmasgym.com/link/${item.id}` : (item.url || ''),
             audioUrl: item.url || ''
         };
+
+        if (dbActiva()) {
+            const l = limpiarLanzamiento(payload);
+            if (!l) return false;
+            await dbGuardarLanzamiento(l);
+            console.log(`[check-releases] Auto-sync "${item.name}" -> guardado en la base de datos`);
+            return true;
+        }
 
         const formParams = new URLSearchParams();
         Object.entries(payload).forEach(([k, v]) => formParams.append(k, String(v ?? '')));
