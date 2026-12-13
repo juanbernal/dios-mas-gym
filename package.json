@@ -16,6 +16,7 @@
     "@ffmpeg/util": "^0.12.2",
     "@google-analytics/data": "^6.1.0",
     "@google/genai": "^1.42.0",
+    "@neondatabase/serverless": "^1.2.2",
     "@types/dompurify": "^3.0.5",
     "@types/express": "^5.0.6",
     "@types/jszip": "^3.4.0",

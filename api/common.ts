@@ -6,6 +6,10 @@ import http from 'http';
 import crypto from 'crypto';
 import { get as blobGet, put as blobPut, list as blobList, del as blobDel } from '@vercel/blob';
 import { waitUntil } from '@vercel/functions';
+import {
+  dbActiva, dbLeerDoc, dbGuardarDoc, dbEstado,
+  dbContarOraciones, dbLeerOraciones, dbAgregarOraciones, dbOrar, dbAprobarOracion, dbBorrarOracion,
+} from './_db.js';
 
 // ── In-memory rate limiter (per IP, resets per serverless instance lifecycle) ──
 const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
@@ -83,8 +87,37 @@ function rateLimit(map: Map<string, { count: number; resetAt: number }>, ip: str
   return e.count <= max;
 }
 
+// Con Neon: la primera vez se copian a la tabla las peticiones que habia en Blob
+let oracionesImportadas = false;
+async function importarOracionesDeBlob(): Promise<void> {
+  if (oracionesImportadas) return;
+  // Una marca evita volver a copiarlas si despues el admin las borra todas
+  if (!(await dbLeerDoc('migrado/oraciones'))) {
+    if ((await dbContarOraciones()) === 0) {
+      const snap = await readBlobSnapshotRaw('oraciones');
+      let viejas: Oracion[] = [];
+      try { viejas = snap ? JSON.parse(snap.body) : []; } catch { viejas = []; }
+      if (Array.isArray(viejas) && viejas.length) await dbAgregarOraciones(viejas);
+    }
+    await dbGuardarDoc('migrado/oraciones', { en: Date.now() });
+  }
+  oracionesImportadas = true;
+}
+
 async function readOraciones(fresh = false): Promise<Oracion[]> {
   if (!fresh && oracionesCache && Date.now() - oracionesCache.at < 30000) return oracionesCache.list;
+  if (dbActiva()) {
+    try {
+      await importarOracionesDeBlob();
+      const list = await dbLeerOraciones(300);
+      oracionesCache = { list, at: Date.now() };
+      return list;
+    } catch (e: any) {
+      // Si la base de datos falla se muestra lo ultimo que habia (memoria o Blob)
+      console.error('[db] oraciones:', e?.message);
+      if (oracionesCache) return oracionesCache.list;
+    }
+  }
   const snap = await readBlobSnapshot('oraciones');
   let list: Oracion[] = [];
   try { list = snap ? JSON.parse(snap.body) : []; } catch { list = []; }
@@ -533,7 +566,29 @@ let snapshotBlobAccess: 'private' | 'public' | null = null;
 
 const snapshotPath = (name: string) => `snapshots/${name}.json`;
 
+// Estos datos los escribe el sitio o el panel (no vienen de Sheets): con Neon conectado se
+// guardan en la base de datos. Si aun no estan ahi, se copian solos desde Blob al leerlos.
+const SNAPSHOTS_EN_DB = new Set(['migracion', 'canales-yt']);
+const claveDoc = (name: string) => `snapshot/${name}`;
+
 async function readBlobSnapshot(name: string): Promise<Snapshot | null> {
+  if (dbActiva() && SNAPSHOTS_EN_DB.has(name)) {
+    try {
+      const enDb = await dbLeerDoc<Snapshot>(claveDoc(name));
+      if (enDb && typeof enDb.body === 'string') return enDb;
+      const deBlob = await readBlobSnapshotRaw(name);
+      if (deBlob) await dbGuardarDoc(claveDoc(name), deBlob);
+      return deBlob;
+    } catch (e) {
+      // Si la base de datos falla se sirve la ultima copia que quedo en Blob
+      console.error(`[db] no se pudo leer ${name}:`, (e as any)?.message);
+      return readBlobSnapshotRaw(name);
+    }
+  }
+  return readBlobSnapshotRaw(name);
+}
+
+async function readBlobSnapshotRaw(name: string): Promise<Snapshot | null> {
   if (!process.env.BLOB_READ_WRITE_TOKEN) return null;
   // La tienda de Blob puede ser publica o privada: probamos ambas y recordamos la que sirvio.
   const modes: Array<'private' | 'public'> = snapshotBlobAccess ? [snapshotBlobAccess] : ['private', 'public'];
@@ -552,6 +607,11 @@ async function readBlobSnapshot(name: string): Promise<Snapshot | null> {
 }
 
 async function writeBlobSnapshot(name: string, snap: Snapshot): Promise<void> {
+  if (dbActiva() && SNAPSHOTS_EN_DB.has(name)) {
+    try { await dbGuardarDoc(claveDoc(name), snap); }
+    catch (e) { console.error(`[db] no se pudo guardar ${name}:`, (e as any)?.message); throw e; }
+    return;
+  }
   if (!process.env.BLOB_READ_WRITE_TOKEN) return;
   const modes: Array<'private' | 'public'> = snapshotBlobAccess ? [snapshotBlobAccess] : ['private', 'public'];
   for (const access of modes) {
@@ -1871,6 +1931,14 @@ export default async function handler(
     if (op === 'orar') {
       const id = String(body.id || '');
       if (!rateLimit(oracionPrayMap, ip, 60, 3600000)) return res.status(429).json({ error: 'Demasiados intentos.' });
+      if (dbActiva()) {
+        // En la base de datos cada "Estoy orando" se suma al momento, sin perder ninguno
+        await importarOracionesDeBlob();
+        const count = await dbOrar(id);
+        if (count === null) return res.status(404).json({ error: 'No encontrada' });
+        oracionesCache = null;
+        return res.status(200).json({ count });
+      }
       const list = await readOraciones();
       if (!list.some(o => o.id === id && o.status === 'aprobada')) return res.status(404).json({ error: 'No encontrada' });
       oracionDeltas.set(id, (oracionDeltas.get(id) || 0) + 1);
@@ -1881,6 +1949,13 @@ export default async function handler(
 
     if (op === 'aprobar' || op === 'borrar') {
       if (!isAdmin) return res.status(401).json({ error: 'No autorizado' });
+      if (dbActiva()) {
+        await importarOracionesDeBlob();
+        const id = String(body.id || '');
+        if (op === 'borrar') await dbBorrarOracion(id); else await dbAprobarOracion(id);
+        oracionesCache = null;
+        return res.status(200).json({ success: true });
+      }
       await flushOracionDeltas(true);
       const list = await readOraciones(true);
       const id = String(body.id || '');
@@ -1898,10 +1973,16 @@ export default async function handler(
     if (text.length < 15) return res.status(400).json({ error: 'Escribe tu petición (al menos 15 caracteres).' });
     if (/https?:\/\/|www\.|\.com\b/i.test(text + name)) return res.status(400).json({ error: 'Por favor no incluyas enlaces.' });
     try {
-      await flushOracionDeltas(true);
-      const list = await readOraciones(true);
       const item: Oracion = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, name, text, createdAt: Date.now(), status: 'pendiente', count: 0 };
-      await saveOraciones([item, ...list]);
+      if (dbActiva()) {
+        await importarOracionesDeBlob();
+        await dbAgregarOraciones([item]);
+        oracionesCache = null;
+      } else {
+        await flushOracionDeltas(true);
+        const list = await readOraciones(true);
+        await saveOraciones([item, ...list]);
+      }
       waitUntil(notifyTelegram(`🙏 Nueva petición de oración (pendiente)\n\n${name}: ${text}\n\nApruébala en https://www.diosmasgym.com/admin/oraciones`));
       return res.status(200).json({ success: true });
     } catch (e: any) {
@@ -1986,7 +2067,7 @@ export default async function handler(
       return res.status(200).json({ data });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-    if (!process.env.BLOB_READ_WRITE_TOKEN) return res.status(500).json({ error: 'Falta BLOB_READ_WRITE_TOKEN en el servidor' });
+    if (!dbActiva() && !process.env.BLOB_READ_WRITE_TOKEN) return res.status(500).json({ error: 'Falta BLOB_READ_WRITE_TOKEN en el servidor' });
     let body: any = req.body;
     if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
     const txt = (v: any, max: number) => (typeof v === 'string' ? v.slice(0, max) : undefined);
@@ -2260,6 +2341,7 @@ export default async function handler(
     return res.status(200).json({
       status: 'healthy',
       version: '5.0.9',
+      baseDeDatos: await dbEstado().then(d => (d.activa ? (d.ok ? 'conectada' : 'con error') : 'no configurada')),
       timestamp: new Date().toISOString()
     });
   }
@@ -2741,14 +2823,40 @@ export default async function handler(
 
   if (action === 'daily-post') {
     if (!verifyAdminPassword(req)) return res.status(401).json({ error: 'No autorizado' });
-    if (!process.env.BLOB_READ_WRITE_TOKEN) {
+    if (!dbActiva() && !process.env.BLOB_READ_WRITE_TOKEN) {
       return res.status(501).json({ error: 'Almacenamiento no configurado (falta BLOB_READ_WRITE_TOKEN)' });
     }
     const STATE_PATH = 'state/daily-post.json';
     const empty = { day: '', skips: 0, promoted: [] as string[] };
+    // Con Neon el estado vive en la base de datos (la primera vez se copia desde Blob)
+    const leerDeBlob = async (): Promise<any | null> => {
+      if (!process.env.BLOB_READ_WRITE_TOKEN) return null;
+      for (const access of ['private', 'public'] as const) {
+        try {
+          const r: any = await blobGet(STATE_PATH, { access, useCache: false });
+          if (r && r.statusCode === 200 && r.stream) return JSON.parse(await new Response(r.stream).text());
+          if (r === null) return null;
+        } catch (_) { /* probar el otro modo */ }
+      }
+      return null;
+    };
     // La tienda de Blob puede ser publica o privada: probamos ambas.
     const accessModes: Array<'private' | 'public'> = ['private', 'public'];
     res.setHeader('Cache-Control', 'no-store');
+
+    if (req.method === 'GET' && dbActiva()) {
+      try {
+        let state = await dbLeerDoc(STATE_PATH);
+        if (!state) {
+          state = await leerDeBlob();
+          if (state) await dbGuardarDoc(STATE_PATH, state);
+        }
+        return res.status(200).json({ ...empty, ...(state || {}) });
+      } catch (e: any) {
+        console.error('[db] daily-post:', e?.message);
+        return res.status(200).json({ ...empty, ...((await leerDeBlob()) || {}) });
+      }
+    }
 
     if (req.method === 'GET') {
       for (const access of accessModes) {
@@ -2772,6 +2880,14 @@ export default async function handler(
         skips: Math.max(0, Math.min(100000, Number(body?.skips) || 0)),
         promoted: Array.isArray(body?.promoted) ? body.promoted.map((x: any) => String(x).slice(0, 80)).slice(-3000) : []
       };
+      if (dbActiva()) {
+        try {
+          await dbGuardarDoc(STATE_PATH, state);
+          return res.status(200).json({ ok: true });
+        } catch (e: any) {
+          return res.status(500).json({ error: 'No se pudo guardar', details: e?.message });
+        }
+      }
       let lastErr: any = null;
       for (const access of accessModes) {
         try {

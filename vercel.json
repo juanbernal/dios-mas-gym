@@ -100,7 +100,7 @@
     },
     {
       "source": "/api/health",
-      "destination": "/api/health"
+      "destination": "/api/common?action=health"
     },
     {
       "source": "/api/(.*)",

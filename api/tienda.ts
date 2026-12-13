@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import crypto from 'crypto';
 import { get as blobGet, put as blobPut, list as blobList } from '@vercel/blob';
+import { dbActiva, dbLeerDoc, dbGuardarDoc, dbListarDocs } from './_db.js';
 
 // ── Tienda de merch ──
 // Productos: se importan de Printful (productos ya diseñados en tu tienda "API" de Printful) y el admin
@@ -99,9 +100,34 @@ const pedidoFirma = (id: string) => crypto
 const pedidoPath = (id: string) => `tienda/pedidos/${id}-${pedidoFirma(id)}.json`;
 
 let catalogoCache: { data: Catalogo; at: number } | null = null;
+// ── Neon (si DATABASE_URL esta configurada) ──
+// El catalogo y cada pedido se guardan como documentos en la base de datos. Lo que aun no
+// esta ahi se lee de Blob y se copia solo la primera vez que se pide.
+async function leer<T>(clave: string, rutaBlob: string): Promise<T | null> {
+  if (!dbActiva()) return readJson<T>(rutaBlob);
+  try {
+    const enDb = await dbLeerDoc<T>(clave);
+    if (enDb) return enDb;
+  } catch (e: any) {
+    console.error('[db] leer', clave, e?.message);
+    return readJson<T>(rutaBlob);
+  }
+  const deBlob = await readJson<T>(rutaBlob);
+  if (deBlob) await dbGuardarDoc(clave, deBlob).catch(e => console.error('[db] copiar', clave, e?.message));
+  return deBlob;
+}
+
+async function guardar(clave: string, rutaBlob: string, data: unknown): Promise<void> {
+  if (dbActiva()) return dbGuardarDoc(clave, data);
+  return writeJson(rutaBlob, data);
+}
+
+const CLAVE_CATALOGO = 'tienda/catalogo';
+const clavePedido = (id: string) => `tienda/pedidos/${id}`;
+
 async function readCatalogo(fresh = false): Promise<Catalogo> {
   if (!fresh && catalogoCache && Date.now() - catalogoCache.at < 60000) return catalogoCache.data;
-  const raw = await readJson<Catalogo>(CATALOGO_PATH);
+  const raw = await leer<Catalogo>(CLAVE_CATALOGO, CATALOGO_PATH);
   const data: Catalogo = { productos: Array.isArray(raw?.productos) ? raw!.productos : [], config: { ...DEFAULT_CONFIG, ...(raw?.config || {}) } };
   catalogoCache = { data, at: Date.now() };
   return data;
@@ -109,6 +135,18 @@ async function readCatalogo(fresh = false): Promise<Catalogo> {
 
 async function readPedido(id: string): Promise<Pedido | null> {
   if (!/^DMG[0-9a-f]{16}$/.test(id)) return null;
+  if (dbActiva()) {
+    try {
+      const enDb = await dbLeerDoc<Pedido>(clavePedido(id));
+      if (enDb) return enDb;
+    } catch (e: any) { console.error('[db] pedido', id, e?.message); }
+  }
+  const p = await readPedidoBlob(id);
+  if (p && dbActiva()) await dbGuardarDoc(clavePedido(id), p).catch(e => console.error('[db] copiar pedido', id, e?.message));
+  return p;
+}
+
+async function readPedidoBlob(id: string): Promise<Pedido | null> {
   const p = await readJson<Pedido>(pedidoPath(id));
   if (p) return p;
   // Si la firma cambio (p. ej. se renovo el token de Blob) se busca el archivo por su prefijo
@@ -118,7 +156,7 @@ async function readPedido(id: string): Promise<Pedido | null> {
     return found ? readJson<Pedido>(found) : null;
   } catch { return null; }
 }
-const savePedido = (p: Pedido) => writeJson(pedidoPath(p.id), p);
+const savePedido = (p: Pedido) => guardar(clavePedido(p.id), pedidoPath(p.id), p);
 
 // ── Limpieza de lo que manda el admin ──
 const str = (v: any, max: number) => String(v ?? '').trim().slice(0, max);
@@ -438,6 +476,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           printful: !!process.env.PRINTFUL_API_TOKEN,
           printfulStore: !!process.env.PRINTFUL_STORE_ID,
           blob: !!process.env.BLOB_READ_WRITE_TOKEN,
+          baseDeDatos: dbActiva(),
           telegram: !!process.env.TELEGRAM_BOT_TOKEN && !!process.env.TELEGRAM_CHAT_ID,
         },
       });
@@ -446,12 +485,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (req.method === 'GET' && op === 'pedidos') {
       const ids: string[] = [];
       let cursor: string | undefined;
-      do {
-        const page: any = await blobList({ prefix: 'tienda/pedidos/', cursor, limit: 1000 });
-        for (const b of page.blobs || []) { const m = String(b.pathname).match(/(DMG[0-9a-f]{16})-[0-9a-f]{24}\.json$/); if (m) ids.push(m[1]); }
-        cursor = page.hasMore ? page.cursor : undefined;
-      } while (cursor && ids.length < 2000);
-      const pedidos = (await Promise.all(ids.map(id => readPedido(id)))).filter(Boolean) as Pedido[];
+      // Con Neon: los pedidos de la base de datos salen de una sola consulta; los de Blob que
+      // aun no se copiaron se leen uno por uno (y quedan copiados para la proxima vez)
+      const enDb = new Map<string, Pedido>();
+      if (dbActiva()) {
+        try { for (const p of await dbListarDocs<Pedido>('tienda/pedidos/')) if (p?.id) enDb.set(p.id, p); }
+        catch (e: any) { console.error('[db] pedidos:', e?.message); }
+      }
+      if (process.env.BLOB_READ_WRITE_TOKEN) {
+        do {
+          const page: any = await blobList({ prefix: 'tienda/pedidos/', cursor, limit: 1000 });
+          for (const b of page.blobs || []) { const m = String(b.pathname).match(/(DMG[0-9a-f]{16})-[0-9a-f]{24}\.json$/); if (m && !enDb.has(m[1])) ids.push(m[1]); }
+          cursor = page.hasMore ? page.cursor : undefined;
+        } while (cursor && ids.length < 2000);
+      }
+      const deBlob = (await Promise.all(ids.map(id => readPedido(id)))).filter(Boolean) as Pedido[];
+      const pedidos = [...enDb.values(), ...deBlob];
       pedidos.sort((a, b) => b.creado - a.creado);
       const soloPagados = req.query.todos !== '1';
       return res.status(200).json({ pedidos: soloPagados ? pedidos.filter(p => p.estado !== 'pendiente_pago').slice(0, 300) : pedidos.slice(0, 300) });
@@ -460,7 +509,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (req.method === 'POST' && op === 'guardar') {
       const catalogo = sanitizeCatalogo(body);
       if (!catalogo) return res.status(400).json({ error: 'Datos inválidos' });
-      await writeJson(CATALOGO_PATH, catalogo);
+      await guardar(CLAVE_CATALOGO, CATALOGO_PATH, catalogo);
       catalogoCache = { data: catalogo, at: Date.now() };
       return res.status(200).json({ success: true });
     }
