@@ -227,3 +227,167 @@ export async function dbBorrarLanzamiento(id: string): Promise<void> {
   await asegurarLanzamientos();
   await q('DELETE FROM lanzamientos WHERE id = $1', [id]);
 }
+
+// ── Letras ──
+// Antes vivian solo en la hoja del Apps Script de letras (lenta: a veces tardaba mas de 10 s).
+// Cada letra es una fila; "clave" (artista + titulo sin acentos ni signos) evita duplicados.
+// "datos" guarda la letra completa tal como la usa el sitio (id, title, artist, content, date,
+// status, album, track...). "pos" mantiene el orden: la mas nueva primero.
+let letrasListas: Promise<void> | null = null;
+function asegurarLetras(): Promise<void> {
+  if (!letrasListas) {
+    letrasListas = (async () => {
+      await asegurarTablas();
+      await q(`CREATE TABLE IF NOT EXISTS letras (
+        clave TEXT PRIMARY KEY,
+        datos JSONB NOT NULL,
+        pos BIGSERIAL,
+        actualizado TIMESTAMPTZ NOT NULL DEFAULT now()
+      )`);
+    })().catch(e => { letrasListas = null; throw e; });
+  }
+  return letrasListas;
+}
+
+const sinAcentos = (s: string) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '');
+const slugLetra = (s: string) => sinAcentos(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+// "Dios Mas Gym" y "Diosmasgym" son el mismo artista
+export const claveLetra = (titulo: string, artista: string) => {
+  let a = slugLetra(artista || 'Diosmasgym');
+  if (/^dios-?mas-?gym$/.test(a)) a = 'diosmasgym';
+  return `${a}|${slugLetra(titulo)}`;
+};
+
+export async function dbContarLetras(): Promise<number> {
+  await asegurarLetras();
+  const rows = await q('SELECT count(*)::int AS n FROM letras');
+  return rows[0]?.n || 0;
+}
+
+export async function dbLeerLetras(): Promise<any[]> {
+  await asegurarLetras();
+  const rows = await q('SELECT datos FROM letras ORDER BY pos DESC LIMIT 5000');
+  return rows.map(r => r.datos);
+}
+
+// Guarda (o actualiza, mezclando con lo que ya tenia) una letra. Devuelve la letra completa.
+// porDefecto solo se usa si la letra es nueva (p. ej. id y status)
+export async function dbGuardarLetra(letra: any, porDefecto: Record<string, any> = {}): Promise<any> {
+  await asegurarLetras();
+  const clave = claveLetra(letra?.title, letra?.artist);
+  if (clave.endsWith('|')) throw new Error('La letra no tiene titulo');
+  const antes = await q('SELECT datos FROM letras WHERE clave = $1', [clave]);
+  const datos = { ...porDefecto, ...(antes[0]?.datos || {}), ...letra };
+  for (const k of Object.keys(datos)) if (datos[k] === undefined) delete datos[k];
+  await q(
+    `INSERT INTO letras (clave, datos, actualizado) VALUES ($1, $2::jsonb, now())
+     ON CONFLICT (clave) DO UPDATE SET datos = EXCLUDED.datos, actualizado = now()`,
+    [clave, JSON.stringify(datos)]
+  );
+  return datos;
+}
+
+export async function dbBorrarLetra(titulo: string, artista: string): Promise<number> {
+  await asegurarLetras();
+  const rows = await q('DELETE FROM letras WHERE clave = $1 RETURNING clave', [claveLetra(titulo, artista)]);
+  return rows.length;
+}
+
+// La primera vez copia las letras de la hoja. Se guardan de la ultima a la primera para que
+// queden en el mismo orden (la primera de la hoja queda arriba). Una marca evita repetirlo.
+export async function dbImportarLetrasSiFalta(leerLetrasDeLaHoja: () => Promise<any[]>): Promise<void> {
+  await asegurarLetras();
+  if (await dbLeerDoc('migrado/letras')) return;
+  const lista = await leerLetrasDeLaHoja();
+  if (!Array.isArray(lista) || lista.length === 0) throw new Error('La hoja de letras no devolvio letras');
+  for (const l of [...lista].reverse()) {
+    if (l && typeof l === 'object' && String(l.title || '').trim()) {
+      const clave = claveLetra(l.title, l.artist);
+      await q(`INSERT INTO letras (clave, datos) VALUES ($1, $2::jsonb) ON CONFLICT (clave) DO NOTHING`, [clave, JSON.stringify(l)]);
+    }
+  }
+  await dbGuardarDoc('migrado/letras', { en: Date.now(), letras: lista.length });
+}
+
+// ── Testimonios ──
+// Antes eran filas CONFIG_TESTIMONIO (publicado) y CONFIG_TESTIMONIO_PENDIENTE en la hoja
+// principal, y para publicar uno habia que editar la celda a mano. Ahora se aprueban en el panel.
+export interface TestimonioFila { id: string; name: string; location: string; text: string; createdAt: number; status: 'pendiente' | 'aprobado' }
+
+let testimoniosListos: Promise<void> | null = null;
+function asegurarTestimonios(): Promise<void> {
+  if (!testimoniosListos) {
+    testimoniosListos = (async () => {
+      await asegurarTablas();
+      await q(`CREATE TABLE IF NOT EXISTS testimonios (
+        id TEXT PRIMARY KEY,
+        nombre TEXT NOT NULL,
+        lugar TEXT NOT NULL DEFAULT '',
+        texto TEXT NOT NULL,
+        creado BIGINT NOT NULL,
+        estado TEXT NOT NULL DEFAULT 'pendiente'
+      )`);
+    })().catch(e => { testimoniosListos = null; throw e; });
+  }
+  return testimoniosListos;
+}
+
+const aTestimonio = (r: any): TestimonioFila => ({
+  id: r.id, name: r.nombre, location: r.lugar, text: r.texto, createdAt: Number(r.creado),
+  status: r.estado === 'aprobado' ? 'aprobado' : 'pendiente',
+});
+
+export async function dbLeerTestimonios(soloAprobados: boolean): Promise<TestimonioFila[]> {
+  await asegurarTestimonios();
+  const rows = await q(
+    `SELECT * FROM testimonios ${soloAprobados ? "WHERE estado = 'aprobado'" : ''} ORDER BY creado DESC LIMIT 1000`
+  );
+  return rows.map(aTestimonio);
+}
+
+export async function dbAgregarTestimonio(t: Omit<TestimonioFila, 'id'> & { id?: string }): Promise<TestimonioFila> {
+  await asegurarTestimonios();
+  const id = t.id || `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  await q(
+    `INSERT INTO testimonios (id, nombre, lugar, texto, creado, estado) VALUES ($1, $2, $3, $4, $5, $6)
+     ON CONFLICT (id) DO NOTHING`,
+    [id, t.name, t.location || '', t.text, t.createdAt, t.status]
+  );
+  return { ...t, id };
+}
+
+export async function dbAprobarTestimonio(id: string): Promise<void> {
+  await asegurarTestimonios();
+  await q(`UPDATE testimonios SET estado = 'aprobado' WHERE id = $1`, [id]);
+}
+
+export async function dbBorrarTestimonio(id: string): Promise<void> {
+  await asegurarTestimonios();
+  await q('DELETE FROM testimonios WHERE id = $1', [id]);
+}
+
+// La primera vez copia los testimonios de la hoja (publicados y pendientes). Los ids son
+// fijos (h1, h2...) por si dos visitas lo intentan a la vez: no se duplican.
+export async function dbImportarTestimoniosSiFalta(leerFilasDeLaHoja: () => Promise<any[]>): Promise<void> {
+  await asegurarTestimonios();
+  if (await dbLeerDoc('migrado/testimonios')) return;
+  const filas = await leerFilasDeLaHoja();
+  const lista = (Array.isArray(filas) ? filas : []).filter((r: any) =>
+    (r?.Artista === 'CONFIG_TESTIMONIO' || r?.Artista === 'CONFIG_TESTIMONIO_PENDIENTE') && String(r?.name || '').trim());
+  let i = 0;
+  for (const r of lista) {
+    i++;
+    const [autor, lugar] = String(r.audioUrl || '').split('||');
+    const fecha = Date.parse(String(r.releaseDate || ''));
+    await dbAgregarTestimonio({
+      id: `h${i}`,
+      name: (autor || 'Anónimo').trim().slice(0, 60),
+      location: (lugar || '').trim().slice(0, 80),
+      text: String(r.name).slice(0, 800),
+      // Sin fecha valida se respeta el orden de la hoja (la ultima fila es la mas nueva)
+      createdAt: Number.isFinite(fecha) ? fecha + i : i,
+      status: r.Artista === 'CONFIG_TESTIMONIO' ? 'aprobado' : 'pendiente',
+    });
+  }
+  await dbGuardarDoc('migrado/testimonios', { en: Date.now(), testimonios: lista.length });
+}

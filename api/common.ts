@@ -11,6 +11,8 @@ import {
   dbActiva, dbLeerDoc, dbGuardarDoc, dbEstado,
   dbContarOraciones, dbLeerOraciones, dbAgregarOraciones, dbOrar, dbAprobarOracion, dbBorrarOracion,
   dbLeerLanzamientos, dbGuardarLanzamiento, dbBorrarLanzamiento, dbImportarLanzamientosSiFalta, limpiarLanzamiento,
+  dbLeerLetras, dbGuardarLetra, dbBorrarLetra, dbImportarLetrasSiFalta,
+  dbLeerTestimonios, dbAgregarTestimonio, dbAprobarTestimonio, dbBorrarTestimonio, dbImportarTestimoniosSiFalta,
 } from './_db.js';
 
 // ── In-memory rate limiter (per IP, resets per serverless instance lifecycle) ──
@@ -1014,7 +1016,34 @@ async function getLyricsList(force = false): Promise<any[]> {
   return normalizeLyrics(await getLyricsListRaw(force));
 }
 
+// Letras en la base de datos: la primera vez se copian de la hoja (o de su copia rapida)
+async function importarLetrasDeSheets(): Promise<void> {
+  await dbImportarLetrasSiFalta(async () => {
+    // Lo mas nuevo es la hoja; si no responde, su copia rapida
+    try {
+      const frescas = await fetchLyricsFromSheets();
+      if (Array.isArray(frescas) && frescas.length) return frescas;
+    } catch (e) { console.error('[lyrics] importar de la hoja:', (e as any)?.message); }
+    const body = await getSnapshotted(
+      'lyrics',
+      async () => JSON.stringify(await fetchLyricsFromSheets()),
+      b => { try { return JSON.parse(b).length > 0; } catch { return false; } },
+      false
+    );
+    return JSON.parse(body);
+  });
+}
+
+async function leerLetrasDeDb(): Promise<any[]> {
+  await importarLetrasDeSheets();
+  return dbLeerLetras();
+}
+
 async function getLyricsListRaw(force = false): Promise<any[]> {
+  if (dbActiva()) {
+    try { return await leerLetrasDeDb(); }
+    catch (e) { console.error('[lyrics] base de datos, se usa la hoja:', (e as any)?.message); }
+  }
   try {
     const body = await getSnapshotted(
       'lyrics',
@@ -1037,6 +1066,47 @@ async function getLetrasPublicas(force = false): Promise<any[]> {
 
 async function getStoredLyrics(): Promise<any[]> {
   return getLetrasPublicas();
+}
+
+// Copia de una letra en la hoja de Google (con la base de datos ya no es el almacen principal,
+// pero se sigue llenando como respaldo y para el Gestor de Letras de Blogger)
+async function copiarLetraAHoja(l: { title: string; artist: string; content: string; date?: string; album?: string; track?: any }): Promise<{ ok: boolean; error?: string }> {
+  if (!l.title || !l.content) return { ok: true };
+  const url = GS_LYRICS_URL_VALUE();
+  try {
+    const qs = new URLSearchParams({ action: 'save', secret: GS_SYNC_SECRET(), title: l.title, artist: l.artist }).toString();
+    const r = await fetch(`${url}${url.includes('?') ? '&' : '?'}${qs}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'save', secret: GS_SYNC_SECRET(), title: l.title, artist: l.artist, content: l.content,
+        date: l.date || new Date().toISOString(),
+        ...(l.album ? { album: String(l.album), track: Number(l.track) || '' } : {})
+      }),
+      signal: AbortSignal.timeout(20000)
+    });
+    const raw = await r.text();
+    let b: any = null;
+    try { b = JSON.parse(raw); } catch { /* texto plano */ }
+    if (!r.ok || (b && (b.error || b.success === false || b.status === 'error'))) {
+      return { ok: false, error: b?.error || b?.message || `Google Sheets respondio ${r.status}` };
+    }
+    return { ok: true };
+  } catch (e: any) {
+    return { ok: false, error: e?.message || String(e) };
+  }
+}
+
+async function borrarLetraDeHoja(title: string, artist: string): Promise<void> {
+  const url = GS_LYRICS_URL_VALUE();
+  try {
+    await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ action: 'delete', title, artist, secret: GS_SYNC_SECRET() }),
+      signal: AbortSignal.timeout(20000)
+    });
+  } catch (e) { console.error('[lyrics] borrar de la hoja:', (e as any)?.message); }
 }
 
 // Hoja principal (proximos lanzamientos + filas CONFIG_ de mantenimiento y testimonios).
@@ -1570,6 +1640,19 @@ export default async function handler(
     if (req.method === 'GET') {
       const isRefresh = req.query.refresh === 'true' || req.query.refresh === '1';
       const cacheHeader = isRefresh ? 'no-store, max-age=0' : 'public, s-maxage=300, stale-while-revalidate=3600';
+      const claveBio = `bio/${isJuan ? 'juan614' : 'diosmasgym'}`;
+      // Con la base de datos: los links se leen de ahi (la primera vez se copian de la hoja)
+      if (dbActiva()) {
+        try {
+          const guardados = await dbLeerDoc<any>(claveBio);
+          if (guardados && Array.isArray(guardados.links)) {
+            res.setHeader('Cache-Control', cacheHeader);
+            return res.status(200).json(guardados);
+          }
+        } catch (e) {
+          console.error('[links GET] base de datos:', (e as any)?.message);
+        }
+      }
       try {
         // 1. Try fetching from Google Sheets (most up-to-date)
         if (GS_LINKS_URL) {
@@ -1579,6 +1662,10 @@ export default async function handler(
             if (gsRes.ok) {
               const gsData = await gsRes.json();
               if (gsData && gsData.links) {
+                if (dbActiva()) {
+                  try { if (!(await dbLeerDoc(claveBio))) await dbGuardarDoc(claveBio, gsData); }
+                  catch (e) { console.error('[links GET] copiar a la base de datos:', (e as any)?.message); }
+                }
                 // Cache in /tmp
                 try { fs.writeFileSync(TMP_LINKS_FILE, JSON.stringify(gsData, null, 2)); } catch {}
                 res.setHeader('Cache-Control', cacheHeader);
@@ -1604,8 +1691,26 @@ export default async function handler(
         return res.status(401).json({ error: 'Unauthorized: Admin password required' });
       }
       try {
-        const data = req.body;
-        
+        let data = req.body;
+        if (typeof data === 'string') { try { data = JSON.parse(data); } catch {} }
+
+        // Con la base de datos: ahi queda guardado; la hoja se actualiza despues como copia
+        if (dbActiva()) {
+          if (!data || typeof data !== 'object' || !Array.isArray(data.links)) {
+            return res.status(400).json({ error: 'Faltan los links' });
+          }
+          await dbGuardarDoc(`bio/${isJuan ? 'juan614' : 'diosmasgym'}`, data);
+          if (GS_LINKS_URL) {
+            waitUntil(fetch(GS_LINKS_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain' },
+              body: JSON.stringify({ action: 'save-links', artist: isJuan ? 'juan614' : 'diosmasgym', data }),
+              signal: AbortSignal.timeout(20000)
+            }).then(() => undefined).catch(e => console.error('[links POST] copia en la hoja:', e?.message)));
+          }
+          return res.status(200).json({ success: true, message: 'Guardado en la base de datos' });
+        }
+
         // 1. Save to /tmp
         try {
           fs.writeFileSync(TMP_LINKS_FILE, JSON.stringify(data, null, 2));
@@ -1688,6 +1793,34 @@ export default async function handler(
         let bodyData = req.body;
         if (typeof bodyData === 'string') {
           try { bodyData = JSON.parse(bodyData); } catch {}
+        }
+
+        // Con la base de datos: la letra se guarda ahi y la hoja queda como copia
+        if (dbActiva()) {
+          const esUna = bodyData && !Array.isArray(bodyData) && !Array.isArray(bodyData?.lyrics) && (bodyData.title || bodyData.id);
+          if (!esUna) {
+            // La lista completa ya no se reemplaza de golpe (los borrados van por sheet-proxy action=delete)
+            return res.status(200).json({ success: true, message: 'Sin cambios', lyrics: await getLyricsList() });
+          }
+          await importarLetrasDeSheets();
+          // Si ya existe se respeta su id (los enlaces /letra/:id lo usan)
+          const letra = {
+            ...(bodyData.id ? { id: String(bodyData.id) } : {}),
+            title: bodyData.title || 'Sin título',
+            artist: bodyData.artist || 'Diosmasgym',
+            content: bodyData.content || bodyData.lyrics || '',
+            date: bodyData.date || new Date().toISOString(),
+            status: bodyData.status || 'LIVE',
+            ...(bodyData.album ? { album: String(bodyData.album), track: Number(bodyData.track) || undefined } : {})
+          };
+          const guardada = await dbGuardarLetra(letra, { id: generateSlug(`${letra.artist}-${letra.title}`) });
+          // La copia en la hoja va despues de responder: ya no hay que esperar al Apps Script
+          waitUntil(copiarLetraAHoja(guardada).then(c => { if (!c.ok) console.error('[lyrics POST] copia en la hoja:', c.error); }));
+          return res.status(200).json({
+            success: true, guardadaEnBaseDeDatos: true,
+            message: 'Letra guardada correctamente en el sitio web',
+            lyrics: await getLyricsList()
+          });
         }
 
         // Base: la lista completa (copia rapida). /tmp puede ser de otra instancia y estar incompleto.
@@ -1838,19 +1971,36 @@ export default async function handler(
     const CLOUD_URL = 'https://script.google.com/macros/s/AKfycbwg6vqZAc7VYmj3pRu85wnS7fsBWw1801ymY_XdcMBn3uShOK0k9T0rZC7SfbYxgr8R4g/exec';
 
     if (req.method === 'GET') {
+      // Con la base de datos se lee de ahi (rapido); la primera vez se copia de la hoja
+      if (dbActiva()) {
+        try {
+          const guardado = await dbLeerDoc<{ enabled: boolean; videoUrl: string }>('config/mantenimiento');
+          if (guardado) {
+            res.setHeader('Cache-Control', MAINT_CACHE);
+            return res.status(200).json({ enabled: !!guardado.enabled, videoUrl: guardado.videoUrl || '/outros/Robot_performing_dumbbell_curls_202605312331.mp4' });
+          }
+        } catch (e) {
+          console.error('[maintenance] base de datos:', (e as any)?.message);
+        }
+      }
       try {
         {
           const rows = await getMainSheetRows();
           const configRows = rows.filter((r: any) => r.Artista === 'CONFIG_MAINTENANCE');
           if (configRows.length > 0) {
             const lastConfig = configRows[configRows.length - 1];
+            const config = {
+              enabled: lastConfig.name === 'true' || lastConfig.name === true,
+              videoUrl: lastConfig.audioUrl || '/outros/Robot_performing_dumbbell_curls_202605312331.mp4'
+            };
+            if (dbActiva()) {
+              try { if (!(await dbLeerDoc('config/mantenimiento'))) await dbGuardarDoc('config/mantenimiento', config); }
+              catch (e) { console.error('[maintenance] copiar a la base de datos:', (e as any)?.message); }
+            }
             // Cache corta en el CDN: la portada consulta esto en cada visita y
             // Apps Script tarda segundos; un cambio tarda como mucho ~30 s en verse
             res.setHeader('Cache-Control', MAINT_CACHE);
-            return res.status(200).json({
-              enabled: lastConfig.name === 'true' || lastConfig.name === true,
-              videoUrl: lastConfig.audioUrl || '/outros/Robot_performing_dumbbell_curls_202605312331.mp4'
-            });
+            return res.status(200).json(config);
           }
         }
       } catch (err) {
@@ -1892,6 +2042,12 @@ export default async function handler(
 
       let cloudSuccess = false;
       let cloudErrorMsg = '';
+      let guardadoEnDb = false;
+      if (dbActiva()) {
+        // Si falla no se sigue: el sitio lee de la base de datos y veria el valor viejo
+        try { await dbGuardarDoc('config/mantenimiento', configData); guardadoEnDb = true; }
+        catch (e: any) { return res.status(500).json({ error: 'No se pudo guardar en la base de datos', details: e?.message }); }
+      }
 
       try {
         const params = new URLSearchParams();
@@ -1920,7 +2076,7 @@ export default async function handler(
         if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
         fs.writeFileSync(CONFIG_FILE, JSON.stringify(configData, null, 2));
       } catch (localErr) {
-        if (!cloudSuccess) {
+        if (!cloudSuccess && !guardadoEnDb) {
           console.error("Both cloud (Google Sheets) and local writes failed:", localErr);
           return res.status(500).json({ 
             error: 'Error saving maintenance configuration', 
@@ -2145,6 +2301,24 @@ export default async function handler(
         res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=86400');
         return res.status(200).json(lastTestimonios || []);
       };
+      // Con la base de datos: el sitio ve los aprobados; el panel (?all=1) ve todos
+      if (dbActiva()) {
+        try {
+          await dbImportarTestimoniosSiFalta(() => getMainSheetRows());
+          const todos = req.query.all === '1' && verifyAdminPassword(req);
+          const lista = await dbLeerTestimonios(!todos);
+          if (todos) {
+            res.setHeader('Cache-Control', 'no-store');
+            return res.status(200).json(lista);
+          }
+          const items = lista.map(t => ({ id: t.id, text: t.text, name: t.name, location: t.location }));
+          lastTestimonios = items;
+          res.setHeader('Cache-Control', 's-maxage=120, stale-while-revalidate=600');
+          return res.status(200).json(items);
+        } catch (e) {
+          console.error('[testimonios] base de datos, se usa la hoja:', (e as any)?.message);
+        }
+      }
       try {
         const rows = await getMainSheetRows();
         const items = (Array.isArray(rows) ? rows : [])
@@ -2168,12 +2342,25 @@ export default async function handler(
     }
 
     if (req.method === 'POST') {
-      if (!checkTestimonioLimit(getClientIp(req))) {
-        return res.status(429).json({ error: 'Demasiados envíos. Intenta más tarde.' });
-      }
       let body = req.body;
       if (typeof body === 'string') {
         try { body = JSON.parse(body); } catch { body = {}; }
+      }
+      // Panel: publicar o borrar un testimonio
+      if (body?.op === 'aprobar' || body?.op === 'borrar') {
+        if (!verifyAdminPassword(req)) return res.status(401).json({ error: 'No autorizado' });
+        if (!dbActiva()) return res.status(501).json({ error: 'La base de datos no esta conectada' });
+        try {
+          await dbImportarTestimoniosSiFalta(() => getMainSheetRows());
+          if (body.op === 'aprobar') await dbAprobarTestimonio(String(body.id || ''));
+          else await dbBorrarTestimonio(String(body.id || ''));
+          return res.status(200).json({ success: true });
+        } catch (e: any) {
+          return res.status(500).json({ error: e?.message });
+        }
+      }
+      if (!checkTestimonioLimit(getClientIp(req))) {
+        return res.status(429).json({ error: 'Demasiados envíos. Intenta más tarde.' });
       }
       const clean = (v: any, max: number) => String(v ?? '').replace(/[<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
       // Campo trampa para bots: si viene lleno, fingimos éxito sin guardar
@@ -2187,6 +2374,17 @@ export default async function handler(
       }
       if (/https?:\/\/|www\./i.test(text + name + location)) {
         return res.status(400).json({ error: 'Por favor no incluyas enlaces.' });
+      }
+
+      if (dbActiva()) {
+        try {
+          await dbImportarTestimoniosSiFalta(() => getMainSheetRows());
+          await dbAgregarTestimonio({ name, location, text, createdAt: Date.now(), status: 'pendiente' });
+          waitUntil(notifyTelegram(`⭐ Nuevo testimonio de ${name}${location ? ` (${location})` : ''}:\n\n${text}\n\nPublícalo en el panel: https://www.diosmasgym.com/admin/testimonios`));
+          return res.status(200).json({ success: true });
+        } catch (e) {
+          console.error('[testimonios] base de datos, se usa la hoja:', (e as any)?.message);
+        }
       }
 
       try {
@@ -2272,6 +2470,38 @@ export default async function handler(
           bodyData = req.body as Record<string, string>;
         }
 
+        // Letras con la base de datos: listar, guardar y borrar van a Neon; la hoja queda como copia.
+        // Lo demas (p. ej. publicar en Blogger) sigue yendo al Apps Script.
+        if (script === 'lyrics' && dbActiva()) {
+          const datos: Record<string, any> = { ...(req.query as any), ...bodyData };
+          const accion = String(datos.action || '');
+          try {
+            if (accion === 'list') return res.status(200).json(await getLyricsList());
+            if (accion === 'save' || accion === 'delete') {
+              const title = String(datos.title || datos.name || '').trim();
+              const artist = String(datos.artist || 'Diosmasgym').trim() || 'Diosmasgym';
+              if (!title) return res.status(400).json({ success: false, error: 'Falta el titulo' });
+              await importarLetrasDeSheets();
+              if (accion === 'delete') {
+                const borradas = await dbBorrarLetra(title, artist);
+                waitUntil(borrarLetraDeHoja(title, artist));
+                return res.status(200).json({ success: true, status: 'success', borradas });
+              }
+              const content = String(datos.content || datos.lyrics || '');
+              if (!content.trim()) return res.status(400).json({ success: false, error: 'Falta la letra' });
+              const guardada = await dbGuardarLetra({
+                title, artist, content,
+                ...(datos.date ? { date: String(datos.date) } : {}),
+                ...(datos.album ? { album: String(datos.album), track: Number(datos.track) || undefined } : {})
+              }, { id: generateSlug(`${artist}-${title}`), status: 'LIVE', date: new Date().toISOString() });
+              waitUntil(copiarLetraAHoja(guardada).then(c => { if (!c.ok) console.error('[sheet-proxy] copia en la hoja:', c.error); }));
+              return res.status(200).json({ success: true, status: 'success' });
+            }
+          } catch (e: any) {
+            return res.status(500).json({ success: false, error: e?.message });
+          }
+        }
+
         // Un lanzamiento (no una fila CONFIG_) va a la base de datos si esta conectada
         if (script === 'main' && dbActiva() && !esFilaConfig(bodyData)) {
           const l = limpiarLanzamiento(bodyData);
@@ -2323,8 +2553,15 @@ export default async function handler(
         delete q.script;
         delete q.action;
         if (script === 'lyrics') {
-          q.secret = GS_SYNC_SECRET();
           res.setHeader('Cache-Control', 'no-store');
+          // ?action=list choca con action=sheet-proxy de la reescritura: puede llegar como lista
+          const acciones = ([] as string[]).concat((req.query.action as any) || []).filter(a => a !== 'sheet-proxy');
+          const soloLista = acciones.includes('list') || (!acciones.length && Object.keys(q).every(k => ['t', 'nocache'].includes(k)));
+          if (soloLista && dbActiva()) {
+            try { return res.status(200).json(await getLyricsList()); }
+            catch (e) { console.error('[sheet-proxy] letras de la base de datos:', (e as any)?.message); }
+          }
+          q.secret = GS_SYNC_SECRET();
         }
         // Lectura publica de la hoja principal: copia rapida (nocache=admin, lee la hoja al momento)
         if (script === 'main' && q.read === 'true' && Object.keys(q).every(k => ['read', 'nocache', 't'].includes(k))) {

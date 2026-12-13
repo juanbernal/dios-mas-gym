@@ -28,6 +28,7 @@ const AdminDashboard: React.FC = () => {
     });
     const [showAssistant, setShowAssistant] = useState(() => localStorage.getItem('admin_show_assistant') !== '0');
     const [pendingPrayers, setPendingPrayers] = useState(0);
+    const [pendingTestimonios, setPendingTestimonios] = useState(0);
     const [pendingOrders, setPendingOrders] = useState(0);
     const [maintenanceOn, setMaintenanceOn] = useState(false);
     const [showCatalogModal, setShowCatalogModal] = useState(false);
@@ -107,6 +108,11 @@ const AdminDashboard: React.FC = () => {
             .then(data => { if (Array.isArray(data)) setPendingPrayers(data.filter((o: any) => o?.status === 'pendiente').length); })
             .catch(() => {});
 
+        syncFetch(`/api/testimonios?all=1&t=${Date.now()}`)
+            .then(r => r.ok ? r.json() : [])
+            .then(data => { if (Array.isArray(data)) setPendingTestimonios(data.filter((t: any) => t?.status === 'pendiente').length); })
+            .catch(() => {});
+
         syncFetch('/api/tienda?op=pedidos')
             .then(r => r.ok ? r.json() : ({} as any))
             .then(data => {
@@ -171,6 +177,7 @@ const AdminDashboard: React.FC = () => {
         // ── Tu sitio web ──
         { id: 'analytics', title: 'Centro de Análisis', description: 'Qué reflexiones y canciones están impactando más, en tiempo real.', icon: 'fa-chart-pie', color: '#4a90d9', route: '/admin/analytics', section: 'sitio' },
         { id: 'oraciones', title: 'Muro de Oración', description: 'Aprueba o borra las peticiones de oración que deja la comunidad.', icon: 'fa-hands-praying', color: '#4a90d9', route: '/admin/oraciones', section: 'sitio' },
+        { id: 'testimonios', title: 'Testimonios', description: 'Publica o borra los testimonios que deja la comunidad en /testimonios.', icon: 'fa-star', color: '#c5a059', route: '/admin/testimonios', section: 'sitio' },
         { id: 'tienda', title: 'Tienda de Merch', description: 'Productos de Printful, precios en pesos y pedidos pagados con Mercado Pago.', icon: 'fa-shirt', color: '#009ee3', route: '/admin/tienda', section: 'sitio' },
         { id: 'rutinas', title: 'Rutinas Fe + Gym', description: 'Crea y edita rutinas de casa y gym con ejercicios, fotos y videos.', icon: 'fa-dumbbell', color: '#4a90d9', route: '/admin/rutinas', section: 'sitio' },
         { id: 'maintenance', title: 'Modo Mantenimiento', description: 'Apaga o prende la página para el público y elige el video de espera.', icon: 'fa-screwdriver-wrench', color: '#ff4b2b', route: '/admin/maintenance', section: 'sitio' }
@@ -307,6 +314,7 @@ const AdminDashboard: React.FC = () => {
     const pendingItems: { label: string; icon: string; color: string; route?: string; onClick?: () => void }[] = [];
     if (maintenanceOn) pendingItems.push({ label: 'La página está en mantenimiento', icon: 'fa-triangle-exclamation', color: '#ff4b2b', route: '/admin/maintenance' });
     if (pendingPrayers > 0) pendingItems.push({ label: `${pendingPrayers} ${pendingPrayers === 1 ? 'oración por revisar' : 'oraciones por revisar'}`, icon: 'fa-hands-praying', color: '#4a90d9', route: '/admin/oraciones' });
+    if (pendingTestimonios > 0) pendingItems.push({ label: `${pendingTestimonios} ${pendingTestimonios === 1 ? 'testimonio por revisar' : 'testimonios por revisar'}`, icon: 'fa-star', color: '#c5a059', route: '/admin/testimonios' });
     if (pendingOrders > 0) pendingItems.push({ label: `${pendingOrders} ${pendingOrders === 1 ? 'pedido necesita' : 'pedidos necesitan'} acción`, icon: 'fa-shirt', color: '#009ee3', route: '/admin/tienda' });
     if (musicStats.missingCover > 0) pendingItems.push({ label: `${musicStats.missingCover} ${musicStats.missingCover === 1 ? 'canción sin portada' : 'canciones sin portada'}`, icon: 'fa-image', color: '#c5a059', onClick: () => { setCatalogFilter('unicas'); setShowCatalogModal(true); } });
 

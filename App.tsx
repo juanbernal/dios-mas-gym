@@ -10,6 +10,7 @@ import SmartLinkView from "./components/SmartLinkView";
 import AdminAuthWrapper from "./components/admin/AdminAuthWrapper";
 import LinkBioPublic from "./components/LinkBioPublic";
 import UpcomingReleases from "./components/UpcomingReleases";
+import EstrenosModal from "./components/EstrenosModal";
 import VideoSpotlight from "./components/VideoSpotlight";
 import TemploGuerrero from "./components/TemploGuerrero";
 import ArmaduraPromo from "./components/ArmaduraPromo";
@@ -32,6 +33,7 @@ import HomeComunidad from './components/HomeComunidad';
 const RutinasView = React.lazy(() => import('./components/RutinasView'));
 const OracionView = React.lazy(() => import('./components/OracionView'));
 const OracionesAdmin = React.lazy(() => import('./components/admin/OracionesAdmin'));
+const TestimoniosAdmin = React.lazy(() => import('./components/admin/TestimoniosAdmin'));
 const RutinasAdmin = React.lazy(() => import('./components/admin/RutinasAdmin'));
 const TiendaView = React.lazy(() => import('./components/TiendaView'));
 const TiendaAdmin = React.lazy(() => import('./components/admin/TiendaAdmin'));
@@ -518,6 +520,7 @@ const App: React.FC = () => {
 
               
               <section id="arsenal-content"><UpcomingReleases /></section>
+              <EstrenosModal />
 
               {/* VIDEOS RECIENTES */}
               <VideoSpotlight catalog={combinedCatalog} />
@@ -602,6 +605,7 @@ const App: React.FC = () => {
                 <Route path="audio-studio" element={<AdminAuthWrapper><AudioStudioPro/></AdminAuthWrapper>} />
                 <Route path="anuncio-studio" element={<AdminAuthWrapper><AnuncioStudio/></AdminAuthWrapper>} />
                 <Route path="oraciones" element={<AdminAuthWrapper><OracionesAdmin/></AdminAuthWrapper>} />
+                <Route path="testimonios" element={<AdminAuthWrapper><TestimoniosAdmin/></AdminAuthWrapper>} />
                 <Route path="rutinas" element={<AdminAuthWrapper><RutinasAdmin/></AdminAuthWrapper>} />
                 <Route path="tienda" element={<AdminAuthWrapper><TiendaAdmin/></AdminAuthWrapper>} />
                 <Route path="migracion" element={<AdminAuthWrapper><MigracionTooLost/></AdminAuthWrapper>} />
