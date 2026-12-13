@@ -16,7 +16,14 @@ const loadGoogleScript = (): Promise<void> =>
     }
   });
 import { useLocation, useNavigate } from "react-router-dom";
-import { getAdminKey, setAdminKey, clearAdminKey } from "../../services/adminKey";
+import { getAdminKey, setAdminKey, clearAdminKey, ADMIN_LOGOUT_EVENT } from "../../services/adminKey";
+
+const ErrorBox: React.FC<{ text: string }> = ({ text }) => (
+  <div role="alert" className="flex items-start gap-3 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-left text-xs text-red-200">
+    <i className="fas fa-circle-exclamation mt-0.5 text-red-400" />
+    <span>{text}</span>
+  </div>
+);
 
 const AdminAuthWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -25,7 +32,12 @@ const AdminAuthWrapper: React.FC<{ children: React.ReactNode }> = ({ children })
 
   const [isVerifying, setIsVerifying] = useState(false);
   const [googleError, setGoogleError] = useState("");
-  const [googleReady, setGoogleReady] = useState(false);
+  // loading: preguntando si Google está configurado · ready: botón listo · off: solo clave maestra
+  const [googleState, setGoogleState] = useState<"loading" | "ready" | "off">("loading");
+  const [showPassword, setShowPassword] = useState(false);
+  const [revealPassword, setRevealPassword] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
+  const [notice, setNotice] = useState("");
   const googleButtonRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
@@ -52,6 +64,8 @@ const AdminAuthWrapper: React.FC<{ children: React.ReactNode }> = ({ children })
 
   const startSession = useCallback((secret: string) => {
     setAdminKey(secret);
+    setNotice("");
+    setPassword("");
     setIsAuthenticated(true);
     if (typeof window !== 'undefined' && window.OneSignalDeferred) {
       window.OneSignalDeferred.push((OneSignal: any) => {
@@ -60,6 +74,29 @@ const AdminAuthWrapper: React.FC<{ children: React.ReactNode }> = ({ children })
     }
   }, []);
 
+  // Cerrar sesión (botón del panel) y vencimiento de la sesión mientras el panel está abierto.
+  useEffect(() => {
+    const endSession = (message: string) => {
+      setIsAuthenticated(false);
+      setShowPassword(false);
+      setNotice(message);
+      if (typeof window !== 'undefined' && window.OneSignalDeferred) {
+        window.OneSignalDeferred.push((OneSignal: any) => {
+          if (OneSignal.User) OneSignal.User.removeTag("admin");
+        });
+      }
+    };
+    const onLogout = () => endSession("Cerraste sesión. Vuelve a entrar cuando quieras.");
+    window.addEventListener(ADMIN_LOGOUT_EVENT, onLogout);
+    const timer = window.setInterval(() => {
+      if (isAuthenticated && !getAdminKey()) endSession("Tu sesión venció. Vuelve a entrar para seguir.");
+    }, 60_000);
+    return () => {
+      window.removeEventListener(ADMIN_LOGOUT_EVENT, onLogout);
+      window.clearInterval(timer);
+    };
+  }, [isAuthenticated]);
+
   // Botón "Iniciar sesión con Google": solo aparece si GOOGLE_CLIENT_ID está configurado en Vercel.
   useEffect(() => {
     if (isAuthenticated) return;
@@ -67,10 +104,12 @@ const AdminAuthWrapper: React.FC<{ children: React.ReactNode }> = ({ children })
     (async () => {
       try {
         const cfg = await fetch('/api/google-config').then(r => r.ok ? r.json() : null);
-        if (cancelled || !cfg?.clientId) return;
+        if (cancelled) return;
+        if (!cfg?.clientId) { setGoogleState("off"); return; }
         await loadGoogleScript();
         const gsi = (window as any).google?.accounts?.id;
-        if (cancelled || !gsi || !googleButtonRef.current) return;
+        if (cancelled) return;
+        if (!gsi || !googleButtonRef.current) { setGoogleState("off"); return; }
         gsi.initialize({
           client_id: cfg.clientId,
           ux_mode: "popup",
@@ -97,16 +136,17 @@ const AdminAuthWrapper: React.FC<{ children: React.ReactNode }> = ({ children })
           },
         });
         gsi.renderButton(googleButtonRef.current, {
-          theme: "filled_black",
+          theme: "filled_blue",
           size: "large",
           shape: "pill",
           text: "signin_with",
           locale: "es",
-          width: 320,
+          width: Math.max(220, Math.min(320, window.innerWidth - 104)),
         });
-        setGoogleReady(true);
+        setGoogleState("ready");
       } catch (err) {
         console.warn("Google login no disponible:", err);
+        if (!cancelled) setGoogleState("off");
       }
     })();
     return () => { cancelled = true; };
@@ -142,52 +182,149 @@ const AdminAuthWrapper: React.FC<{ children: React.ReactNode }> = ({ children })
   };
 
   if (!isAuthenticated) {
+    const showPasswordForm = googleState === "off" || showPassword;
     return (
-      <div className="fixed inset-0 z-[1000] bg-[#05070a] flex items-center justify-center p-6 font-['Poppins']">
-        <div className="w-full max-w-md animate-in fade-in zoom-in duration-500">
-          <div className="bg-white/5 backdrop-blur-2xl border border-white/10 p-8 rounded-3xl shadow-2xl text-center">
-            <div className="w-16 h-16 bg-[#c5a264]/20 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-[0_0_20px_rgba(197,162,100,0.2)] border border-[#c5a264]/30">
-              <i className={`fas ${isVerifying ? 'fa-spinner fa-spin' : 'fa-lock'} text-[#c5a264] text-3xl`}></i>
-            </div>
-            <h1 className="text-2xl font-black uppercase tracking-tighter text-white mb-2 italic">
-              Modo <span className="text-[#c5a264]">Operador</span>
-            </h1>
-            <p className="text-white/40 text-xs uppercase tracking-widest font-bold mb-8">Acceso Restringido</p>
-            
-            <div className={googleReady ? "mb-6" : "hidden"}>
-              <div ref={googleButtonRef} className="flex justify-center min-h-[44px]" />
-              {googleError && <p className="mt-3 text-red-500 text-[10px] uppercase font-black">{googleError}</p>}
-              <div className="flex items-center gap-3 mt-6">
-                <span className="h-px flex-1 bg-white/10" />
-                <span className="text-white/30 text-[10px] uppercase tracking-widest font-bold">o con la clave maestra</span>
-                <span className="h-px flex-1 bg-white/10" />
+      <div className="fixed inset-0 z-[1000] overflow-y-auto bg-[#020d1a] font-sans text-white">
+        {/* Fondo: brillo azul del sitio + rejilla tenue */}
+        <div aria-hidden className="pointer-events-none fixed inset-0">
+          <div className="absolute left-1/2 top-[-20%] h-[70vh] w-[70vh] -translate-x-1/2 rounded-full bg-[#2563a8]/25 blur-[120px]" />
+          <div className="absolute bottom-[-25%] right-[-10%] h-[50vh] w-[50vh] rounded-full bg-[#c5a059]/10 blur-[120px]" />
+          <div
+            className="absolute inset-0 opacity-[0.07]"
+            style={{
+              backgroundImage:
+                "linear-gradient(rgba(126,184,247,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(126,184,247,.5) 1px, transparent 1px)",
+              backgroundSize: "48px 48px",
+              maskImage: "radial-gradient(ellipse at center, black 30%, transparent 75%)",
+              WebkitMaskImage: "radial-gradient(ellipse at center, black 30%, transparent 75%)",
+            }}
+          />
+        </div>
+
+        <div className="relative flex min-h-full flex-col items-center justify-center px-5 py-10">
+          <div className="w-full max-w-[400px] animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="relative rounded-[2rem] border border-white/10 bg-[#071325]/80 p-8 pt-7 shadow-[0_30px_80px_-20px_rgba(0,0,0,.8)] backdrop-blur-2xl sm:p-10 sm:pt-8">
+              <div aria-hidden className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#4a90d9]/70 to-transparent" />
+
+              <img
+                src="/logo-diosmasgym-md.webp"
+                alt="Diosmasgym"
+                width={320}
+                height={178}
+                className="mx-auto mb-5 h-24 w-auto drop-shadow-[0_10px_30px_rgba(37,99,168,.45)]"
+              />
+
+              <p className="mb-2 flex items-center justify-center gap-3 font-mono text-[10px] font-bold uppercase tracking-[0.45em] text-[#4a90d9]">
+                <span className="h-px w-6 bg-[#4a90d9]/40" /> Mando Ejecutivo <span className="h-px w-6 bg-[#4a90d9]/40" />
+              </p>
+              <h1 className="text-center font-serif text-5xl leading-none text-white">
+                Hola, <span className="text-[#7eb8f7]">Juan</span>
+              </h1>
+              <p className="mx-auto mt-3 max-w-[260px] text-center text-sm text-white/50">
+                Entra para administrar el sitio, la música y la tienda.
+              </p>
+
+              {notice && (
+                <div className="mt-6 flex items-start gap-3 rounded-2xl border border-[#4a90d9]/30 bg-[#4a90d9]/10 px-4 py-3 text-left text-xs text-[#cfe3fb]">
+                  <i className="fas fa-circle-info mt-0.5 text-[#7eb8f7]" />
+                  <span>{notice}</span>
+                </div>
+              )}
+
+              <div className="mt-7 space-y-4">
+                {/* Google: primero, porque es lo más rápido */}
+                {googleState === "loading" && (
+                  <div className="mx-auto h-11 w-full max-w-[320px] animate-pulse rounded-full bg-white/10" aria-label="Cargando Google" />
+                )}
+                <div className={googleState === "ready" ? "relative" : "hidden"}>
+                  <div ref={googleButtonRef} className="flex min-h-[44px] justify-center [color-scheme:light]" />
+                  {isVerifying && !showPasswordForm && (
+                    <div className="absolute inset-0 flex items-center justify-center gap-2 rounded-full bg-[#071325]/90 text-xs font-bold text-white/80">
+                      <i className="fas fa-circle-notch fa-spin text-[#7eb8f7]" /> Verificando…
+                    </div>
+                  )}
+                </div>
+                {googleError && <ErrorBox text={googleError} />}
+
+                {googleState === "ready" && !showPassword && (
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(true)}
+                    className="mx-auto flex items-center gap-2 text-xs font-semibold text-white/40 transition-colors hover:text-white"
+                  >
+                    <i className="fas fa-key text-[10px]" /> Usar la clave maestra
+                  </button>
+                )}
+
+                {showPasswordForm && (
+                  <form onSubmit={handleLogin} className="space-y-3 animate-in fade-in duration-300">
+                    {googleState === "ready" && (
+                      <div className="flex items-center gap-3 pb-1">
+                        <span className="h-px flex-1 bg-white/10" />
+                        <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-white/30">Clave maestra</span>
+                        <span className="h-px flex-1 bg-white/10" />
+                      </div>
+                    )}
+                    <label htmlFor="admin-password" className="sr-only">Clave maestra</label>
+                    <div
+                      className={`flex items-center rounded-2xl border bg-black/30 transition-colors focus-within:border-[#4a90d9] focus-within:bg-black/40 ${
+                        error ? "border-red-500/60 animate-[shake_.35s]" : "border-white/10"
+                      }`}
+                    >
+                      <i className="fas fa-lock ml-4 text-sm text-white/30" />
+                      <input
+                        id="admin-password"
+                        type={revealPassword ? "text" : "password"}
+                        value={password}
+                        onChange={(e) => { setPassword(e.target.value); if (error) setError(false); }}
+                        onKeyUp={(e) => setCapsLock(e.getModifierState?.("CapsLock") ?? false)}
+                        placeholder="Escribe la clave"
+                        autoComplete="current-password"
+                        className="min-w-0 flex-1 bg-transparent px-3 py-4 text-sm font-semibold tracking-wide text-white outline-none placeholder:font-normal placeholder:text-white/25"
+                        autoFocus={googleState === "off" || showPassword}
+                        disabled={isVerifying}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setRevealPassword((v) => !v)}
+                        aria-label={revealPassword ? "Ocultar clave" : "Mostrar clave"}
+                        className="px-4 py-4 text-white/30 transition-colors hover:text-white"
+                      >
+                        <i className={`fas ${revealPassword ? "fa-eye-slash" : "fa-eye"} text-sm`} />
+                      </button>
+                    </div>
+                    {capsLock && (
+                      <p className="flex items-center gap-2 pl-1 text-[11px] text-amber-300/80">
+                        <i className="fas fa-triangle-exclamation" /> Tienes las mayúsculas activadas
+                      </p>
+                    )}
+                    {error && <ErrorBox text="Esa clave no es correcta. Inténtalo de nuevo." />}
+                    <button
+                      type="submit"
+                      disabled={isVerifying || !password.trim()}
+                      className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#2563a8] py-4 text-xs font-black uppercase tracking-[0.25em] text-white shadow-lg shadow-[#2563a8]/30 transition-all hover:bg-[#4a90d9] active:scale-[.99] disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {isVerifying ? (<><i className="fas fa-circle-notch fa-spin" /> Verificando…</>) : (<>Entrar al panel <i className="fas fa-arrow-right text-[10px]" /></>)}
+                    </button>
+                  </form>
+                )}
               </div>
+
+              <p className="mt-7 flex items-center justify-center gap-2 border-t border-white/5 pt-5 text-[11px] text-white/35">
+                <i className="fas fa-shield-halved text-[#4a90d9]/70" />
+                La sesión dura 8 horas o hasta cerrar la pestaña.
+              </p>
             </div>
 
-            <form onSubmit={handleLogin} className="space-y-4">
-              <input 
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Introduzca la clave maestra..."
-                className={`w-full bg-black/40 border ${error ? 'border-red-500/50' : 'border-white/10'} p-4 rounded-xl text-center outline-none focus:border-[#c5a264]/50 transition-all text-sm font-bold tracking-widest`}
-                autoFocus
-                disabled={isVerifying}
-              />
-              {error && <p className="text-red-500 text-[10px] uppercase font-black animate-bounce">Clave Incorrecta</p>}
-              <button 
-                type="submit"
-                disabled={isVerifying}
-                className="w-full bg-[#c5a264] text-black font-black uppercase py-4 rounded-xl text-xs tracking-widest hover:bg-white transition-all shadow-lg shadow-[#c5a264]/10 disabled:opacity-50"
-              >
-                {isVerifying ? 'Verificando...' : 'Desbloquear Consola'}
-              </button>
-            </form>
+            <div className="mt-6 flex items-center justify-between px-2 text-[11px] text-white/30">
+              <a href="/" className="flex items-center gap-2 transition-colors hover:text-white">
+                <i className="fas fa-arrow-left text-[9px]" /> Volver al sitio
+              </a>
+              <span>Diosmasgym Records © {new Date().getFullYear()}</span>
+            </div>
           </div>
-          <p className="mt-8 text-center text-[10px] text-white/20 uppercase font-black tracking-[0.3em]">
-            Diosmasgym Records © 2024
-          </p>
         </div>
+        <style>{`@keyframes shake{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(2px)}30%,50%,70%{transform:translateX(-4px)}40%,60%{transform:translateX(4px)}}`}</style>
       </div>
     );
   }

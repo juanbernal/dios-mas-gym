@@ -6,6 +6,7 @@ import WeeklyContentAssistant from './WeeklyContentAssistant';
 import { syncFetch } from '../../services/adminSync';
 import { fetchMaintenanceStatus } from '../../services/maintenanceService';
 import { readToolUsage } from '../../services/adminUsage';
+import { getAdminSessionExpiry, logoutAdmin } from '../../services/adminKey';
 
 const normalize = (text: string) => (text || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -34,6 +35,7 @@ const AdminDashboard: React.FC = () => {
     const [showCatalogModal, setShowCatalogModal] = useState(false);
     const [catalogFilter, setCatalogFilter] = useState<'oficiales' | 'unicas' | 'raw' | 'diosmasgym' | 'juan614'>('oficiales');
     const [catalogSearch, setCatalogSearch] = useState('');
+    const sessionExpiry = useMemo(() => getAdminSessionExpiry(), []);
 
 
     const loadMusicCatalog = async (forceRefresh = false) => {
@@ -346,6 +348,17 @@ const AdminDashboard: React.FC = () => {
                                     {isInstalled ? 'Instalado' : 'Navegador'}
                                 </p>
                             </div>
+                        </div>
+                        <div className="text-left">
+                            <p className="text-[8px] md:text-[9px] font-black text-white/20 uppercase tracking-[0.3em] mb-1 md:mb-2">
+                                {sessionExpiry ? `Sesión hasta ${sessionExpiry.toLocaleTimeString('es-US', { hour: 'numeric', minute: '2-digit' })}` : 'Sesión'}
+                            </p>
+                            <button
+                                onClick={logoutAdmin}
+                                className="flex items-center gap-2 text-[9px] md:text-[10px] font-black uppercase tracking-widest text-white/60 hover:text-red-400 transition-colors"
+                            >
+                                <i className="fas fa-door-open"></i> Cerrar sesión
+                            </button>
                         </div>
                     </div>
                 </div>
