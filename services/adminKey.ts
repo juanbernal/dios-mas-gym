@@ -42,3 +42,24 @@ export const setAdminKey = (value: string): void => {
 export const clearAdminKey = (): void => {
   try { sessionStorage.removeItem(KEY); } catch { /* sin storage */ }
 };
+
+// Hora en que vence la sesión actual (solo las sesiones firmadas la traen).
+export const getAdminSessionExpiry = (): Date | null => {
+  const value = getAdminKey();
+  if (!value.startsWith('gs1.')) return null;
+  try {
+    const payload = value.slice(4).split('.')[0].replace(/-/g, '+').replace(/_/g, '/');
+    const data = JSON.parse(atob(payload));
+    return typeof data?.x === 'number' ? new Date(data.x * 1000) : null;
+  } catch {
+    return null;
+  }
+};
+
+// Cerrar sesión desde cualquier parte del panel: borra la llave y avisa a AdminAuthWrapper.
+export const ADMIN_LOGOUT_EVENT = 'admin-logout';
+export const logoutAdmin = (): void => {
+  clearAdminKey();
+  try { (window as any).google?.accounts?.id?.disableAutoSelect?.(); } catch { /* sin Google */ }
+  window.dispatchEvent(new Event(ADMIN_LOGOUT_EVENT));
+};
