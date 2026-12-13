@@ -4,6 +4,9 @@ import { CALENTAMIENTO_GENERAL, Ejercicio, Lugar, NIVELES, Nivel, Rutina, parteD
 import BodyMap from './BodyMap';
 import BuscadorRutinas from './rutinas/BuscadorRutinas';
 import ProgresoPanel from './rutinas/ProgresoPanel';
+import ArmaRutina from './rutinas/ArmaRutina';
+import { borrarMiRutina, conMisRutinas, esMia, getMisRutinas, guardarMiRutina } from '../services/misRutinas';
+import { descargarRespaldo, restaurarRespaldo } from '../services/respaldoRutinas';
 import FiguraEjercicio, { tieneFigura } from './rutinas/FiguraEjercicio';
 import {
   Entreno, SerieLog, borrarSesion, entrenosEstaSemana, getFavoritas, getHistorial, getMeta, getSesion, guardarSeries, guardarSesion, hoyLocal,
@@ -62,7 +65,13 @@ type Timer = { left: number; total: number; label: string; tipo: 'descanso' | 't
 type Resumen = { minutos: number; series: number; volumen: number; prs: { nombre: string; kg: number }[] };
 
 const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
-  const data = useRutinas();
+  const dataSitio = useRutinas();
+  // Las rutinas que arma cada quien se guardan en su telefono y se suman a las del sitio
+  const [mias, setMias] = useState<Rutina[]>(() => getMisRutinas());
+  const data = useMemo(() => conMisRutinas(dataSitio, mias), [dataSitio, mias]);
+  const [armando, setArmando] = useState<{ editar: Rutina | null } | null>(null);
+  const [avisoRespaldo, setAvisoRespaldo] = useState('');
+  const respaldoInput = useRef<HTMLInputElement>(null);
   const [params, setParams] = useSearchParams();
   const today = useMemo(() => parteDelDia(data).id, [data]);
   const parte = data.partes.find(p => p.id === params.get('parte')) || data.partes.find(p => p.id === today) || data.partes[0];
@@ -331,7 +340,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
 
   const share = async () => {
     if (!rutina) return;
-    const url = `https://www.diosmasgym.com/rutinas?parte=${parte.id}&lugar=${lugar}&r=${rutina.id}`;
+    const url = esMia(rutina) ? 'https://www.diosmasgym.com/rutinas' : `https://www.diosmasgym.com/rutinas?parte=${parte.id}&lugar=${lugar}&r=${rutina.id}`;
     const extra = finished && resumen ? ` en ${resumen.minutos} min${resumen.volumen ? `, ${resumen.volumen.toLocaleString('es')} kg levantados` : ''}${resumen.prs.length ? ` y ${resumen.prs.length} ${resumen.prs.length === 1 ? 'récord nuevo' : 'récords nuevos'} 🏅` : ''}` : '';
     const text = `💪 ${finished ? 'Terminé la rutina' : 'Rutina'} "${rutina.titulo}" (${parte.nombre.toLowerCase()} ${lugar === 'casa' ? 'en casa' : 'en el gym'})${extra}. ${parte.versiculo.cita}. Fe y músculo con Diosmasgym:`;
     try {
@@ -411,7 +420,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
               <h1 className="font-serif italic text-5xl md:text-8xl text-white leading-none">
                 Rutinas <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#4a90d9] via-[#9cc8f5] to-white">Fe + Gym</span>
               </h1>
-              <p className="text-sm md:text-base text-white/55 mt-4 max-w-xl">{data.rutinas.filter(r => !r.oculta).length} rutinas para entrenar el cuerpo y el espíritu. Elige dónde entrenas, la parte y tu nivel; anota tus pesos, marca cada serie y el descanso corre solo.</p>
+              <p className="text-sm md:text-base text-white/55 mt-4 max-w-xl">{dataSitio.rutinas.filter(r => !r.oculta).length} rutinas para entrenar el cuerpo y el espíritu. Elige dónde entrenas, la parte y tu nivel; anota tus pesos, marca cada serie y el descanso corre solo.</p>
               <Link to="/reto" className="inline-flex items-center gap-2 mt-4 px-4 py-2 rounded-full border border-[#c5a059]/50 text-[#e6c88a] text-[10px] font-black uppercase tracking-[0.2em] hover:bg-[#c5a059]/10">
                 <i className="fas fa-trophy"></i>Reto de 30 días
               </Link>
@@ -482,6 +491,14 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
       <main className="max-w-[1200px] mx-auto px-5 md:px-10 py-8 md:py-12 grid lg:grid-cols-[1fr_340px] gap-6 md:gap-8">
         <section className="min-w-0">
           <BuscadorRutinas data={data} onPick={abrirRutina} />
+          <button onClick={() => setArmando({ editar: null })} className="w-full mb-5 flex items-center gap-3 p-4 rounded-2xl border border-dashed border-[#4a90d9]/40 bg-[#4a90d9]/[0.06] hover:bg-[#4a90d9]/[0.12] text-left transition-colors">
+            <span className="w-10 h-10 rounded-xl bg-[#4a90d9] text-black flex items-center justify-center"><i className="fas fa-plus"></i></span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-sm font-black text-white">Arma tu rutina</span>
+              <span className="block text-[11px] text-white/50">Elige tus ejercicios, series y descansos. Se guarda en tu teléfono.</span>
+            </span>
+            <i className="fas fa-chevron-right text-white/30 text-xs"></i>
+          </button>
 
           {/* Rutinas disponibles para esta parte y lugar */}
           <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
@@ -517,6 +534,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
                       <p className="text-[10px] text-white/60 mt-0.5">{r.minutos} min · {r.ejercicios.length} ejercicios{hecha && <span className="text-emerald-300"> · <i className="fas fa-check"></i> hecha</span>}</p>
                     </div>
                     <span className="absolute top-2 right-2 flex gap-1">
+                      {esMia(r) && <span className="px-2 h-6 rounded-full bg-[#4a90d9] text-black flex items-center justify-center text-[9px] font-black uppercase tracking-wider">Tuya</span>}
                       {favs.includes(r.id) && <span className="w-6 h-6 rounded-full bg-rose-500 text-white flex items-center justify-center text-[10px]"><i className="fas fa-heart"></i></span>}
                       {r.destacada && <span className="w-6 h-6 rounded-full bg-amber-400 text-black flex items-center justify-center text-[10px]"><i className="fas fa-star"></i></span>}
                     </span>
@@ -546,10 +564,18 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
                       <h2 className="font-serif italic text-3xl md:text-5xl text-white mt-1">{rutina.titulo}</h2>
                       <p className="text-sm text-white/65 mt-2 max-w-xl">{rutina.descripcion || parte.frase}</p>
                     </div>
+                    <div className="flex flex-shrink-0 gap-2">
+                    {esMia(rutina) && (
+                      <button onClick={() => setArmando({ editar: rutina })} aria-label="Editar mi rutina"
+                        className="flex-shrink-0 w-11 h-11 rounded-full border border-white/20 text-white/70 hover:text-white bg-black/30 flex items-center justify-center">
+                        <i className="fas fa-pen"></i>
+                      </button>
+                    )}
                     <button onClick={() => setFavs(toggleFavorita(rutina.id))} aria-pressed={esFav} aria-label={esFav ? 'Quitar de favoritas' : 'Guardar en favoritas'}
                       className={`flex-shrink-0 w-11 h-11 rounded-full border flex items-center justify-center transition-colors ${esFav ? 'bg-rose-500 border-rose-500 text-white' : 'border-white/20 text-white/70 hover:text-white bg-black/30'}`}>
                       <i className={`${esFav ? 'fas' : 'far'} fa-heart`}></i>
                     </button>
+                    </div>
                   </div>
                   <div className="flex flex-wrap gap-2 mt-4">
                     {[
@@ -748,6 +774,45 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
             <p className="mt-3 text-xs font-black uppercase tracking-[0.2em] text-[#7eb8f7]">{parte.versiculo.cita}</p>
           </div>
           <ProgresoPanel hist={hist} meta={meta} onMeta={n => { setMeta(n); setMetaState(n); }} />
+          {mias.length > 0 && (
+            <div className="rounded-3xl p-5 border border-[#4a90d9]/25 bg-[#4a90d9]/[0.04]">
+              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/50 mb-3"><i className="fas fa-user text-[#7eb8f7] mr-2"></i>Tus rutinas</p>
+              <div className="flex flex-col gap-1">
+                {mias.map(r => (
+                  <button key={r.id} onClick={() => abrirRutina(r)} className={`flex items-center gap-3 p-2.5 rounded-xl text-left transition-colors ${rutina?.id === r.id ? 'bg-white/10' : 'hover:bg-white/5'}`}>
+                    <span className="w-9 h-9 rounded-lg bg-[#4a90d9]/15 text-[#7eb8f7] flex items-center justify-center"><i className={`fas ${data.partes.find(p => p.id === r.parte)?.icono || 'fa-dumbbell'} text-sm`}></i></span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-bold text-white truncate">{r.titulo}</span>
+                      <span className="block text-[10px] text-white/40">{r.lugar === 'casa' ? 'Casa' : 'Gym'} · {r.ejercicios.length} ejercicios · {r.minutos} min</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {/* Respaldo: el progreso vive en el telefono; asi no se pierde al cambiarlo */}
+          <div className="rounded-3xl p-5 border border-white/10 bg-white/[0.02]">
+            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/50 mb-2"><i className="fas fa-cloud-arrow-up text-[#7eb8f7] mr-2"></i>Respaldo de tu progreso</p>
+            <p className="text-xs text-white/45 mb-3">Tu historial, pesos, favoritas, tus rutinas y el reto se guardan solo en este teléfono. Guarda un respaldo para pasarlo a otro o no perderlo.</p>
+            <div className="grid grid-cols-2 gap-2">
+              <button onClick={async () => { const n = await descargarRespaldo(); if (n >= 0) setAvisoRespaldo(`Respaldo listo (${n} ${n === 1 ? 'entreno' : 'entrenos'})`); }} className="px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-[10px] font-black uppercase tracking-[0.12em]">
+                <i className="fas fa-download mr-1.5"></i>Guardar
+              </button>
+              <button onClick={() => respaldoInput.current?.click()} className="px-3 py-2.5 rounded-xl border border-white/15 hover:bg-white/5 text-white/80 text-[10px] font-black uppercase tracking-[0.12em]">
+                <i className="fas fa-upload mr-1.5"></i>Recuperar
+              </button>
+            </div>
+            <input ref={respaldoInput} type="file" accept=".json,application/json" className="hidden" onChange={async ev => {
+              const f = ev.target.files?.[0]; ev.target.value = '';
+              if (!f) return;
+              try {
+                const { entrenos } = await restaurarRespaldo(f);
+                setHist(getHistorial()); setFavs(getFavoritas()); setMias(getMisRutinas()); setMetaState(getMeta());
+                setAvisoRespaldo(`Respaldo recuperado: ${entrenos} ${entrenos === 1 ? 'entreno' : 'entrenos'} en tu historial`);
+              } catch (e: any) { setAvisoRespaldo(e?.message || 'No se pudo leer el archivo'); }
+            }} />
+            {avisoRespaldo && <p role="status" className="mt-3 text-xs text-emerald-300">{avisoRespaldo}</p>}
+          </div>
           {misFavs.length > 0 && (
             <div className="rounded-3xl p-5 border border-rose-400/20 bg-rose-500/[0.04]">
               <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/50 mb-3"><i className="fas fa-heart text-rose-400 mr-2"></i>Tus favoritas</p>
@@ -967,6 +1032,28 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
             </div>
           </div>
         </div>
+      )}
+
+      {armando && (
+        <ArmaRutina
+          data={dataSitio}
+          inicial={armando.editar}
+          parteInicial={parte.id}
+          lugarInicial={lugar}
+          onCerrar={() => setArmando(null)}
+          onGuardar={r => {
+            setMias(guardarMiRutina(r));
+            setArmando(null);
+            setNivelFiltro('todos');
+            setParams({ parte: r.parte, lugar: r.lugar, r: r.id }, { replace: true });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onBorrar={id => {
+            setMias(borrarMiRutina(id));
+            setArmando(null);
+            setParams({ parte: parte.id, lugar }, { replace: true });
+          }}
+        />
       )}
     </div>
   );
