@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import crypto from 'crypto';
+import { requestHasAdminSession } from './_adminSession.js';
 import { handleUpload, type HandleUploadBody } from '@vercel/blob/client';
 import { del } from '@vercel/blob';
 
@@ -7,6 +8,7 @@ const isBlobHost = (h: string) => h.endsWith('.public.blob.vercel-storage.com');
 
 // Cada POST inicia una prediccion de pago en Replicate con tu token: solo el admin puede lanzarla.
 function isAdminRequest(req: any): boolean {
+  if (requestHasAdminSession(req)) return true; // sesión iniciada con Google
   const keyName = process.env.ADMIN_PASSWORD ? 'ADMIN_PASSWORD' : (Object.keys(process.env).find(k => k.toUpperCase().includes('ADMIN_PASSWORD')) || 'ADMIN_PASSWORD');
   const master = (process.env[keyName] || '').trim().replace(/^["']|["']$/g, '');
   const provided = String(req.headers?.['x-admin-password'] || '').trim();

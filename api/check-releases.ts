@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 
 import crypto from 'crypto';
+import { requestHasAdminSession } from './_adminSession.js';
 
 function timingSafeCompare(a: string, b: string): boolean {
   const strA = String(a).trim();
@@ -15,6 +16,7 @@ function timingSafeCompare(a: string, b: string): boolean {
 }
 
 function verifyAdminPassword(req: any): boolean {
+  if (requestHasAdminSession(req)) return true; // sesión iniciada con Google
   const ENV_KEY_NAME = process.env.ADMIN_PASSWORD ? 'ADMIN_PASSWORD' : (Object.keys(process.env).find(k => k.toUpperCase().includes('ADMIN')) || 'ADMIN_PASSWORD');
   const MASTER_KEY = (process.env[ENV_KEY_NAME] || "").trim().replace(/^["']|["']$/g, '');
   

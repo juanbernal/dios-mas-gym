@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import crypto from 'crypto';
+import { requestHasAdminSession } from './_adminSession.js';
 import { get as blobGet, put as blobPut, list as blobList } from '@vercel/blob';
 
 // ── Tienda de merch ──
@@ -48,6 +49,7 @@ const adminFails = new Map<string, { count: number; resetAt: number }>();
 const clientIp = (req: any) => String(req.headers?.['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
 
 function isAdmin(req: any): boolean {
+  if (requestHasAdminSession(req)) return true; // sesión iniciada con Google
   const keyName = process.env.ADMIN_PASSWORD ? 'ADMIN_PASSWORD' : (Object.keys(process.env).find(k => k.toUpperCase().includes('ADMIN_PASSWORD')) || 'ADMIN_PASSWORD');
   const master = (process.env[keyName] || '').trim().replace(/^["']|["']$/g, '');
   const provided = String(req.headers?.['x-admin-password'] || '').trim();

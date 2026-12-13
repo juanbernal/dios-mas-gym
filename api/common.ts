@@ -4,6 +4,7 @@ import path from 'path';
 import https from 'https';
 import http from 'http';
 import crypto from 'crypto';
+import { requestHasAdminSession, verifyGoogleIdToken, createAdminSessionToken, googleClientId } from './_adminSession.js';
 import { get as blobGet, put as blobPut, list as blobList, del as blobDel } from '@vercel/blob';
 import { waitUntil } from '@vercel/functions';
 
@@ -277,6 +278,7 @@ function addMainSheetSecret(params: URLSearchParams): URLSearchParams {
 }
 
 function verifyAdminPassword(req: any): boolean {
+  if (requestHasAdminSession(req)) return true; // sesión iniciada con Google
   const ENV_KEY_NAME = process.env.ADMIN_PASSWORD ? 'ADMIN_PASSWORD' : (Object.keys(process.env).find(k => k.toUpperCase().includes('ADMIN')) || 'ADMIN_PASSWORD');
   const MASTER_KEY = (process.env[ENV_KEY_NAME] || "").trim().replace(/^["']|["']$/g, '');
 
@@ -2212,6 +2214,43 @@ export default async function handler(
   // -------------------------------------------------------------
   // ACTION: VERIFY PASSWORD
   // -------------------------------------------------------------
+  // -------------------------------------------------------------
+  // ACTION: LOGIN DEL PANEL CON GOOGLE
+  // google-config: da el ID de cliente (es público) para pintar el botón.
+  // google-login: recibe el token del botón, revisa que sea el correo del dueño y
+  // devuelve una sesión firmada de 30 días que el panel usa como "clave".
+  // -------------------------------------------------------------
+  if (action === 'google-config') {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(200).json({ clientId: googleClientId() || null });
+  }
+
+  if (action === 'google-login') {
+    if (req.method !== 'POST') {
+      return res.status(405).json({ error: 'Method Not Allowed' });
+    }
+    let body: any = req.body || {};
+    if (typeof body === 'string') {
+      try { body = JSON.parse(body); } catch { body = {}; }
+    }
+    const loginIp = getClientIp(req);
+    if (loginBlocked(loginIp)) {
+      res.setHeader('Retry-After', '900');
+      return res.status(429).json({ success: false, message: 'Demasiados intentos. Espera 15 minutos.' });
+    }
+    const result = await verifyGoogleIdToken(String(body.credential || ''));
+    if (!result.ok) {
+      registerLoginFail(loginIp);
+      return res.status(401).json({ success: false, message: result.error });
+    }
+    try {
+      return res.status(200).json({ success: true, email: result.email, token: createAdminSessionToken(result.email!) });
+    } catch (e: any) {
+      console.error('google-login:', e?.message);
+      return res.status(500).json({ success: false, message: 'Server configuration error' });
+    }
+  }
+
   if (action === 'verify-password') {
     if (req.method !== 'POST') {
       return res.status(405).json({ error: 'Method Not Allowed' });
