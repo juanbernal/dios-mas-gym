@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { getAdminKey } from '../../services/adminKey';
 
 const AIPressRelease: React.FC = () => {
     const navigate = useNavigate();
@@ -33,7 +34,7 @@ const AIPressRelease: React.FC = () => {
                 method: 'POST',
                 headers: { 
                     'Content-Type': 'application/json',
-                    'x-admin-password': localStorage.getItem('admin_password') || ''
+                    'x-admin-password': getAdminKey()
                 },
                 body: JSON.stringify({ 
                     content: `Actúa como un experto relacionista público (PR). Crea un Comunicado de Prensa Oficial / Historia de Blog basada en esta información: "${cleanInput}". Tono: ${formData.tone}. Debe incluir título, ciudad/fecha de lanzamiento, cuerpo de la noticia, citas del artista y contacto al final.` 

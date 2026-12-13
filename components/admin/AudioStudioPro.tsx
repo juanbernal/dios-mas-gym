@@ -5,6 +5,7 @@ import JSZip from 'jszip';
 import { fetchMusicCatalog, fetchAllSavedLyrics, saveLyricToWeb } from '../../services/musicService';
 import { MusicItem } from '../../types';
 import { syncFetch } from '../../services/adminSync';
+import { getAdminKey } from '../../services/adminKey';
 
 const generateSlug = (text: string) => {
   return text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)+/g, '');
@@ -1468,7 +1469,7 @@ const AudioStudioPro:React.FC=()=>{
       const rawTitle = selectedCatalogSong?.name || meta.title || fi?.name.replace(/\.[^.]+$/, '') || 'Sin título';
       const cleanTitle = rawTitle.replace(/\s+(rap|pop|trap|corrido|remix|version|live|master|snippet|edit|tumbado|belico|worship)$/i, '').trim() || rawTitle;
       const songId = selectedCatalogSong?.id || generateSlug(cleanTitle);
-      const adminPass = localStorage.getItem('admin_password') || sessionStorage.getItem('admin_password') || '';
+      const adminPass = getAdminKey();
       const finalLyricContent = autoCleanLyrics ? cleanLyricsText(meta.lyrics) : meta.lyrics.trim();
 
       const res = await saveLyricToWeb({
@@ -2318,7 +2319,7 @@ const AudioStudioPro:React.FC=()=>{
         const up = await upload(`stems/${safeName}`, blob, {
           access: 'public',
           handleUploadUrl: '/api/separate-audio',
-          headers: { 'x-admin-password': localStorage.getItem('admin_password') || '' },
+          headers: { 'x-admin-password': getAdminKey() },
           contentType: fi.type || 'audio/wav',
         });
         directUrl = up.url;
@@ -2345,7 +2346,7 @@ const AudioStudioPro:React.FC=()=>{
       setExtractStatus('Iniciando Inteligencia Artificial...');
       const repRes = await fetch('/api/separate-audio', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-admin-password': localStorage.getItem('admin_password') || '' },
+        headers: { 'Content-Type': 'application/json', 'x-admin-password': getAdminKey() },
         body: JSON.stringify({ audioUrl: directUrl, model_name: selectedModel }),
         signal: abortControllerRef.current.signal
       });
@@ -2375,7 +2376,7 @@ const AudioStudioPro:React.FC=()=>{
         await new Promise(r => setTimeout(r, POLL_INTERVAL));
         elapsedSec += POLL_INTERVAL / 1000;
         try {
-          const checkRes = await fetch(`/api/separate-audio?id=${predictionId}`, { headers: { 'x-admin-password': localStorage.getItem('admin_password') || '' }, signal: abortControllerRef.current.signal });
+          const checkRes = await fetch(`/api/separate-audio?id=${predictionId}`, { headers: { 'x-admin-password': getAdminKey() }, signal: abortControllerRef.current.signal });
           if (!checkRes.ok) {
             console.warn('[Demucs] Polling HTTP error:', checkRes.status);
             continue;
@@ -2444,7 +2445,7 @@ const AudioStudioPro:React.FC=()=>{
         // El audio original ya no hace falta: se borra de nuestro almacenamiento
         fetch('/api/separate-audio', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-admin-password': localStorage.getItem('admin_password') || '' },
+          headers: { 'Content-Type': 'application/json', 'x-admin-password': getAdminKey() },
           body: JSON.stringify({ action: 'cleanup', url: blobUrlToClean }),
           keepalive: true,
         }).catch(() => { /* si falla, queda un archivo suelto en tu Blob */ });

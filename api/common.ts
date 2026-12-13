@@ -4,7 +4,7 @@ import path from 'path';
 import https from 'https';
 import http from 'http';
 import crypto from 'crypto';
-import { requestHasAdminSession, verifyGoogleIdToken, createAdminSessionToken, googleClientId } from './_adminSession.js';
+import { requestHasAdminSession, verifyGoogleIdToken, createAdminSessionToken, googleClientId, PASSWORD_SESSION } from './_adminSession.js';
 import { get as blobGet, put as blobPut, list as blobList, del as blobDel } from '@vercel/blob';
 import { waitUntil } from '@vercel/functions';
 import {
@@ -2299,7 +2299,7 @@ export default async function handler(
   // ACTION: LOGIN DEL PANEL CON GOOGLE
   // google-config: da el ID de cliente (es público) para pintar el botón.
   // google-login: recibe el token del botón, revisa que sea el correo del dueño y
-  // devuelve una sesión firmada de 30 días que el panel usa como "clave".
+  // devuelve una sesión firmada de 8 horas que el panel usa como "clave".
   // -------------------------------------------------------------
   if (action === 'google-config') {
     res.setHeader('Cache-Control', 'no-store');
@@ -2365,7 +2365,10 @@ export default async function handler(
     }
 
     if (timingSafeCompare(INPUT_KEY, MASTER_KEY)) {
-      return res.status(200).json({ success: true, message: 'Authenticated successfully' });
+      // Se devuelve una sesión firmada de 8 horas para que el navegador no guarde la clave real.
+      let token: string | undefined;
+      try { token = createAdminSessionToken(PASSWORD_SESSION); } catch { token = undefined; }
+      return res.status(200).json({ success: true, message: 'Authenticated successfully', token });
     } else {
       registerLoginFail(loginIp);
       return res.status(401).json({ success: false, message: 'Invalid password' });

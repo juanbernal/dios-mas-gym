@@ -5,6 +5,7 @@ import { adminHeaders } from '../../services/adminSync';
 import { getCorsFriendlyUrl } from '../../services/imageHelpers';
 import { fetchSavedLyrics } from '../../services/musicService';
 import { getGeneratedImagesForSong, deleteGeneratedImagesForSong, GeneratedImage } from '../../services/generatedImages';
+import { getAdminKey } from '../../services/adminKey';
 
 type Platform = 'ig' | 'tt' | 'wa' | 'fb';
 const PLATFORMS: { id: Platform; label: string; icon: string; color: string; upload: string }[] = [
@@ -585,7 +586,7 @@ const WeeklyContentAssistant: React.FC<{ catalog: MusicItem[] }> = ({ catalog = 
                 method: 'POST',
                 headers: { 
                     'Content-Type': 'application/json',
-                    'x-admin-password': localStorage.getItem('admin_password') || ''
+                    'x-admin-password': getAdminKey()
                 },
                 body: JSON.stringify({ content: JSON.stringify(prompt) })
             });
