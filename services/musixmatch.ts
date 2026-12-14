@@ -39,15 +39,17 @@ export const normTitulo = (t: string) => String(t || '').toLowerCase().normalize
     .replace(/\s*[([][^)\]]*[)\]]/g, '').replace(/[^a-z0-9]/g, '');
 
 // ¿Este título está en la lista de faltantes? (igual, o uno recortado que coincide casi completo)
-export const enListaFaltantes = (titulo: string, normFaltantes: string[]) => {
+// Posición del título en la lista de faltantes (la lista viene de la más nueva a la más vieja); -1 si no está
+export const posicionEnFaltantes = (titulo: string, normFaltantes: string[]) => {
     const n = normTitulo(titulo);
-    if (!n) return false;
-    return normFaltantes.some(f => {
+    if (!n) return -1;
+    return normFaltantes.findIndex(f => {
         if (f === n) return true;
         const corto = Math.min(f.length, n.length), largo = Math.max(f.length, n.length);
         return corto >= 8 && corto / largo >= 0.7 && (f.startsWith(n) || n.startsWith(f));
     });
 };
+export const enListaFaltantes = (titulo: string, normFaltantes: string[]) => posicionEnFaltantes(titulo, normFaltantes) >= 0;
 
 export async function guardarEstadoMxm(id: string, estado: NonNullable<EstadoMxm['estado']>): Promise<EstadoMxm> {
     const r = await syncFetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'estado', id, estado }) });
