@@ -1,0 +1,163 @@
+import type { Rutina } from '../rutinas';
+import { e, r } from './_e';
+
+export const ESPALDA_V4: Rutina[] = [
+  // ── Casa ──
+  r('espalda', 'casa', 'Principiante', 1, {
+    titulo: 'Postura de siervo', minutos: 20, objetivo: 'Técnica',
+    descripcion: 'Para quien pasa horas sentado o en el celular: abre el pecho, despierta la espalda alta y aprende a jalar con la espalda y no con los brazos.',
+    calentamiento: ['1 min de marcha', '10 rotaciones de cuello suaves', '10 gato-camello', '10 círculos de brazos hacia atrás'],
+    ejercicios: [
+      e('Retracción escapular en la pared', 3, '12', 30, 'Espalda a la pared; empuja los codos contra ella y junta los omóplatos.', 'Espalda alta'),
+      e('Ángeles en la pared', 3, '10', 30, 'Sube y baja los brazos sin despegar codos ni muñecas.', 'Espalda alta'),
+      e('Remo con toalla en el marco de la puerta', 3, '10', 60, 'Pies cerca de la puerta = más fácil.', 'Dorsales'),
+      e('Superman con pausa', 3, '8', 45, 'Sostén 3 segundos arriba.', 'Espalda baja'),
+      e('Jalón con toalla boca abajo', 3, '12', 45, 'Toalla tensa sobre la cabeza; bájala detrás de la nuca apretando la espalda.', 'Dorsales'),
+      e('Postura del niño', 2, '40 s', 15, 'Brazos lejos, respira hondo.', 'Espalda'),
+    ],
+  }),
+  r('espalda', 'casa', 'Principiante', 2, {
+    titulo: 'Mochila del peregrino', minutos: 22, objetivo: 'Hipertrofia',
+    descripcion: 'Todo con una mochila: remos, peso muerto y encogimientos. Mete libros o botellas hasta que las últimas 2 repeticiones cuesten.',
+    calentamiento: ['1 min de jumping jacks sin salto', '10 buenos días sin peso', '10 remos con la mochila vacía'],
+    ejercicios: [
+      e('Peso muerto rumano con mochila', 3, '12', 60, 'Cadera atrás y espalda recta; la mochila baja pegada a las piernas.', 'Espalda baja y femoral'),
+      e('Remo con mochila a dos manos', 3, '12', 60, 'Torso a 45°; codos pegados.', 'Dorsales'),
+      e('Remo a un brazo apoyado en silla', 3, '10 por lado', 45, 'Lleva el codo hacia la cadera, no hacia el techo.', 'Dorsales'),
+      e('Encogimientos de hombros con mochila', 3, '15', 45, 'Sube los hombros a las orejas y baja lento.', 'Trapecio'),
+      e('Bird-dog', 3, '8 por lado', 30, 'Lento, sin mover la cadera.', 'Zona media'),
+      e('Estiramiento de dorsal en el marco', 2, '30 s por lado', 15, 'Agarra el marco y sienta la cadera hacia atrás.', 'Dorsales'),
+    ],
+  }),
+  r('espalda', 'casa', 'Intermedio', 1, {
+    titulo: 'Remo bajo la mesa (volumen)', minutos: 30, objetivo: 'Hipertrofia',
+    descripcion: 'El remo invertido es la dominada de la casa. Aquí lo trabajas en tres ángulos y con pausas para llenar la espalda.',
+    calentamiento: ['2 min de saltos suaves', '10 Y-T-W boca abajo', '8 remos invertidos con rodillas dobladas'],
+    ejercicios: [
+      e('Remo invertido bajo mesa (pies estirados)', 4, '10', 75, 'Mesa firme; jala el pecho a la orilla.', 'Dorsales'),
+      e('Remo invertido con agarre ancho', 3, '8-10', 60, 'Manos abiertas para la espalda alta.', 'Espalda alta'),
+      e('Remo invertido con pausa de 2 s', 3, '6-8', 75, 'Pausa arriba apretando los omóplatos.', 'Dorsales'),
+      e('Remo a un brazo con garrafa', 3, '12 por lado', 45, 'Garrafa de agua o mochila.', 'Dorsales'),
+      e('Superman con brazos en W', 3, '12', 45, 'Codos atrás como alas.', 'Espalda alta'),
+      e('Puente de glúteo con pausa', 3, '12', 45, 'Para la cadena de atrás completa.', 'Glúteo y espalda baja'),
+    ],
+  }),
+  r('espalda', 'casa', 'Intermedio', 2, {
+    titulo: 'Circuito de la puerta estrecha', minutos: 25, objetivo: 'Resistencia',
+    descripcion: 'Cuatro vueltas de espalda sin descanso entre ejercicios. Usa una toalla, una puerta firme y una mochila.',
+    calentamiento: ['1 min de marcha con brazos', '10 gato-camello', '10 remos ligeros con mochila'],
+    ejercicios: [
+      e('Remo con toalla en el marco', 4, '12', 0, 'Pasa directo al siguiente.', 'Dorsales'),
+      e('Peso muerto con mochila', 4, '12', 0, 'Espalda neutra.', 'Espalda baja'),
+      e('Remo a un brazo con mochila', 4, '10 por lado', 0, 'Codo a la cadera.', 'Dorsales'),
+      e('Nadador boca abajo', 4, '30 s', 0, 'Brazos de adelante hacia atrás sin tocar el piso.', 'Espalda alta'),
+      e('Plancha con remo (sin peso)', 4, '8 por lado', 90, 'Fin de la vuelta: descansa 90 s.', 'Zona media y dorsales'),
+    ],
+  }),
+  r('espalda', 'casa', 'Avanzado', 1, {
+    titulo: 'Escalera de dominadas', minutos: 35, objetivo: 'Fuerza',
+    descripcion: 'Necesitas barra en la puerta. Escaleras de 1-2-3-4-5 repeticiones descansando lo justo: suma mucho volumen sin llegar al fallo.',
+    calentamiento: ['2 min de saltar cuerda', 'Colgado activo 2 x 15 s', '5 remos invertidos', '3 dominadas fáciles'],
+    ejercicios: [
+      e('Escalera de dominadas 1-2-3-4-5', 4, '15 por escalera', 120, 'Descansa 20-30 s entre escalones; 2 min entre escaleras.', 'Dorsales'),
+      e('Dominadas supinas (chin-up)', 3, '6-8', 90, 'Palmas hacia ti; pecho a la barra.', 'Dorsales y bíceps'),
+      e('Remo invertido con pies elevados', 3, '10', 75, 'Pies en silla para más carga.', 'Dorsales'),
+      e('Elevaciones de rodilla colgado', 3, '10', 60, 'Sin balanceo.', 'Abdomen'),
+      e('Peso muerto a una pierna con mochila', 3, '8 por lado', 60, 'Cadera cuadrada.', 'Espalda baja y femoral'),
+      e('Colgado al fallo', 1, 'Al fallo', 0, 'Final: agarre y hombros.', 'Antebrazos'),
+    ],
+  }),
+  r('espalda', 'casa', 'Avanzado', 2, {
+    titulo: 'Remo de Pedro (pesca pesada)', minutos: 35, objetivo: 'Hipertrofia',
+    descripcion: 'Volumen alto de remos con mochila pesada y garrafas, con series descendentes al final. Como Pedro jalando la red llena.',
+    calentamiento: ['2 min de burpees suaves', '10 buenos días', '10 remos con mochila ligera', '10 Y-T-W'],
+    ejercicios: [
+      e('Remo con mochila pesada a dos manos', 5, '10', 75, 'Mochila de 10-20 kg; espalda plana.', 'Dorsales'),
+      e('Remo Kroc con garrafa', 3, '15-20 por lado', 60, 'Repeticiones altas, algo de impulso está bien al final.', 'Dorsales'),
+      e('Remo invertido al fallo', 3, 'Al fallo', 75, 'Mesa o barra baja.', 'Espalda alta'),
+      e('Pullover con mochila en el piso', 3, '12', 60, 'Brazos casi rectos; estira el dorsal.', 'Dorsales'),
+      e('Hiperextensiones en la cama', 3, '15', 45, 'Cadera en la orilla, alguien te sujeta los pies.', 'Espalda baja'),
+      e('Remo con toalla isométrico', 2, '30 s', 45, 'Jala con todo y aguanta.', 'Dorsales'),
+    ],
+  }),
+  // ── Gym ──
+  r('espalda', 'gym', 'Principiante', 1, {
+    titulo: 'Jalón y remo, paso a paso', minutos: 40, objetivo: 'Técnica',
+    descripcion: 'Aprende los dos movimientos clave de espalda en máquina: jalar de arriba y jalar al frente. Peso ligero, técnica perfecta.',
+    calentamiento: ['5 min de remo ergómetro suave', 'Colgado pasivo 20 s', '1 serie de jalón muy ligera x 15'],
+    ejercicios: [
+      e('Jalón al pecho agarre ancho', 3, '12', 75, 'Pecho arriba; baja la barra a la clavícula.', 'Dorsales'),
+      e('Remo sentado en polea (agarre cerrado)', 3, '12', 75, 'No te balancees; aprieta 1 s.', 'Dorsales'),
+      e('Remo en máquina con apoyo de pecho', 3, '12', 60, 'Pecho pegado al apoyo.', 'Espalda alta'),
+      e('Jalón con brazos rectos en polea', 2, '15', 45, 'Brazos casi rectos; baja la barra a los muslos.', 'Dorsales'),
+      e('Hiperextensiones en banco romano', 2, '12', 45, 'Sube hasta línea recta, no más.', 'Espalda baja'),
+      e('Estiramiento de dorsal en barra', 2, '30 s', 15, 'Cuélgate de una mano con los pies apoyados.', 'Dorsales'),
+    ],
+  }),
+  r('espalda', 'gym', 'Principiante', 2, {
+    titulo: 'Asistida hacia la dominada', minutos: 40, objetivo: 'Fuerza',
+    descripcion: 'Tu meta: la primera dominada. Máquina asistida, negativas y colgados. Cada semana quita un poco de ayuda.',
+    calentamiento: ['5 min de bicicleta', 'Colgado activo 2 x 10 s', 'Jalón ligero x 12'],
+    ejercicios: [
+      e('Dominada asistida en máquina', 4, '8', 90, 'Usa la ayuda justa para hacer 8 limpias.', 'Dorsales'),
+      e('Negativas de dominada (con salto)', 3, '4', 90, 'Salta arriba y baja en 4-5 segundos.', 'Dorsales'),
+      e('Jalón al pecho agarre supino', 3, '10', 75, 'Palmas hacia ti.', 'Dorsales y bíceps'),
+      e('Remo con mancuerna a un brazo', 3, '10 por lado', 60, 'Rodilla y mano en el banco.', 'Dorsales'),
+      e('Colgado activo', 3, '20 s', 45, 'Hombros abajo, lejos de las orejas.', 'Hombros y agarre'),
+      e('Face pull', 2, '15', 45, 'Abre los codos y jala a la frente.', 'Hombro posterior'),
+    ],
+  }),
+  r('espalda', 'gym', 'Intermedio', 1, {
+    titulo: 'Ancho y grueso', minutos: 55, objetivo: 'Hipertrofia',
+    descripcion: 'Mitad para el ancho (jalones y dominadas) y mitad para el grosor (remos pesados). La espalda completa en un día.',
+    calentamiento: ['5 min de remo ergómetro', 'Face pull x 15', 'Jalón ligero x 12', 'Remo con barra ligero x 10'],
+    ejercicios: [
+      e('Dominadas', 4, '6-10', 120, 'Si no salen, asistidas.', 'Dorsales'),
+      e('Remo con barra (Pendlay)', 4, '8', 120, 'La barra regresa al piso en cada repetición.', 'Dorsales'),
+      e('Jalón al pecho agarre neutro', 3, '10-12', 75, 'Agarre en V.', 'Dorsales'),
+      e('Remo en T', 3, '10', 90, 'Pecho arriba.', 'Espalda media'),
+      e('Remo con mancuerna en banco inclinado', 3, '12', 60, 'Boca abajo en banco a 30°.', 'Espalda alta'),
+      e('Encogimientos con mancuernas', 3, '15', 45, 'Pausa arriba.', 'Trapecio'),
+      e('Jalón con brazos rectos', 2, '15', 45, 'Bombeo final.', 'Dorsales'),
+    ],
+  }),
+  r('espalda', 'gym', 'Intermedio', 2, {
+    titulo: 'Cadena trasera', minutos: 55, objetivo: 'Fuerza',
+    descripcion: 'Peso muerto y sus aliados: espalda baja, glúteo y femoral fuertes protegen tu columna para toda la vida.',
+    calentamiento: ['5 min de bicicleta', '10 bisagras de cadera con palo', 'Peso muerto: barra x 10, 40% x 5, 60% x 3'],
+    ejercicios: [
+      e('Peso muerto convencional', 4, '5', 180, 'Barra pegada a las piernas; empuja el piso.', 'Espalda baja y piernas'),
+      e('Remo con barra', 4, '8', 120, 'Torso a 45°.', 'Dorsales'),
+      e('Peso muerto rumano con mancuernas', 3, '10', 90, 'Siente el estiramiento en femoral.', 'Femoral y espalda baja'),
+      e('Dominadas o jalón', 3, '8-10', 90, 'Agarre que prefieras.', 'Dorsales'),
+      e('Hiperextensiones con disco', 3, '12', 60, 'Disco en el pecho.', 'Espalda baja'),
+      e('Paseo del granjero', 3, '30 m', 60, 'Mancuernas pesadas; camina erguido.', 'Trapecio y agarre'),
+    ],
+  }),
+  r('espalda', 'gym', 'Avanzado', 1, {
+    titulo: 'Muro de Jerusalén (lastre)', minutos: 65, objetivo: 'Fuerza',
+    descripcion: 'Dominadas con lastre y remos pesados. Para quien ya hace 12 dominadas limpias. Deja 1 repetición en reserva salvo la última serie.',
+    calentamiento: ['5 min de remo', 'Colgado activo 2 x 20 s', '5 dominadas sin peso', 'Remo con barra: 2 series de aproximación'],
+    ejercicios: [
+      e('Dominadas con lastre', 5, '5', 180, 'Cinturón con disco o mancuerna entre las piernas.', 'Dorsales'),
+      e('Remo con barra pesado', 4, '6', 150, 'Sin rebotar con la cadera.', 'Dorsales'),
+      e('Rack pull (peso muerto desde rodilla)', 3, '5', 180, 'Barra en los soportes a la altura de la rodilla.', 'Espalda alta y baja'),
+      e('Remo con mancuerna pesada', 3, '8 por lado', 90, 'Pausa arriba.', 'Dorsales'),
+      e('Jalón agarre cerrado', 3, '10-12', 75, 'Controlado.', 'Dorsales'),
+      e('Encogimientos con barra', 3, '10', 75, 'Pesado y pausa de 2 s.', 'Trapecio'),
+    ],
+  }),
+  r('espalda', 'gym', 'Avanzado', 2, {
+    titulo: 'Bombeo de alas (densidad)', minutos: 50, objetivo: 'Hipertrofia',
+    descripcion: 'Entrenamiento por densidad: bloques de 8 minutos donde haces tantas series de calidad como puedas. Cada semana intenta sumar repeticiones.',
+    calentamiento: ['5 min de remo', 'Face pull x 20', 'Jalón ligero x 15', '5 dominadas'],
+    ejercicios: [
+      e('Bloque 1: dominadas + remo con mancuerna', 1, '8 min', 120, 'Alterna 5 dominadas y 8 remos por lado sin parar.', 'Dorsales'),
+      e('Bloque 2: jalón + remo sentado', 1, '8 min', 120, 'Alterna 10 y 10 con peso moderado.', 'Dorsales'),
+      e('Bloque 3: remo en máquina + face pull', 1, '8 min', 120, 'Alterna 12 y 15.', 'Espalda alta'),
+      e('Pullover en polea alta', 3, '15', 45, 'Cuerda; estira arriba.', 'Dorsales'),
+      e('Hiperextensiones al fallo', 2, 'Al fallo', 60, 'Sin peso, lentas.', 'Espalda baja'),
+      e('Colgado al fallo', 1, 'Al fallo', 0, 'Cierre de agarre.', 'Antebrazos'),
+    ],
+  }),
+];

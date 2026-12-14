@@ -1,0 +1,163 @@
+import type { Rutina } from '../rutinas';
+import { e, r } from './_e';
+
+export const PIERNAS_V4: Rutina[] = [
+  // ── Casa ──
+  r('piernas', 'casa', 'Principiante', 1, {
+    titulo: 'Sentadilla bien hecha', minutos: 20, objetivo: 'Técnica',
+    descripcion: 'Aprende la sentadilla con una silla como guía. Rodillas en línea con los pies, pecho arriba, peso en todo el pie.',
+    calentamiento: ['1 min de marcha', '10 rotaciones de cadera por lado', '10 círculos de tobillo por lado', '5 sentadillas a medias'],
+    ejercicios: [
+      e('Sentadilla a la silla', 3, '10', 60, 'Toca la silla con el glúteo y vuelve a subir sin dejarte caer.', 'Cuádriceps y glúteo'),
+      e('Sentadilla con pausa', 3, '8', 60, 'Pausa de 2 s abajo.', 'Cuádriceps'),
+      e('Zancada estática con apoyo', 3, '8 por lado', 45, 'Mano en la pared; baja derecho como elevador.', 'Cuádriceps'),
+      e('Puente de glúteo', 3, '12', 45, 'Aprieta arriba 1 s.', 'Glúteo y femoral'),
+      e('Elevación de talones', 3, '15', 30, 'Sube lento, baja lento.', 'Pantorrillas'),
+      e('Estiramiento de cuádriceps de pie', 2, '30 s por lado', 15, 'Rodillas juntas.', 'Cuádriceps'),
+    ],
+  }),
+  r('piernas', 'casa', 'Principiante', 2, {
+    titulo: 'Escalones de Belén', minutos: 22, objetivo: 'Resistencia',
+    descripcion: 'Usa un escalón o la escalera de tu casa. Bajo impacto, sube el pulso y fortalece las piernas sin saltar.',
+    calentamiento: ['1 min de subir y bajar un escalón suave', '10 balanceos de pierna por lado', '10 sentadillas al aire'],
+    ejercicios: [
+      e('Subida al escalón alternando', 3, '10 por lado', 45, 'Empuja con la pierna de arriba, no con la de abajo.', 'Cuádriceps y glúteo'),
+      e('Bajada lateral del escalón', 3, '8 por lado', 45, 'Baja el talón contrario lento hasta tocar el piso.', 'Cuádriceps'),
+      e('Sentadilla al aire', 3, '12', 45, 'Ritmo constante.', 'Cuádriceps'),
+      e('Elevación de talones en el escalón', 3, '15', 30, 'Talón abajo del nivel del escalón.', 'Pantorrillas'),
+      e('Sentadilla en pared', 3, '20 s', 45, 'Rodillas a 90°.', 'Cuádriceps'),
+      e('Subir escaleras caminando', 1, '3 min', 0, 'Final suave: sube y baja a tu ritmo.', 'Cardio y piernas'),
+    ],
+  }),
+  r('piernas', 'casa', 'Intermedio', 1, {
+    titulo: 'Búlgara del valle', minutos: 30, objetivo: 'Hipertrofia',
+    descripcion: 'La sentadilla búlgara es la reina de las piernas en casa. Con mochila o garrafas la vuelves muy pesada sin necesitar gym.',
+    calentamiento: ['2 min de saltos suaves', '10 zancadas caminando', '10 sentadillas profundas', '5 búlgaras sin peso por lado'],
+    ejercicios: [
+      e('Sentadilla búlgara con mochila', 4, '10 por lado', 75, 'Pie de atrás en el sillón; baja recto.', 'Cuádriceps y glúteo'),
+      e('Sentadilla goblet con garrafa', 4, '12', 60, 'Garrafa al pecho; codos entre las rodillas.', 'Cuádriceps'),
+      e('Peso muerto rumano con mochila', 3, '12', 60, 'Siente el femoral.', 'Femoral'),
+      e('Zancada hacia atrás', 3, '10 por lado', 45, 'Rodilla de atrás casi toca el piso.', 'Cuádriceps y glúteo'),
+      e('Curl femoral con toalla en piso liso', 3, '10', 60, 'Puente arriba y desliza los talones.', 'Femoral'),
+      e('Elevación de talones a una pierna', 3, '12 por lado', 30, 'En escalón.', 'Pantorrillas'),
+    ],
+  }),
+  r('piernas', 'casa', 'Intermedio', 2, {
+    titulo: 'Jericó 7 x 7', minutos: 28, objetivo: 'Quemar grasa',
+    descripcion: 'Siete ejercicios, siete vueltas de 30 segundos... tranquilo: son 7 rondas cortas de 3.5 min con 1 min de descanso. Piernas y pulmones.',
+    calentamiento: ['2 min de trote en el lugar', '10 sentadillas', '10 zancadas', '10 saltos suaves'],
+    ejercicios: [
+      e('Sentadilla con salto', 7, '30 s', 0, 'Aterriza suave.', 'Cuádriceps'),
+      e('Zancadas alternas', 7, '30 s', 0, 'Rápidas pero controladas.', 'Cuádriceps y glúteo'),
+      e('Sentadilla sumo', 7, '30 s', 0, 'Pies abiertos, puntas afuera.', 'Aductores'),
+      e('Saltos de patinador', 7, '30 s', 0, 'De lado a lado.', 'Glúteo medio'),
+      e('Sentadilla en pared', 7, '30 s', 0, 'Quieto.', 'Cuádriceps'),
+      e('Puente de glúteo rápido', 7, '30 s', 0, 'Sin parar.', 'Glúteo'),
+      e('Saltos de pantorrilla', 7, '30 s', 60, 'Rodillas suaves. Descansa 1 min.', 'Pantorrillas'),
+    ],
+  }),
+  r('piernas', 'casa', 'Avanzado', 1, {
+    titulo: 'Pistol: la sentadilla de un solo pie', minutos: 35, objetivo: 'Fuerza',
+    descripcion: 'Progresión a la sentadilla pistol y fuerza unilateral pesada. Si aún no sale completa, hazla a un sillón o con apoyo de la puerta.',
+    calentamiento: ['2 min de saltar cuerda', '10 sentadillas profundas sostenidas', '10 círculos de tobillo', '3 pistols asistidas por lado'],
+    ejercicios: [
+      e('Sentadilla pistol (o a la caja)', 5, '5 por lado', 90, 'Brazos al frente para equilibrar.', 'Cuádriceps'),
+      e('Sentadilla de patinador', 4, '6 por lado', 90, 'Rodilla de atrás toca un cojín.', 'Cuádriceps y glúteo'),
+      e('Sentadilla búlgara con mochila pesada', 3, '8 por lado', 90, 'Sube la carga cada semana.', 'Cuádriceps'),
+      e('Curl nórdico (pies bajo el sillón)', 3, '4-6', 120, 'Baja lento todo lo que puedas; empuja con las manos para subir.', 'Femoral'),
+      e('Sentadilla con salto profundo', 3, '8', 90, 'Explosivo.', 'Potencia'),
+      e('Elevación de talones a una pierna con mochila', 3, '15 por lado', 45, 'Pausa abajo.', 'Pantorrillas'),
+    ],
+  }),
+  r('piernas', 'casa', 'Avanzado', 2, {
+    titulo: 'Las mil de Josué', minutos: 40, objetivo: 'Resistencia',
+    descripcion: 'Reto de volumen: 300 repeticiones entre sentadillas, zancadas y saltos, partidas como quieras. Anota tu tiempo y vuelve a intentarlo en un mes.',
+    calentamiento: ['3 min de trote en el lugar', '15 sentadillas', '10 zancadas', 'Estiramiento dinámico de cadera'],
+    ejercicios: [
+      e('Sentadillas al aire', 1, '100', 0, 'Pártelas como quieras (ej. 5 x 20).', 'Cuádriceps'),
+      e('Zancadas alternas', 1, '60 (30 por lado)', 0, 'Sin perder la postura.', 'Cuádriceps y glúteo'),
+      e('Sentadilla con salto', 1, '40', 0, 'Aterriza suave.', 'Potencia'),
+      e('Puente de glúteo a una pierna', 1, '40 (20 por lado)', 0, 'Cadera alta.', 'Glúteo'),
+      e('Elevación de talones', 1, '60', 0, 'Pausa arriba.', 'Pantorrillas'),
+      e('Sentadilla en pared', 1, '2 min en total', 0, 'Final: acumula 2 minutos aunque pares.', 'Cuádriceps'),
+    ],
+  }),
+  // ── Gym ──
+  r('piernas', 'gym', 'Principiante', 1, {
+    titulo: 'Goblet y prensa', minutos: 40, objetivo: 'Técnica',
+    descripcion: 'La sentadilla goblet enseña la técnica correcta; la prensa te deja cargar con seguridad. Un gran primer día de pierna.',
+    calentamiento: ['5 min de bicicleta', '10 sentadillas al aire', 'Goblet con mancuerna ligera x 10'],
+    ejercicios: [
+      e('Sentadilla goblet con mancuerna', 3, '10', 90, 'Mancuerna al pecho; baja entre las piernas.', 'Cuádriceps'),
+      e('Prensa de piernas', 3, '12', 90, 'No bloquees las rodillas arriba.', 'Cuádriceps'),
+      e('Curl femoral acostado', 3, '12', 60, 'Cadera pegada al banco.', 'Femoral'),
+      e('Extensión de piernas', 2, '15', 60, 'Pausa arriba.', 'Cuádriceps'),
+      e('Elevación de talones en prensa', 3, '15', 45, 'Rango completo.', 'Pantorrillas'),
+      e('Bicicleta suave', 1, '5 min', 0, 'Para soltar las piernas.', 'Cardio'),
+    ],
+  }),
+  r('piernas', 'gym', 'Principiante', 2, {
+    titulo: 'Pierna con mancuernas', minutos: 40, objetivo: 'Hipertrofia',
+    descripcion: 'Solo un par de mancuernas y un banco: ideal cuando las máquinas están ocupadas.',
+    calentamiento: ['5 min de caminadora inclinada', '10 zancadas sin peso', '10 bisagras de cadera'],
+    ejercicios: [
+      e('Sentadilla con mancuernas a los lados', 3, '10', 75, 'Pecho arriba.', 'Cuádriceps'),
+      e('Peso muerto rumano con mancuernas', 3, '10', 75, 'Mancuernas pegadas a las piernas.', 'Femoral'),
+      e('Subida al banco con mancuernas', 3, '8 por lado', 60, 'Banco a la altura de la rodilla.', 'Cuádriceps y glúteo'),
+      e('Zancada estática con mancuernas', 3, '8 por lado', 60, 'Torso recto.', 'Cuádriceps'),
+      e('Elevación de talones con mancuerna', 3, '15', 45, 'En un disco o escalón.', 'Pantorrillas'),
+      e('Plancha', 2, '30 s', 30, 'Cierra con zona media.', 'Abdomen'),
+    ],
+  }),
+  r('piernas', 'gym', 'Intermedio', 1, {
+    titulo: 'Sentadilla 10 x 10', minutos: 60, objetivo: 'Hipertrofia',
+    descripcion: 'Volumen alemán: 10 series de 10 en sentadilla con 60% de tu máximo. Dura, simple y hace crecer las piernas.',
+    calentamiento: ['5 min de bicicleta', 'Sentadilla con barra sola x 10', '40% x 8', '50% x 5'],
+    ejercicios: [
+      e('Sentadilla con barra 10 x 10', 10, '10', 90, 'Mismo peso todas las series. Si fallas, baja 5%.', 'Cuádriceps'),
+      e('Curl femoral sentado', 4, '12', 60, 'Pausa al cerrar.', 'Femoral'),
+      e('Elevación de talones de pie', 4, '15', 45, 'Pausa abajo 2 s.', 'Pantorrillas'),
+      e('Abducción de cadera en máquina', 2, '20', 45, 'Bombeo para el glúteo medio.', 'Glúteo medio'),
+      e('Estiramiento de cuádriceps y femoral', 1, '2 min', 0, 'Te lo ganaste.', 'Piernas'),
+    ],
+  }),
+  r('piernas', 'gym', 'Intermedio', 2, {
+    titulo: 'Femoral y bisagra', minutos: 50, objetivo: 'Fuerza',
+    descripcion: 'Día enfocado en la parte de atrás de la pierna, que casi todos descuidan. Rodillas más sanas y más velocidad al correr.',
+    calentamiento: ['5 min de bicicleta', '10 bisagras con palo', '10 puentes de glúteo', 'Rumano con barra sola x 10'],
+    ejercicios: [
+      e('Peso muerto rumano con barra', 4, '8', 120, 'Cadera atrás; barra pegada a las piernas.', 'Femoral'),
+      e('Curl femoral acostado', 4, '10', 75, 'Baja en 3 s.', 'Femoral'),
+      e('Hip thrust con barra', 3, '10', 90, 'Mentón abajo, aprieta arriba.', 'Glúteo'),
+      e('Buenos días con barra', 3, '10', 90, 'Peso ligero; rodillas suaves.', 'Femoral y espalda baja'),
+      e('Prensa con pies altos', 3, '12', 75, 'Pies arriba en la plataforma = más femoral y glúteo.', 'Femoral y glúteo'),
+      e('Elevación de talones sentado', 3, '15', 45, 'Sóleo.', 'Pantorrillas'),
+    ],
+  }),
+  r('piernas', 'gym', 'Avanzado', 1, {
+    titulo: 'Gigantes de Anac (frontal + trasera)', minutos: 70, objetivo: 'Fuerza',
+    descripcion: 'Sentadilla trasera pesada y sentadilla frontal de volumen. Para quien ya domina ambas con buena técnica.',
+    calentamiento: ['5 min de remo', 'Movilidad de tobillo y cadera', 'Sentadilla: barra x 10, 40% x 5, 60% x 3, 75% x 2'],
+    ejercicios: [
+      e('Sentadilla trasera', 5, '3', 180, '85% de tu máximo. Profundidad completa.', 'Cuádriceps y glúteo'),
+      e('Sentadilla frontal', 3, '6', 150, 'Codos altos.', 'Cuádriceps'),
+      e('Peso muerto rumano', 3, '8', 120, 'Pesado y controlado.', 'Femoral'),
+      e('Zancadas caminando con barra', 3, '10 por lado', 90, 'Pasos largos.', 'Cuádriceps y glúteo'),
+      e('Curl nórdico', 3, '5', 120, 'Pies sujetos en el banco o la máquina.', 'Femoral'),
+      e('Elevación de talones de pie pesada', 4, '10', 60, 'Pausa abajo.', 'Pantorrillas'),
+    ],
+  }),
+  r('piernas', 'gym', 'Avanzado', 2, {
+    titulo: 'El horno de fuego (pierna HIT)', minutos: 50, objetivo: 'Hipertrofia',
+    descripcion: 'Pocas series pero llevadas al límite con descendentes y pausas. Ten un compañero cerca. Como los tres jóvenes en el horno: firmes en el fuego.',
+    calentamiento: ['5 min de bicicleta', 'Extensión ligera x 20', 'Prensa ligera x 15'],
+    ejercicios: [
+      e('Extensión de piernas (pre-fatiga)', 2, '15 + descendente', 60, 'Al fallar, baja peso a la mitad y sigue.', 'Cuádriceps'),
+      e('Sentadilla hack', 3, '8-10', 150, 'Baja profundo, sin bloquear arriba.', 'Cuádriceps'),
+      e('Prensa 20 repeticiones', 1, '20', 120, 'Peso de 10 repeticiones: respira entre ellas, pero llega a 20.', 'Cuádriceps'),
+      e('Curl femoral rest-pause', 2, '10 + 4 + 3', 90, '15 s de pausa entre bloques.', 'Femoral'),
+      e('Zancada búlgara con mancuernas', 2, '10 por lado', 90, 'Pesado.', 'Cuádriceps y glúteo'),
+      e('Elevación de talones 3 ángulos', 2, '10 + 10 + 10', 60, 'Puntas adentro, al frente y afuera.', 'Pantorrillas'),
+    ],
+  }),
+];

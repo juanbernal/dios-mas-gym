@@ -1,0 +1,160 @@
+import type { Rutina } from '../rutinas';
+import { e, r } from './_e';
+
+export const HOMBROS_V4: Rutina[] = [
+  // ── Casa ──
+  r('hombros', 'casa', 'Principiante', 1, {
+    titulo: 'Hombros sanos', minutos: 18, objetivo: 'Movilidad',
+    descripcion: 'Rutina de cuidado: fortalece el manguito rotador y la espalda alta para que los hombros no duelan al entrenar ni al trabajar.',
+    calentamiento: ['1 min de círculos de brazos grandes', '10 encogimientos de hombros', '10 rotaciones de cuello suaves'],
+    ejercicios: [
+      e('Rotación externa con botella acostado de lado', 3, '12 por lado', 30, 'Codo pegado a la cintura; peso muy ligero.', 'Manguito rotador'),
+      e('Elevaciones Y en el piso', 3, '10', 30, 'Boca abajo, pulgares arriba.', 'Hombro posterior'),
+      e('Ángeles en la pared', 3, '10', 30, 'Lento.', 'Hombros'),
+      e('Elevaciones frontales con botellas', 3, '12', 45, 'Hasta la altura de los ojos.', 'Hombro frontal'),
+      e('Elevaciones laterales con botellas', 3, '12', 45, 'Codos suaves, como vertiendo agua.', 'Hombro lateral'),
+      e('Estiramiento cruzado de hombro', 2, '30 s por lado', 15, 'Brazo cruzado al pecho.', 'Hombros'),
+    ],
+  }),
+  r('hombros', 'casa', 'Principiante', 2, {
+    titulo: 'Las manos de Moisés', minutos: 20, objetivo: 'Resistencia',
+    descripcion: 'Mientras Moisés sostenía las manos en alto, Israel vencía (Éxodo 17). Resistencia de hombros con isométricos y circuitos sin equipo.',
+    calentamiento: ['1 min de jumping jacks sin salto', '10 círculos de brazos por lado', '10 toques de hombro de rodillas'],
+    ejercicios: [
+      e('Brazos en alto sostenidos', 3, '30 s', 30, 'Brazos estirados arriba, sin bajar.', 'Hombros'),
+      e('Círculos pequeños con brazos laterales', 3, '30 s', 30, 'Brazos a la altura del hombro.', 'Hombro lateral'),
+      e('Lagartijas pica de rodillas', 3, '8', 60, 'Cadera alta, cabeza entre las manos.', 'Hombros'),
+      e('Toques de hombro en plancha', 3, '10 por lado', 45, 'Rodillas abajo si hace falta.', 'Hombros y abdomen'),
+      e('Press arriba con botellas', 3, '12', 45, 'De pie, abdomen firme.', 'Hombros'),
+      e('Boxeo de sombra hacia arriba', 2, '30 s', 30, 'Golpes al techo.', 'Hombros y cardio'),
+    ],
+  }),
+  r('hombros', 'casa', 'Intermedio', 1, {
+    titulo: 'Pica y press', minutos: 28, objetivo: 'Fuerza',
+    descripcion: 'La lagartija pica es el press militar sin pesas. Combínala con mochila para unos hombros fuertes en casa.',
+    calentamiento: ['2 min de saltos', '10 dislocaciones con toalla', '10 lagartijas pica fáciles'],
+    ejercicios: [
+      e('Lagartijas pica', 4, '8-10', 75, 'Cabeza llega delante de las manos formando un triángulo.', 'Hombros'),
+      e('Lagartijas pica con pies elevados', 3, '6-8', 90, 'Pies en silla.', 'Hombros'),
+      e('Press arriba con mochila', 3, '10-12', 60, 'De pie; mochila agarrada de los lados.', 'Hombros'),
+      e('Elevaciones laterales con garrafas', 3, '12-15', 45, 'Controla la bajada.', 'Hombro lateral'),
+      e('Pájaros con botellas (inclinado)', 3, '15', 45, 'Torso paralelo al piso.', 'Hombro posterior'),
+      e('Plancha alta a perro boca abajo', 2, '10', 45, 'Fluido.', 'Hombros'),
+    ],
+  }),
+  r('hombros', 'casa', 'Intermedio', 2, {
+    titulo: '21 del peregrino', minutos: 25, objetivo: 'Hipertrofia',
+    descripcion: 'Series 21 para hombro: 7 repeticiones de medio rango abajo, 7 de medio rango arriba y 7 completas. Arde, pero funciona.',
+    calentamiento: ['1 min de círculos de brazos', '10 elevaciones sin peso', '10 rotaciones externas'],
+    ejercicios: [
+      e('Elevaciones laterales 21', 3, '7 + 7 + 7', 75, 'Botellas o garrafas ligeras.', 'Hombro lateral'),
+      e('Elevaciones frontales 21', 3, '7 + 7 + 7', 75, 'Alterna brazos si es necesario.', 'Hombro frontal'),
+      e('Pájaros 21', 3, '7 + 7 + 7', 75, 'Inclinado al frente.', 'Hombro posterior'),
+      e('Press Arnold con botellas', 3, '12', 60, 'Gira las palmas al subir.', 'Hombros'),
+      e('Lagartijas pica', 2, 'Al fallo', 60, 'Final.', 'Hombros'),
+    ],
+  }),
+  r('hombros', 'casa', 'Avanzado', 1, {
+    titulo: 'Contra la pared (pino)', minutos: 35, objetivo: 'Fuerza',
+    descripcion: 'Lagartijas en pino contra la pared y sus progresiones. Para quien ya sostiene 30 s de pino en la pared.',
+    calentamiento: ['2 min de trote', 'Muñecas: 10 círculos y estiramientos', '10 lagartijas pica', 'Pino en la pared 20 s'],
+    ejercicios: [
+      e('Lagartijas en pino contra la pared', 5, '3-6', 120, 'Cabeza toca un cojín; codos a 45°.', 'Hombros'),
+      e('Negativas en pino', 3, '3', 120, 'Baja en 5 s.', 'Hombros'),
+      e('Caminata de pared (wall walk)', 3, '3', 90, 'Pecho hacia la pared, sube y baja caminando con las manos.', 'Hombros y abdomen'),
+      e('Press arriba con mochila pesada', 3, '8', 90, 'De pie.', 'Hombros'),
+      e('Elevaciones laterales lentas', 3, '12', 45, '3 s subiendo, 3 s bajando.', 'Hombro lateral'),
+      e('Sostener pino en la pared', 1, 'Al fallo', 0, 'Final.', 'Hombros'),
+    ],
+  }),
+  r('hombros', 'casa', 'Avanzado', 2, {
+    titulo: 'Cien laterales', minutos: 30, objetivo: 'Hipertrofia',
+    descripcion: 'Volumen alto con lo que hay en casa: 100 elevaciones laterales partidas como puedas, más trabajo de hombro posterior y press.',
+    calentamiento: ['2 min de saltos', '10 dislocaciones con toalla', '15 laterales sin peso'],
+    ejercicios: [
+      e('Press arriba con mochila', 4, '10', 75, 'Pesado.', 'Hombros'),
+      e('Elevaciones laterales: reto de 100', 1, '100', 0, 'Pártelas en mini series con 10 s de pausa.', 'Hombro lateral'),
+      e('Pájaros con garrafas', 4, '15', 45, 'Lento.', 'Hombro posterior'),
+      e('Lagartijas pica con pies elevados', 3, '8-10', 75, 'Pies en silla.', 'Hombros'),
+      e('Remo al mentón con mochila', 3, '12', 45, 'Codos a la altura del hombro, no más.', 'Hombro lateral y trapecio'),
+      e('Brazos en alto sostenidos con botellas', 1, 'Al fallo', 0, 'Cierre.', 'Hombros'),
+    ],
+  }),
+  // ── Gym ──
+  r('hombros', 'gym', 'Principiante', 1, {
+    titulo: 'Máquina y mancuerna', minutos: 40, objetivo: 'Técnica',
+    descripcion: 'Press en máquina para aprender el movimiento y mancuernas ligeras para las tres caras del hombro.',
+    calentamiento: ['5 min de elíptica', 'Rotaciones con liga x 15', 'Press en máquina ligero x 12'],
+    ejercicios: [
+      e('Press de hombro en máquina', 3, '10-12', 75, 'Espalda pegada al respaldo.', 'Hombros'),
+      e('Elevaciones laterales con mancuernas', 3, '12', 45, 'Ligero y estricto.', 'Hombro lateral'),
+      e('Pájaros en máquina (pec deck invertido)', 3, '12', 45, 'Brazos abiertos hacia atrás.', 'Hombro posterior'),
+      e('Elevaciones frontales con disco', 2, '12', 45, 'Disco agarrado con las dos manos.', 'Hombro frontal'),
+      e('Face pull', 3, '15', 45, 'Codos altos.', 'Hombro posterior'),
+      e('Estiramiento de hombros', 2, '30 s', 15, 'Brazo cruzado y luego detrás de la cabeza.', 'Hombros'),
+    ],
+  }),
+  r('hombros', 'gym', 'Principiante', 2, {
+    titulo: 'Poleas para el hombro', minutos: 35, objetivo: 'Hipertrofia',
+    descripcion: 'Las poleas dan tensión todo el recorrido y son amables con las articulaciones. Buena opción si las mancuernas te molestan.',
+    calentamiento: ['5 min de remo suave', 'Rotación externa en polea x 12 por lado'],
+    ejercicios: [
+      e('Elevación lateral en polea a un brazo', 3, '12 por lado', 45, 'Cable cruza por delante del cuerpo.', 'Hombro lateral'),
+      e('Elevación frontal en polea con cuerda', 3, '12', 45, 'Hasta los ojos.', 'Hombro frontal'),
+      e('Face pull', 3, '15', 45, 'Jala a la frente.', 'Hombro posterior'),
+      e('Press de hombro en máquina', 3, '12', 75, 'Controlado.', 'Hombros'),
+      e('Remo al mentón en polea', 2, '12', 45, 'Barra recta, codos a la altura del hombro.', 'Hombro y trapecio'),
+    ],
+  }),
+  r('hombros', 'gym', 'Intermedio', 1, {
+    titulo: 'Press militar de pie', minutos: 50, objetivo: 'Fuerza',
+    descripcion: 'El press militar de pie construye hombros y zona media fuertes. Aquí lo trabajas pesado y luego completas con volumen.',
+    calentamiento: ['5 min de remo', 'Dislocaciones con palo x 10', 'Press con barra sola x 10', '50% x 5'],
+    ejercicios: [
+      e('Press militar de pie con barra', 5, '5', 150, 'Glúteo y abdomen apretados; cabeza atrás y adelante.', 'Hombros'),
+      e('Press con mancuernas sentado', 3, '10', 90, 'Sin chocar arriba.', 'Hombros'),
+      e('Elevaciones laterales', 4, '12-15', 45, 'Última serie descendente.', 'Hombro lateral'),
+      e('Pájaros con mancuernas en banco inclinado', 3, '15', 45, 'Pecho en el banco.', 'Hombro posterior'),
+      e('Encogimientos con barra', 3, '12', 60, 'Pausa arriba.', 'Trapecio'),
+      e('Rotación externa en polea', 2, '15 por lado', 30, 'Cuidado del hombro.', 'Manguito rotador'),
+    ],
+  }),
+  r('hombros', 'gym', 'Intermedio', 2, {
+    titulo: 'Hombros 3D', minutos: 45, objetivo: 'Hipertrofia',
+    descripcion: 'Superseries que golpean las tres cabezas del hombro: frontal, lateral y posterior. Pocos descansos, mucho bombeo.',
+    calentamiento: ['5 min de elíptica', 'Face pull x 15', 'Laterales ligeras x 15'],
+    ejercicios: [
+      e('A1. Press Arnold', 4, '10', 0, 'Pasa al A2.', 'Hombros'),
+      e('A2. Elevaciones laterales', 4, '12', 90, 'Mismas mancuernas o más ligeras.', 'Hombro lateral'),
+      e('B1. Pájaros en máquina', 3, '15', 0, 'Pasa al B2.', 'Hombro posterior'),
+      e('B2. Face pull', 3, '15', 75, 'Codos altos.', 'Hombro posterior'),
+      e('C1. Elevación frontal con barra Z', 3, '12', 0, 'Pasa al C2.', 'Hombro frontal'),
+      e('C2. Elevación lateral en polea', 3, '12 por lado', 75, 'Tensión constante.', 'Hombro lateral'),
+    ],
+  }),
+  r('hombros', 'gym', 'Avanzado', 1, {
+    titulo: 'Pilares de Sansón', minutos: 60, objetivo: 'Fuerza',
+    descripcion: 'Press tras empuje (push press) y press militar pesados: potencia y fuerza de hombro. Usa jaula o soportes.',
+    calentamiento: ['5 min de remo', 'Dislocaciones con palo', 'Press militar: barra x 10, 50% x 5, 70% x 3'],
+    ejercicios: [
+      e('Push press', 5, '3', 150, 'Pequeño impulso con las piernas y empuja explosivo.', 'Hombros (potencia)'),
+      e('Press militar estricto', 4, '6', 150, 'Sin impulso.', 'Hombros'),
+      e('Press con mancuerna a un brazo de pie', 3, '8 por lado', 90, 'No te inclines.', 'Hombros y abdomen'),
+      e('Elevaciones laterales pesadas con trampa controlada', 3, '10', 60, 'Un poco de impulso arriba, bajada lenta.', 'Hombro lateral'),
+      e('Remo al mentón agarre ancho', 3, '10', 60, 'Barra o polea.', 'Hombro lateral y trapecio'),
+      e('Face pull pesado', 3, '12', 45, 'Salud del hombro.', 'Hombro posterior'),
+    ],
+  }),
+  r('hombros', 'gym', 'Avanzado', 2, {
+    titulo: 'Fuego lateral (FST-7)', minutos: 50, objetivo: 'Hipertrofia',
+    descripcion: 'Termina con 7 series de 10-12 elevaciones laterales con solo 30 s de descanso para estirar la fascia y bombear al máximo.',
+    calentamiento: ['5 min de elíptica', 'Rotaciones con liga x 15', 'Press en máquina ligero x 12'],
+    ejercicios: [
+      e('Press con mancuernas sentado', 4, '8-10', 120, 'Pesado.', 'Hombros'),
+      e('Press en máquina', 3, '10-12', 90, 'Última serie rest-pause.', 'Hombros'),
+      e('Pájaros con mancuernas', 4, '15', 45, 'Sin balanceo.', 'Hombro posterior'),
+      e('Elevación frontal con cuerda en polea', 3, '12', 45, 'Lento.', 'Hombro frontal'),
+      e('FST-7: elevaciones laterales en máquina o polea', 7, '10-12', 30, 'Solo 30 s de descanso; bebe agua.', 'Hombro lateral'),
+    ],
+  }),
+];
