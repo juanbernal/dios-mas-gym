@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Diosmasgym → Musixmatch (puente de letras)
 // @namespace    https://www.diosmasgym.com
-// @version      1.2.2
+// @version      1.3.0
 // @description  Lleva la letra que eliges en Admin > Letras al editor de Musixmatch Pro. Tú la revisas y la envías.
 // @match        https://www.diosmasgym.com/*
 // @match        https://diosmasgym.com/*
@@ -28,7 +28,7 @@
  */
 (function () {
   'use strict';
-  const VERSION = '1.2.2';
+  const VERSION = '1.3.0';
   const CLAVE = 'dmg_letra_musixmatch';
   const CLAVE_FALTANTES = 'dmg_faltantes_musixmatch'; // canciones sin letra según Musixmatch Pro
   const VIGENCIA = 24 * 60 * 60 * 1000; // una letra preparada vale por un día
@@ -249,22 +249,56 @@
     for (let i = 0; i < lineas.length - 1; i++) if (/ · \d{4}$/.test(lineas[i + 1])) { titulos.push(lineas[i]); i++; }
     return [...new Set(titulos)];
   };
+  // Página Distribute: cada lanzamiento (de la más nueva a la más vieja) se abre para ver sus canciones
+  // y se guardan las que dicen "Lyrics not sent". Aquí salen las canciones de la distribuidora nueva.
+  const enDistribute = () => /^\/artist\/distribute\/artist\//.test(location.pathname);
+  const RE_LANZAMIENTO = /^\d+ songs? • /;
+  const leerDistribute = async () => {
+    const vistos = new Map(); // título -> estado, en el orden de la página
+    const leer = () => {
+      const L = document.body.innerText.split('\n').map((x) => x.trim()).filter(Boolean);
+      let dentro = false;
+      for (let i = 0; i < L.length - 1; i++) {
+        if (RE_LANZAMIENTO.test(L[i])) { dentro = true; continue; }
+        if (dentro && /^lyrics not sent$/i.test(L[i + 1]) && !RE_LANZAMIENTO.test(L[i]) && !vistos.has(L[i])) vistos.set(L[i], 'falta');
+      }
+    };
+    // Bajar hasta el final para que carguen todos los lanzamientos
+    for (let i = 0, antes = -1; i < 40; i++) {
+      window.scrollTo(0, document.body.scrollHeight);
+      await new Promise((r) => setTimeout(r, 700));
+      const n = document.body.innerText.length; if (n === antes) break; antes = n;
+    }
+    const cabeceras = [...document.querySelectorAll('body *')]
+      .filter((e) => e.children.length === 0 && !host.contains(e) && RE_LANZAMIENTO.test((e.textContent || '').trim()));
+    let k = 0;
+    for (const c of cabeceras) {
+      let t = c.parentElement;
+      for (let i = 0; i < 4 && t; i++) { if (getComputedStyle(t).cursor === 'pointer') break; t = t.parentElement; }
+      leer(); if (t) t.click();
+      await new Promise((r) => setTimeout(r, 1200));
+      leer();
+      msg(`Revisando lanzamientos… ${++k}/${cabeceras.length}`);
+    }
+    return [...vistos.keys()];
+  };
+
   $('f').onclick = async () => {
     const v = ventanaFaltantes();
-    if (!v) { msg('Abre primero "See the … missing lyrics" en tu inicio de Musixmatch Pro.'); return; }
+    if (!v && !enDistribute()) { msg('Abre "Distribute" en Musixmatch Pro (o "See the … missing lyrics" en tu inicio).'); return; }
     $('f').disabled = true; msg('Leyendo la lista completa…');
-    const titulos = await leerFaltantes(v);
+    const titulos = v ? await leerFaltantes(v) : await leerDistribute();
     $('f').disabled = false;
     if (!titulos.length) { msg('No pude leer canciones en esa lista.'); return; }
     // Si en las últimas horas leíste la lista de otro artista (Diosmasgym / Juan 614), se juntan
     const previa = GM_getValue(CLAVE_FALTANTES, null);
     const juntar = previa && Array.isArray(previa.titulos) && Date.now() - (previa.ts || 0) < 6 * 60 * 60 * 1000;
-    const todas = juntar ? [...new Set([...previa.titulos, ...titulos])] : titulos;
+    const todas = juntar ? [...new Set([...titulos, ...previa.titulos])] : titulos; // lo recién leído va primero
     GM_setValue(CLAVE_FALTANTES, { titulos: todas, ts: Date.now() });
     msg(`Listo: ${titulos.length} canciones de esta lista${juntar ? ` (${todas.length} en total con la anterior)` : ''}. Abre Admin > Letras en diosmasgym.com para verlas.`);
   };
   setInterval(() => {
-    const hay = !!ventanaFaltantes();
+    const hay = enDistribute() || !!ventanaFaltantes();
     $('f').style.display = hay ? '' : 'none';
     if (hay && $('panel').style.display === 'none') { $('panel').style.display = ''; $('abrir').style.display = 'none'; }
   }, 1500);

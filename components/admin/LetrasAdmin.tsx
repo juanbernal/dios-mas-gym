@@ -5,7 +5,7 @@ import { invalidateSavedLyricsCache, fetchMusicCatalog } from '../../services/mu
 import { MusicItem } from '../../types';
 import { limpiarLetra, quitarTimestamps } from '../../services/limpiadorLetras';
 import KaraokeEditor from './KaraokeEditor';
-import { EstadoMxm, FaltantesMxm, URL_SCRIPT_PUENTE, enListaFaltantes, guardarEstadoMxm, guardarFaltantesMxm, leerEstadosMxm, normTitulo, prepararParaMusixmatch, revisarEnMxm, urlMusixmatch, versionPuente } from '../../services/musixmatch';
+import { EstadoMxm, FaltantesMxm, URL_SCRIPT_PUENTE, enListaFaltantes, posicionEnFaltantes, guardarEstadoMxm, guardarFaltantesMxm, leerEstadosMxm, normTitulo, prepararParaMusixmatch, revisarEnMxm, urlMusixmatch, versionPuente } from '../../services/musixmatch';
 
 // Módulo de Letras: ver, editar, corregir, cambiar de artista, subir y borrar
 // todas las letras publicadas en la web (/api/lyrics + Google Sheets).
@@ -99,13 +99,16 @@ const LetrasAdmin: React.FC = () => {
         return () => window.removeEventListener('message', alAvisar);
     }, []);
     const normFaltantes = useMemo(() => (faltantesMxm?.titulos || []).map(normTitulo).filter(Boolean), [faltantesMxm]);
-    // Estado en Musixmatch: un cambio a mano más nuevo que la lista manda; si no, lo dice la lista de Musixmatch Pro
+    // Estado en Musixmatch: un cambio a mano más nuevo que la lista manda; si está en la lista de Musixmatch Pro
+    // es "falta". Lo que no viene en la lista queda sin dato (no se puede saber si ya está)
     const estadoMxm = (l: Letra): string => {
         const e = estadosMxm[l.id];
         if (!faltantesMxm) return e?.estado || '';
         if (e?.estado && (e.fecha || 0) > faltantesMxm.ts) return e.estado;
-        return enListaFaltantes(l.title, normFaltantes) ? 'falta' : 'publicada';
+        if (enListaFaltantes(l.title, normFaltantes)) return 'falta';
+        return e?.estado === 'falta' ? '' : (e?.estado || '');
     };
+    const faltaMxm = (l: Letra) => faltantesMxm ? estadoMxm(l) === 'falta' : !['enviada', 'publicada'].includes(estadoMxm(l));
 
     const cambiarEstadoMxm = async (l: Letra, estado: NonNullable<EstadoMxm['estado']>) => {
         try {
@@ -253,9 +256,13 @@ const LetrasAdmin: React.FC = () => {
         return letras
             .filter(l => filtroArtista === 'TODOS' || l.artist === filtroArtista)
             .filter(l => filtroEstado === 'TODOS' || l.status === filtroEstado)
-            .filter(l => filtroMxm === 'TODOS' || (filtroMxm === 'falta' ? !['enviada', 'publicada'].includes(estadoMxm(l)) : estadoMxm(l) === filtroMxm))
+            .filter(l => filtroMxm === 'TODOS' || (filtroMxm === 'falta' ? faltaMxm(l) : estadoMxm(l) === filtroMxm))
             .filter(l => !t || l.title.toLowerCase().includes(t) || l.artist.toLowerCase().includes(t) || l.content.toLowerCase().includes(t) || (l.album || '').toLowerCase().includes(t))
-            .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            .sort((a, b) => {
+                // "Faltan en Musixmatch": primero las canciones más nuevas (orden de la lista de Musixmatch Pro)
+                if (filtroMxm === 'falta' && faltantesMxm) return posicionEnFaltantes(a.title, normFaltantes) - posicionEnFaltantes(b.title, normFaltantes);
+                return (b.date || '').localeCompare(a.date || '');
+            });
     }, [letras, busqueda, filtroArtista, filtroEstado, filtroMxm, estadosMxm, normFaltantes]);
 
     const problemas = (l: Letra) => {
@@ -484,7 +491,7 @@ const LetrasAdmin: React.FC = () => {
                 <div className="flex flex-wrap items-center gap-2 mb-4 px-4 py-3 rounded-2xl border border-[#ff6050]/30 bg-[#ff6050]/5 text-xs">
                     <span className="font-bold text-sm mr-1"><i className="fa-solid fa-paper-plane mr-2 text-[#ff6050]" />Musixmatch</span>
                     <span className="text-white/50">
-                        Ya están: {letras.filter(l => estadoMxm(l) === 'publicada').length} · Enviadas: {letras.filter(l => estadoMxm(l) === 'enviada').length} · Faltan: {letras.filter(l => !['enviada', 'publicada'].includes(estadoMxm(l))).length}
+                        Ya están: {letras.filter(l => estadoMxm(l) === 'publicada').length} · Enviadas: {letras.filter(l => estadoMxm(l) === 'enviada').length} · Faltan y tienes letra: {letras.filter(faltaMxm).length}
                     </span>
                     <button onClick={() => setFiltroMxm('falta')} className="px-3 py-1.5 rounded-lg bg-white/10 font-bold">Ver las que faltan</button>
                     {apiMxm ? (
@@ -508,8 +515,8 @@ const LetrasAdmin: React.FC = () => {
                     </span>
                     <p className="w-full text-white/40">
                         {faltantesMxm
-                            ? `Lista de Musixmatch Pro leída el ${new Date(faltantesMxm.ts).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })}: ${faltantesMxm.titulos.length} canciones sin letra. Para actualizarla abre "See the … missing lyrics" en Musixmatch Pro y pulsa "Llevar faltantes a mi página".`
-                            : 'Para saber cuáles faltan: en Musixmatch Pro abre "See the … missing lyrics" y pulsa "Llevar faltantes a mi página" en el panel del puente.'}
+                            ? `Lista de Musixmatch Pro leída el ${new Date(faltantesMxm.ts).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })}: ${faltantesMxm.titulos.length} canciones sin letra. Para actualizarla abre "Distribute" en Musixmatch Pro y pulsa "Llevar faltantes a mi página" en el panel del puente.`
+                            : 'Para saber cuáles faltan: en Musixmatch Pro abre "Distribute" y pulsa "Llevar faltantes a mi página" en el panel del puente.'}
                     </p>
                     {verSinEscribir && faltantesMxm && (
                         <ul className="w-full max-h-72 overflow-y-auto divide-y divide-white/5 rounded-xl border border-white/10 bg-black/40">
@@ -563,6 +570,7 @@ const LetrasAdmin: React.FC = () => {
                                                     {p.length > 0 && <span className="ml-2 text-amber-400">⚠ {p.join(', ')}</span>}
                                                     {estadoMxm(l) === 'publicada' && <span className="ml-2 text-emerald-300">● Musixmatch</span>}
                                                     {estadoMxm(l) === 'enviada' && <span className="ml-2 text-sky-300">● Enviada a Musixmatch</span>}
+                                                    {estadoMxm(l) === 'falta' && faltantesMxm && <span className="ml-2 text-amber-300">● Falta en Musixmatch</span>}
                                                 </p>
                                             </button>
                                             <button onClick={() => borrar(l)} disabled={guardando} className="text-white/30 hover:text-red-400" aria-label="Borrar"><i className="fa-solid fa-trash" /></button>
