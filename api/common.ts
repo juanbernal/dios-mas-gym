@@ -1334,6 +1334,70 @@ export default async function handler(
     }
   }
 
+  // ── Musixmatch: qué letras ya están allá y cuáles se enviaron (solo panel) ──
+  // GET                          → { estados: { [id]: EstadoMxm }, apiConfigurada }
+  // POST { op:'estado', id, estado }            → cambia el estado de una letra
+  // POST { op:'revisar', letras:[{id,title,artist}] } → pregunta a la API de Musixmatch (máx. 20 por llamada)
+  if (action === 'musixmatch') {
+    if (!verifyAdminPassword(req)) return res.status(401).json({ error: 'No autorizado' });
+    res.setHeader('Cache-Control', 'no-store');
+    if (!dbActiva()) return res.status(503).json({ error: 'La base de datos no está configurada' });
+    const DOC = 'musixmatch/estados';
+    const apiKey = (process.env.MUSIXMATCH_API_KEY || '').trim();
+    try {
+      const estados: Record<string, any> = (await dbLeerDoc<Record<string, any>>(DOC)) || {};
+      if (req.method === 'GET') return res.status(200).json({ estados, apiConfigurada: !!apiKey });
+      if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+      let body: any = req.body;
+      if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
+      const limpiarId = (v: any) => String(v ?? '').slice(0, 160);
+
+      if (body?.op === 'estado') {
+        const id = limpiarId(body.id);
+        const estado = String(body.estado || '');
+        if (!id || !['falta', 'enviada', 'publicada'].includes(estado)) return res.status(400).json({ error: 'Estado no válido' });
+        estados[id] = { ...(estados[id] || {}), estado, fecha: Date.now() };
+        await dbGuardarDoc(DOC, estados);
+        return res.status(200).json({ ok: true, estado: estados[id] });
+      }
+
+      if (body?.op === 'revisar') {
+        if (!apiKey) return res.status(400).json({ error: 'Falta la clave MUSIXMATCH_API_KEY en Vercel' });
+        const lista = (Array.isArray(body.letras) ? body.letras : []).slice(0, 20);
+        const resultado: Record<string, any> = {};
+        for (const l of lista) {
+          const id = limpiarId(l?.id);
+          const titulo = String(l?.title || '').replace(/\s*[([][^)\]]*[)\]]/g, '').trim();
+          if (!id || !titulo) continue;
+          const qs = new URLSearchParams({ q_track: titulo, q_artist: String(l?.artist || ''), apikey: apiKey });
+          try {
+            const r = await fetch(`https://api.musixmatch.com/ws/1.1/matcher.track.get?${qs}`);
+            const j: any = await r.json().catch(() => null);
+            const cod = j?.message?.header?.status_code;
+            if (cod === 401 || cod === 402) return res.status(502).json({ error: cod === 402 ? 'Se acabaron las consultas gratis de Musixmatch por hoy' : 'La clave de Musixmatch no es válida', estados });
+            const track = cod === 200 ? j?.message?.body?.track : null;
+            const previo = estados[id] || {};
+            const tieneLetra = !!(track && track.has_lyrics);
+            estados[id] = {
+              ...previo,
+              revisado: Date.now(),
+              enMusixmatch: tieneLetra,
+              url: track?.track_share_url ? String(track.track_share_url).split('?')[0] : (previo.url || ''),
+              // Si ya aparece con letra queda como publicada; si no, se conserva lo que hubiera (enviada) o "falta"
+              estado: tieneLetra ? 'publicada' : (previo.estado === 'enviada' ? 'enviada' : 'falta'),
+            };
+            resultado[id] = estados[id];
+          } catch { /* sin respuesta para esta, sigue con las demás */ }
+        }
+        await dbGuardarDoc(DOC, estados);
+        return res.status(200).json({ ok: true, resultado, estados });
+      }
+      return res.status(400).json({ error: 'Operación no válida' });
+    } catch (e: any) {
+      return res.status(500).json({ error: e?.message || 'Error con Musixmatch' });
+    }
+  }
+
   // ── Rate limiting for expensive endpoints ──────────────────────────────────
   const costlyActions = ['youtube-top', 'youtube-descriptions', 'sheet-proxy', 'image-proxy', 'smartlink-ssr', 'smartlink', 'post-ssr', 'post'];
   if (costlyActions.includes(action || '')) {
