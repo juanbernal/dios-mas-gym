@@ -93,7 +93,7 @@ const LetrasAdmin: React.FC = () => {
     const enviarAMusixmatch = async (l: Letra) => {
         if (!l.id || !l.content.trim()) { notificar('⚠️ Guarda la letra primero'); return; }
         const listo = prepararParaMusixmatch(l); // entrega la letra al script antes de abrir la pestaña
-        window.open(urlMusixmatch(l.title, l.artist, estadosMxm[l.id]?.url), '_blank', 'noopener');
+        window.open(urlMusixmatch(estadosMxm[l.id]?.commontrackId), '_blank', 'noopener');
         const { copiada } = await listo;
         notificar(puente
             ? '🎵 Letra lista en Musixmatch: haz clic en el cuadro de la letra y pulsa "Rellenar editor"'
