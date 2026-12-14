@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Diosmasgym → Musixmatch (puente de letras)
 // @namespace    https://www.diosmasgym.com
-// @version      1.2.1
+// @version      1.2.2
 // @description  Lleva la letra que eliges en Admin > Letras al editor de Musixmatch Pro. Tú la revisas y la envías.
 // @match        https://www.diosmasgym.com/*
 // @match        https://diosmasgym.com/*
@@ -28,7 +28,7 @@
  */
 (function () {
   'use strict';
-  const VERSION = '1.2.1';
+  const VERSION = '1.2.2';
   const CLAVE = 'dmg_letra_musixmatch';
   const CLAVE_FALTANTES = 'dmg_faltantes_musixmatch'; // canciones sin letra según Musixmatch Pro
   const VIGENCIA = 24 * 60 * 60 * 1000; // una letra preparada vale por un día
@@ -82,7 +82,10 @@
   // Canción abierta en el editor: un texto corto de la página que coincida con el título de una letra tuya
   const detectar = () => {
     if (!letras || !letras.length) return null;
-    const porNombre = new Map(letras.map((l) => [l.n, l]));
+    // Una letra que se llama como el artista ("Diosmasgym") no cuenta: ese texto sale en todas las páginas
+    const artistas = new Set(letras.map((l) => norm(l.artista)).concat(['diosmasgym', 'juan614']));
+    const candidatas = letras.filter((l) => !artistas.has(l.n));
+    const porNombre = new Map(candidatas.map((l) => [l.n, l]));
     const textos = [...document.querySelectorAll('body *')]
       .filter((e) => e.children.length === 0 && !host.contains(e))
       .map((e) => (e.textContent || '').trim()).filter((t) => t.length > 1 && t.length < 120);
@@ -90,13 +93,26 @@
     for (const t of textos) {
       const nt = norm(t); if (nt.length < 6) continue;
       // Títulos recortados ("No estas solo.. Dios te…"): solo si casi todo el título coincide
-      const l = letras.find((x) => {
+      const l = candidatas.find((x) => {
         const corto = Math.min(x.n.length, nt.length), largo = Math.max(x.n.length, nt.length);
         return corto >= 8 && corto / largo >= 0.7 && (nt.startsWith(x.n) || x.n.startsWith(nt));
       });
       if (l) return l;
     }
     return null;
+  };
+
+  // ¿Algún texto corto de la página es este título (o casi)?
+  const enPagina = (n) => {
+    if (!n) return false;
+    return [...document.querySelectorAll('body *')]
+      .filter((e) => e.children.length === 0 && !host.contains(e))
+      .some((e) => {
+        const t = (e.textContent || '').trim(); if (t.length < 2 || t.length > 120) return false;
+        const nt = norm(t); if (nt === n) return true;
+        const corto = Math.min(nt.length, n.length), largo = Math.max(nt.length, n.length);
+        return corto >= 8 && corto / largo >= 0.7 && (nt.startsWith(n) || n.startsWith(nt));
+      });
   };
 
   const esEditable = (el) => !!el && el.nodeType === 1 && (
@@ -275,7 +291,16 @@
       if (manual) return;
       const ruta = location.href;
       const det = enEditor() ? detectar() : null;
-      if (det && (!actual || actual.n !== det.n)) elegir(det, false);
+      // La letra enviada desde tu panel manda si su título aparece en la canción abierta
+      const enviadaAqui = enviada && enEditor() && enPagina(norm(enviada.titulo));
+      if (det && !enviadaAqui && (!actual || actual.n !== det.n)) elegir(det, false);
+      else if (enviadaAqui && actual && actual.n !== norm(enviada.titulo)) elegir({ titulo: enviada.titulo, artista: enviada.artista, letra: enviada.letra, n: norm(enviada.titulo) }, false);
+      // Aviso si la letra elegida no parece ser de la canción abierta
+      if (actual && enEditor()) {
+        const ok = enPagina(actual.n);
+        $('titulo').style.color = ok ? '' : '#ffb020';
+        if (!ok) msg('⚠ Esta letra no parece ser de la canción abierta. Revisa antes de rellenar.');
+      }
       else if (!det && !actual && enEditor() && ruta !== ultimaRuta) elegir(null, false);
       ultimaRuta = ruta;
     };
