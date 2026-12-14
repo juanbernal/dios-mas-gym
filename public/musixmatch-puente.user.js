@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Diosmasgym → Musixmatch (puente de letras)
 // @namespace    https://www.diosmasgym.com
-// @version      1.1.0
+// @version      1.1.1
 // @description  Lleva la letra que eliges en Admin > Letras al editor de Musixmatch Pro. Tú la revisas y la envías.
 // @match        https://www.diosmasgym.com/*
 // @match        https://diosmasgym.com/*
@@ -28,7 +28,7 @@
  */
 (function () {
   'use strict';
-  const VERSION = '1.1.0';
+  const VERSION = '1.1.1';
   const CLAVE = 'dmg_letra_musixmatch';
   const VIGENCIA = 24 * 60 * 60 * 1000; // una letra preparada vale por un día
 
@@ -79,7 +79,11 @@
     for (const t of textos) { const l = porNombre.get(norm(t)); if (l) return l; }
     for (const t of textos) {
       const nt = norm(t); if (nt.length < 6) continue;
-      const l = letras.find((x) => x.n.length >= 6 && (nt.startsWith(x.n) || x.n.startsWith(nt)));
+      // Títulos recortados ("No estas solo.. Dios te…"): solo si casi todo el título coincide
+      const l = letras.find((x) => {
+        const corto = Math.min(x.n.length, nt.length), largo = Math.max(x.n.length, nt.length);
+        return corto >= 8 && corto / largo >= 0.7 && (nt.startsWith(x.n) || x.n.startsWith(nt));
+      });
       if (l) return l;
     }
     return null;
