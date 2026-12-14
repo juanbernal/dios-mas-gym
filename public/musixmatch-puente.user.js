@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Diosmasgym → Musixmatch (puente de letras)
 // @namespace    https://www.diosmasgym.com
-// @version      1.1.1
+// @version      1.2.0
 // @description  Lleva la letra que eliges en Admin > Letras al editor de Musixmatch Pro. Tú la revisas y la envías.
 // @match        https://www.diosmasgym.com/*
 // @match        https://diosmasgym.com/*
@@ -28,17 +28,26 @@
  */
 (function () {
   'use strict';
-  const VERSION = '1.1.1';
+  const VERSION = '1.2.0';
   const CLAVE = 'dmg_letra_musixmatch';
+  const CLAVE_FALTANTES = 'dmg_faltantes_musixmatch'; // canciones sin letra según Musixmatch Pro
   const VIGENCIA = 24 * 60 * 60 * 1000; // una letra preparada vale por un día
 
   // ── Lado Diosmasgym: recibir la letra del panel ──
   if (!/musixmatch\.com$/.test(location.hostname)) {
     document.documentElement.dataset.dmgMxmPuente = VERSION;
     window.postMessage({ fuente: 'dmg-puente', tipo: 'musixmatch-puente-listo', version: VERSION }, location.origin);
+    // Lista de faltantes leída en Musixmatch Pro: se entrega al panel cuando la pide
+    const darFaltantes = () => {
+      const f = GM_getValue(CLAVE_FALTANTES, null);
+      if (f && Array.isArray(f.titulos)) window.postMessage({ fuente: 'dmg-puente', tipo: 'musixmatch-faltantes', titulos: f.titulos, ts: f.ts }, location.origin);
+    };
+    darFaltantes();
     window.addEventListener('message', (e) => {
       const d = e.data;
-      if (e.source !== window || !d || d.fuente !== 'dmg-admin' || d.tipo !== 'musixmatch-letra') return;
+      if (e.source !== window || !d || d.fuente !== 'dmg-admin') return;
+      if (d.tipo === 'pedir-faltantes') { darFaltantes(); return; }
+      if (d.tipo !== 'musixmatch-letra') return;
       if (typeof d.letra !== 'string' || !d.letra.trim()) return;
       GM_setValue(CLAVE, { titulo: String(d.titulo || ''), artista: String(d.artista || ''), letra: d.letra, ts: Date.now() });
     });
@@ -166,6 +175,7 @@
         <button id="c" disabled>Copiar</button>
         <button id="h" title="Minimizar">–</button>
       </div>
+      <button class="x" id="f" style="display:none;margin-top:8px;width:100%">📥 Llevar faltantes a mi página</button>
       <input id="q" placeholder="¿Otra canción? Busca tu letra…">
       <ul id="lista"></ul>
       <p class="m" id="m"></p>
@@ -199,6 +209,49 @@
   $('c').onclick = () => { if (actual) { GM_setClipboard(actual.letra, 'text'); msg('Copiada. Pégala con Ctrl+V.'); } };
   $('h').onclick = () => { $('panel').style.display = 'none'; $('abrir').style.display = ''; };
   $('abrir').onclick = () => { $('panel').style.display = ''; $('abrir').style.display = 'none'; };
+  // ── Lista "Missing lyrics or sync" de Musixmatch Pro → Admin > Letras ──
+  const RE_FALTANTES = /^(missing lyrics|letras faltantes|faltan letras)/i;
+  const ventanaFaltantes = () => {
+    const h = [...document.querySelectorAll('body *')].find((e) => e.children.length === 0 && !host.contains(e) && RE_FALTANTES.test((e.textContent || '').trim()));
+    let d = h;
+    for (let i = 0; i < 8 && d; i++) { if ((d.innerText || '').length > 300) return d; d = d.parentElement; }
+    return null;
+  };
+  const leerFaltantes = async (v) => {
+    const sc = [v, ...v.querySelectorAll('*')].find((e) => e.scrollHeight > e.clientHeight + 20 && /auto|scroll/.test(getComputedStyle(e).overflowY));
+    let antes = -1;
+    for (let i = 0; i < 150; i++) { // bajar hasta que ya no cargue más
+      if (sc) sc.scrollTop = sc.scrollHeight;
+      await new Promise((r) => setTimeout(r, 600));
+      const n = v.innerText.length;
+      if (n === antes && i > 4) break;
+      antes = n;
+    }
+    const lineas = v.innerText.split('\n').map((x) => x.trim()).filter(Boolean);
+    const titulos = [];
+    for (let i = 0; i < lineas.length - 1; i++) if (/ · \d{4}$/.test(lineas[i + 1])) { titulos.push(lineas[i]); i++; }
+    return [...new Set(titulos)];
+  };
+  $('f').onclick = async () => {
+    const v = ventanaFaltantes();
+    if (!v) { msg('Abre primero "See the … missing lyrics" en tu inicio de Musixmatch Pro.'); return; }
+    $('f').disabled = true; msg('Leyendo la lista completa…');
+    const titulos = await leerFaltantes(v);
+    $('f').disabled = false;
+    if (!titulos.length) { msg('No pude leer canciones en esa lista.'); return; }
+    // Si en las últimas horas leíste la lista de otro artista (Diosmasgym / Juan 614), se juntan
+    const previa = GM_getValue(CLAVE_FALTANTES, null);
+    const juntar = previa && Array.isArray(previa.titulos) && Date.now() - (previa.ts || 0) < 6 * 60 * 60 * 1000;
+    const todas = juntar ? [...new Set([...previa.titulos, ...titulos])] : titulos;
+    GM_setValue(CLAVE_FALTANTES, { titulos: todas, ts: Date.now() });
+    msg(`Listo: ${titulos.length} canciones de esta lista${juntar ? ` (${todas.length} en total con la anterior)` : ''}. Abre Admin > Letras en diosmasgym.com para verlas.`);
+  };
+  setInterval(() => {
+    const hay = !!ventanaFaltantes();
+    $('f').style.display = hay ? '' : 'none';
+    if (hay && $('panel').style.display === 'none') { $('panel').style.display = ''; $('abrir').style.display = 'none'; }
+  }, 1500);
+
   $('q').oninput = () => {
     const q = norm($('q').value);
     const ul = $('lista'); ul.innerHTML = '';
@@ -222,7 +275,7 @@
       const ruta = location.href;
       const det = enEditor() ? detectar() : null;
       if (det && (!actual || actual.n !== det.n)) elegir(det, false);
-      else if (!det && !actual && ruta !== ultimaRuta) elegir(null, false);
+      else if (!det && !actual && enEditor() && ruta !== ultimaRuta) elegir(null, false);
       ultimaRuta = ruta;
     };
     revisar();

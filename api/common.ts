@@ -1346,7 +1346,8 @@ export default async function handler(
     const apiKey = (process.env.MUSIXMATCH_API_KEY || '').trim();
     try {
       const estados: Record<string, any> = (await dbLeerDoc<Record<string, any>>(DOC)) || {};
-      if (req.method === 'GET') return res.status(200).json({ estados, apiConfigurada: !!apiKey });
+      const DOC_FALTANTES = 'musixmatch/faltantes';
+      if (req.method === 'GET') return res.status(200).json({ estados, apiConfigurada: !!apiKey, faltantes: (await dbLeerDoc<any>(DOC_FALTANTES)) || null });
       if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
       let body: any = req.body;
       if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
@@ -1359,6 +1360,15 @@ export default async function handler(
         estados[id] = { ...(estados[id] || {}), estado, fecha: Date.now() };
         await dbGuardarDoc(DOC, estados);
         return res.status(200).json({ ok: true, estado: estados[id] });
+      }
+
+      // Lista "Missing lyrics or sync" que el script de Tampermonkey lee en Musixmatch Pro
+      if (body?.op === 'faltantes') {
+        const titulos = (Array.isArray(body.titulos) ? body.titulos : []).map((t: any) => String(t ?? '').trim().slice(0, 200)).filter(Boolean).slice(0, 3000);
+        if (!titulos.length) return res.status(400).json({ error: 'Lista vacía' });
+        const faltantes = { titulos, ts: Number(body.ts) || Date.now() };
+        await dbGuardarDoc(DOC_FALTANTES, faltantes);
+        return res.status(200).json({ ok: true, faltantes });
       }
 
       if (body?.op === 'revisar') {
