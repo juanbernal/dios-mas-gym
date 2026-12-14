@@ -5,6 +5,7 @@ import { invalidateSavedLyricsCache, fetchMusicCatalog } from '../../services/mu
 import { MusicItem } from '../../types';
 import { limpiarLetra, quitarTimestamps } from '../../services/limpiadorLetras';
 import KaraokeEditor from './KaraokeEditor';
+import { EstadoMxm, URL_SCRIPT_PUENTE, guardarEstadoMxm, leerEstadosMxm, prepararParaMusixmatch, revisarEnMxm, urlMusixmatch, versionPuente } from '../../services/musixmatch';
 
 // Módulo de Letras: ver, editar, corregir, cambiar de artista, subir y borrar
 // todas las letras publicadas en la web (/api/lyrics + Google Sheets).
@@ -66,6 +67,54 @@ const LetrasAdmin: React.FC = () => {
     const [artistaMasivo, setArtistaMasivo] = useState('Juan 614');
     const [autoLimpiar, setAutoLimpiar] = useState(true);
     const archivoRef = useRef<HTMLInputElement>(null);
+
+    // Musixmatch: estado de cada letra (falta / enviada / publicada) y el script del navegador
+    const [estadosMxm, setEstadosMxm] = useState<Record<string, EstadoMxm>>({});
+    const [apiMxm, setApiMxm] = useState(false);
+    const [puente, setPuente] = useState('');
+    const [revisando, setRevisando] = useState('');
+    const [filtroMxm, setFiltroMxm] = useState('TODOS');
+    useEffect(() => {
+        leerEstadosMxm().then(r => { setEstadosMxm(r.estados); setApiMxm(r.apiConfigurada); }).catch(() => { /* sin base de datos */ });
+        setPuente(versionPuente());
+        const alAvisar = (e: MessageEvent) => { if (e.source === window && e.data?.tipo === 'musixmatch-puente-listo') setPuente(String(e.data.version || '1')); };
+        window.addEventListener('message', alAvisar);
+        return () => window.removeEventListener('message', alAvisar);
+    }, []);
+    const estadoMxm = (l: Letra) => estadosMxm[l.id]?.estado || '';
+
+    const cambiarEstadoMxm = async (l: Letra, estado: NonNullable<EstadoMxm['estado']>) => {
+        try {
+            const nuevo = await guardarEstadoMxm(l.id, estado);
+            setEstadosMxm(p => ({ ...p, [l.id]: nuevo }));
+        } catch (e: any) { notificar('❌ ' + e.message); }
+    };
+
+    const enviarAMusixmatch = async (l: Letra) => {
+        if (!l.id || !l.content.trim()) { notificar('⚠️ Guarda la letra primero'); return; }
+        const listo = prepararParaMusixmatch(l); // entrega la letra al script antes de abrir la pestaña
+        window.open(urlMusixmatch(l.title, l.artist, estadosMxm[l.id]?.url), '_blank', 'noopener');
+        const { copiada } = await listo;
+        notificar(puente
+            ? '🎵 Letra lista en Musixmatch: haz clic en el cuadro de la letra y pulsa "Rellenar editor"'
+            : copiada ? '📋 Letra limpia copiada: pégala en Musixmatch (instala el puente para rellenarla solo)' : '⚠️ No se pudo copiar la letra');
+        if (estadoMxm(l) !== 'publicada') cambiarEstadoMxm(l, 'enviada');
+    };
+
+    const revisarMusixmatch = async () => {
+        const lista = letras.filter(l => l.content.trim() && l.status !== 'DRAFT');
+        if (!lista.length) return;
+        if (!confirm(`¿Revisar ${lista.length} letras en Musixmatch? Usa ${lista.length} consultas de la API gratis.`)) return;
+        setRevisando(`0/${lista.length}`);
+        try {
+            const est = await revisarEnMxm(lista, (n, e) => { setRevisando(`${n}/${lista.length}`); setEstadosMxm(e); });
+            const faltan = lista.filter(l => est[l.id]?.estado !== 'publicada').length;
+            notificar(`✅ Revisadas. Faltan ${faltan} de ${lista.length} en Musixmatch`);
+        } catch (e: any) {
+            if (e.estados) setEstadosMxm(e.estados);
+            notificar('❌ ' + e.message);
+        } finally { setRevisando(''); }
+    };
 
     // Pone texto nuevo en el editor (pegado o de archivo), limpiándolo si Auto-limpiar está activo
     const ponerTexto = (texto: string, origen: string) => {
@@ -173,9 +222,10 @@ const LetrasAdmin: React.FC = () => {
         return letras
             .filter(l => filtroArtista === 'TODOS' || l.artist === filtroArtista)
             .filter(l => filtroEstado === 'TODOS' || l.status === filtroEstado)
+            .filter(l => filtroMxm === 'TODOS' || (filtroMxm === 'falta' ? !['enviada', 'publicada'].includes(estadoMxm(l)) : estadoMxm(l) === filtroMxm))
             .filter(l => !t || l.title.toLowerCase().includes(t) || l.artist.toLowerCase().includes(t) || l.content.toLowerCase().includes(t) || (l.album || '').toLowerCase().includes(t))
             .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-    }, [letras, busqueda, filtroArtista, filtroEstado]);
+    }, [letras, busqueda, filtroArtista, filtroEstado, filtroMxm, estadosMxm]);
 
     const problemas = (l: Letra) => {
         const p: string[] = [];
@@ -392,6 +442,34 @@ const LetrasAdmin: React.FC = () => {
                         <option value="LIVE">Publicadas</option>
                         <option value="DRAFT">Borradores</option>
                     </select>
+                    <select value={filtroMxm} onChange={e => setFiltroMxm(e.target.value)} className="bg-white/5 border border-white/10 rounded-xl px-3 py-2.5 text-sm">
+                        <option value="TODOS">Musixmatch: todas</option>
+                        <option value="falta">Faltan en Musixmatch</option>
+                        <option value="enviada">Enviadas (en revisión)</option>
+                        <option value="publicada">Ya están en Musixmatch</option>
+                    </select>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 mb-4 px-4 py-3 rounded-2xl border border-[#ff6050]/30 bg-[#ff6050]/5 text-xs">
+                    <span className="font-bold text-sm mr-1"><i className="fa-solid fa-paper-plane mr-2 text-[#ff6050]" />Musixmatch</span>
+                    <span className="text-white/50">
+                        Ya están: {letras.filter(l => estadoMxm(l) === 'publicada').length} · Enviadas: {letras.filter(l => estadoMxm(l) === 'enviada').length} · Faltan: {letras.filter(l => !['enviada', 'publicada'].includes(estadoMxm(l))).length}
+                    </span>
+                    <button onClick={() => setFiltroMxm('falta')} className="px-3 py-1.5 rounded-lg bg-white/10 font-bold">Ver las que faltan</button>
+                    {apiMxm ? (
+                        <button onClick={revisarMusixmatch} disabled={!!revisando} className="px-3 py-1.5 rounded-lg bg-white/10 font-bold">
+                            <i className={`fa-solid ${revisando ? 'fa-spinner fa-spin' : 'fa-magnifying-glass'} mr-1`} />{revisando ? `Revisando ${revisando}` : 'Revisar cuáles ya están'}
+                        </button>
+                    ) : (
+                        <span className="text-white/40" title="Saca una clave gratis en developer.musixmatch.com y ponla en Vercel como MUSIXMATCH_API_KEY">Para revisar solas cuáles ya están falta la clave MUSIXMATCH_API_KEY</span>
+                    )}
+                    <span className="ml-auto">
+                        {puente
+                            ? <span className="text-emerald-300 font-bold"><i className="fa-solid fa-circle-check mr-1" />Puente instalado (v{puente})</span>
+                            : <a href={URL_SCRIPT_PUENTE} target="_blank" rel="noreferrer" className="px-3 py-1.5 rounded-lg bg-[#ff6050] text-black font-bold inline-block" title="Necesitas la extensión Tampermonkey en tu navegador">
+                                <i className="fa-solid fa-plug mr-1" />Instalar puente (Tampermonkey)
+                            </a>}
+                    </span>
                 </div>
 
                 {seleccion.size > 0 && (
@@ -431,6 +509,8 @@ const LetrasAdmin: React.FC = () => {
                                                 <p className="text-xs text-white/40 truncate">
                                                     {l.artist}{l.album ? ` · ${l.album}` : ''} · {l.status === 'DRAFT' ? 'Borrador' : 'Publicada'}
                                                     {p.length > 0 && <span className="ml-2 text-amber-400">⚠ {p.join(', ')}</span>}
+                                                    {estadoMxm(l) === 'publicada' && <span className="ml-2 text-emerald-300">● Musixmatch</span>}
+                                                    {estadoMxm(l) === 'enviada' && <span className="ml-2 text-sky-300">● Enviada a Musixmatch</span>}
                                                 </p>
                                             </button>
                                             <button onClick={() => borrar(l)} disabled={guardando} className="text-white/30 hover:text-red-400" aria-label="Borrar"><i className="fa-solid fa-trash" /></button>
@@ -491,6 +571,22 @@ const LetrasAdmin: React.FC = () => {
                                 </label>
                                 {original && <button onClick={() => setEditando({ ...original })} className="px-4 py-2 rounded-xl bg-white/5 text-xs font-bold">Deshacer cambios</button>}
                             </div>
+                            {original && (
+                                <div className="flex flex-wrap items-center gap-2 p-3 rounded-xl border border-[#ff6050]/30 bg-[#ff6050]/5 text-xs">
+                                    <button onClick={() => enviarAMusixmatch(editando)} disabled={editando.content !== original.content}
+                                        title={editando.content !== original.content ? 'Guarda los cambios primero' : 'Limpia la letra, la copia y abre Musixmatch'}
+                                        className="px-4 py-2 rounded-xl bg-[#ff6050] text-black font-black uppercase disabled:opacity-40">
+                                        <i className="fa-solid fa-paper-plane mr-2" />Enviar a Musixmatch
+                                    </button>
+                                    <select value={estadoMxm(editando) || 'falta'} onChange={e => cambiarEstadoMxm(editando, e.target.value as any)} className="bg-black border border-white/15 rounded-lg px-2 py-1.5">
+                                        <option value="falta">Falta en Musixmatch</option>
+                                        <option value="enviada">Enviada (en revisión)</option>
+                                        <option value="publicada">Ya está en Musixmatch</option>
+                                    </select>
+                                    {estadosMxm[editando.id]?.url && <a href={estadosMxm[editando.id].url} target="_blank" rel="noreferrer" className="text-white/60 underline">Ver en Musixmatch</a>}
+                                    <span className="text-white/40 w-full">Tú revisas y pulsas Enviar en Musixmatch; el puente solo rellena el editor.</span>
+                                </div>
+                            )}
                             <KaraokeEditor titulo={editando.title} contenido={editando.content} notificar={notificar} />
                         </div>
                     )}
