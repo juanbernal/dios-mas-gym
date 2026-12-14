@@ -18,12 +18,36 @@ export type EstadoMxm = {
 export const URL_SCRIPT_PUENTE = '/musixmatch-puente.user.js';
 const API = '/api/common?action=musixmatch';
 
-export async function leerEstadosMxm(): Promise<{ estados: Record<string, EstadoMxm>; apiConfigurada: boolean }> {
+export type FaltantesMxm = { titulos: string[]; ts: number };
+
+export async function leerEstadosMxm(): Promise<{ estados: Record<string, EstadoMxm>; apiConfigurada: boolean; faltantes: FaltantesMxm | null }> {
     const r = await syncFetch(`${API}&_=${Date.now()}`, { cache: 'no-store' });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || `Error ${r.status}`);
-    return { estados: j.estados || {}, apiConfigurada: !!j.apiConfigurada };
+    return { estados: j.estados || {}, apiConfigurada: !!j.apiConfigurada, faltantes: j.faltantes || null };
 }
+
+export async function guardarFaltantesMxm(f: FaltantesMxm): Promise<FaltantesMxm> {
+    const r = await syncFetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'faltantes', ...f }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || `Error ${r.status}`);
+    return j.faltantes;
+}
+
+// Título comparable: sin acentos, signos ni lo que va entre paréntesis
+export const normTitulo = (t: string) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s*[([][^)\]]*[)\]]/g, '').replace(/[^a-z0-9]/g, '');
+
+// ¿Este título está en la lista de faltantes? (igual, o uno recortado que coincide casi completo)
+export const enListaFaltantes = (titulo: string, normFaltantes: string[]) => {
+    const n = normTitulo(titulo);
+    if (!n) return false;
+    return normFaltantes.some(f => {
+        if (f === n) return true;
+        const corto = Math.min(f.length, n.length), largo = Math.max(f.length, n.length);
+        return corto >= 8 && corto / largo >= 0.7 && (f.startsWith(n) || n.startsWith(f));
+    });
+};
 
 export async function guardarEstadoMxm(id: string, estado: NonNullable<EstadoMxm['estado']>): Promise<EstadoMxm> {
     const r = await syncFetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'estado', id, estado }) });

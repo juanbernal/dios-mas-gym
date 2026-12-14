@@ -5,7 +5,7 @@ import { invalidateSavedLyricsCache, fetchMusicCatalog } from '../../services/mu
 import { MusicItem } from '../../types';
 import { limpiarLetra, quitarTimestamps } from '../../services/limpiadorLetras';
 import KaraokeEditor from './KaraokeEditor';
-import { EstadoMxm, URL_SCRIPT_PUENTE, guardarEstadoMxm, leerEstadosMxm, prepararParaMusixmatch, revisarEnMxm, urlMusixmatch, versionPuente } from '../../services/musixmatch';
+import { EstadoMxm, FaltantesMxm, URL_SCRIPT_PUENTE, enListaFaltantes, guardarEstadoMxm, guardarFaltantesMxm, leerEstadosMxm, normTitulo, prepararParaMusixmatch, revisarEnMxm, urlMusixmatch, versionPuente } from '../../services/musixmatch';
 
 // Módulo de Letras: ver, editar, corregir, cambiar de artista, subir y borrar
 // todas las letras publicadas en la web (/api/lyrics + Google Sheets).
@@ -74,14 +74,38 @@ const LetrasAdmin: React.FC = () => {
     const [puente, setPuente] = useState('');
     const [revisando, setRevisando] = useState('');
     const [filtroMxm, setFiltroMxm] = useState('TODOS');
+    // Lista "Missing lyrics or sync" de Musixmatch Pro (la trae el script de Tampermonkey)
+    const [faltantesMxm, setFaltantesMxm] = useState<FaltantesMxm | null>(null);
+    const [verSinEscribir, setVerSinEscribir] = useState(false);
+    const tsFaltantes = useRef(0);
     useEffect(() => {
-        leerEstadosMxm().then(r => { setEstadosMxm(r.estados); setApiMxm(r.apiConfigurada); }).catch(() => { /* sin base de datos */ });
+        leerEstadosMxm().then(r => {
+            setEstadosMxm(r.estados); setApiMxm(r.apiConfigurada);
+            if (r.faltantes && r.faltantes.ts > tsFaltantes.current) { tsFaltantes.current = r.faltantes.ts; setFaltantesMxm(r.faltantes); }
+        }).catch(() => { /* sin base de datos */ });
         setPuente(versionPuente());
-        const alAvisar = (e: MessageEvent) => { if (e.source === window && e.data?.tipo === 'musixmatch-puente-listo') setPuente(String(e.data.version || '1')); };
+        const alAvisar = (e: MessageEvent) => {
+            if (e.source !== window || e.data?.fuente !== 'dmg-puente') return;
+            if (e.data.tipo === 'musixmatch-puente-listo') setPuente(String(e.data.version || '1'));
+            if (e.data.tipo === 'musixmatch-faltantes' && Array.isArray(e.data.titulos) && Number(e.data.ts) > tsFaltantes.current) {
+                const f: FaltantesMxm = { titulos: e.data.titulos.map(String), ts: Number(e.data.ts) };
+                tsFaltantes.current = f.ts;
+                setFaltantesMxm(f);
+                guardarFaltantesMxm(f).then(() => notificar(`📥 Lista de Musixmatch actualizada: ${f.titulos.length} canciones sin letra`)).catch(() => { /* se queda solo en pantalla */ });
+            }
+        };
         window.addEventListener('message', alAvisar);
+        window.postMessage({ fuente: 'dmg-admin', tipo: 'pedir-faltantes' }, window.location.origin);
         return () => window.removeEventListener('message', alAvisar);
     }, []);
-    const estadoMxm = (l: Letra) => estadosMxm[l.id]?.estado || '';
+    const normFaltantes = useMemo(() => (faltantesMxm?.titulos || []).map(normTitulo).filter(Boolean), [faltantesMxm]);
+    // Estado en Musixmatch: un cambio a mano más nuevo que la lista manda; si no, lo dice la lista de Musixmatch Pro
+    const estadoMxm = (l: Letra): string => {
+        const e = estadosMxm[l.id];
+        if (!faltantesMxm) return e?.estado || '';
+        if (e?.estado && (e.fecha || 0) > faltantesMxm.ts) return e.estado;
+        return enListaFaltantes(l.title, normFaltantes) ? 'falta' : 'publicada';
+    };
 
     const cambiarEstadoMxm = async (l: Letra, estado: NonNullable<EstadoMxm['estado']>) => {
         try {
@@ -215,6 +239,13 @@ const LetrasAdmin: React.FC = () => {
         setVerSinLetra(false);
     };
 
+    // Canciones que faltan en Musixmatch y que tampoco tienen letra en la web: hay que escribirlas
+    const sinEscribir = useMemo(() => {
+        if (!faltantesMxm) return [];
+        const mias = conLetra.map(l => normTitulo(l.title)).filter(Boolean);
+        return faltantesMxm.titulos.filter(t => !enListaFaltantes(t, mias));
+    }, [faltantesMxm, conLetra]);
+
     const artistasEnLista = useMemo(() => Array.from(new Set([...ARTISTAS, ...letras.map(l => l.artist)])).sort(), [letras]);
 
     const filtradas = useMemo(() => {
@@ -225,7 +256,7 @@ const LetrasAdmin: React.FC = () => {
             .filter(l => filtroMxm === 'TODOS' || (filtroMxm === 'falta' ? !['enviada', 'publicada'].includes(estadoMxm(l)) : estadoMxm(l) === filtroMxm))
             .filter(l => !t || l.title.toLowerCase().includes(t) || l.artist.toLowerCase().includes(t) || l.content.toLowerCase().includes(t) || (l.album || '').toLowerCase().includes(t))
             .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-    }, [letras, busqueda, filtroArtista, filtroEstado, filtroMxm, estadosMxm]);
+    }, [letras, busqueda, filtroArtista, filtroEstado, filtroMxm, estadosMxm, normFaltantes]);
 
     const problemas = (l: Letra) => {
         const p: string[] = [];
@@ -463,6 +494,11 @@ const LetrasAdmin: React.FC = () => {
                     ) : (
                         <span className="text-white/40" title="Saca una clave gratis en developer.musixmatch.com y ponla en Vercel como MUSIXMATCH_API_KEY">Para revisar solas cuáles ya están falta la clave MUSIXMATCH_API_KEY</span>
                     )}
+                    {faltantesMxm ? (
+                        <button onClick={() => setVerSinEscribir(v => !v)} className="px-3 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-200 font-bold">
+                            Sin letra en tu web: {sinEscribir.length} <i className={`fa-solid fa-chevron-${verSinEscribir ? 'up' : 'down'} ml-1`} />
+                        </button>
+                    ) : null}
                     <span className="ml-auto">
                         {puente
                             ? <span className="text-emerald-300 font-bold"><i className="fa-solid fa-circle-check mr-1" />Puente instalado (v{puente})</span>
@@ -470,6 +506,22 @@ const LetrasAdmin: React.FC = () => {
                                 <i className="fa-solid fa-plug mr-1" />Instalar puente (Tampermonkey)
                             </a>}
                     </span>
+                    <p className="w-full text-white/40">
+                        {faltantesMxm
+                            ? `Lista de Musixmatch Pro leída el ${new Date(faltantesMxm.ts).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' })}: ${faltantesMxm.titulos.length} canciones sin letra. Para actualizarla abre "See the … missing lyrics" en Musixmatch Pro y pulsa "Llevar faltantes a mi página".`
+                            : 'Para saber cuáles faltan: en Musixmatch Pro abre "See the … missing lyrics" y pulsa "Llevar faltantes a mi página" en el panel del puente.'}
+                    </p>
+                    {verSinEscribir && faltantesMxm && (
+                        <ul className="w-full max-h-72 overflow-y-auto divide-y divide-white/5 rounded-xl border border-white/10 bg-black/40">
+                            {sinEscribir.length === 0 && <li className="p-3 text-white/50">Todas las que faltan en Musixmatch ya tienen letra en tu web 🎉</li>}
+                            {sinEscribir.map(t => (
+                                <li key={t} className="flex items-center gap-2 px-3 py-2">
+                                    <span className="flex-1 truncate">{t}</span>
+                                    <button onClick={() => { setEditando({ ...vacia(), title: t }); setOriginal(null); }} className="px-3 py-1 rounded-lg bg-white/10 font-bold shrink-0"><i className="fa-solid fa-pen mr-1" />Escribir letra</button>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
                 </div>
 
                 {seleccion.size > 0 && (
