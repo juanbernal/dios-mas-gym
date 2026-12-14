@@ -3,6 +3,7 @@
 // vive en Vercel Blob; mientras no haya nada guardado se usa esto tal cual.
 
 import { RUTINAS_V4 } from './rutinasV4';
+import { RUTINAS_V5 } from './rutinasV5';
 
 export type Lugar = 'casa' | 'gym';
 export type Nivel = 'Principiante' | 'Intermedio' | 'Avanzado';
@@ -1489,15 +1490,17 @@ const RUTINAS_V3: Rutina[] = [
 ];
 
 // v4: 120 rutinas mas (2 por parte, lugar y nivel), en data/rutinasV4/
+// v5: 66 rutinas con ejercicios nuevos (12 de espalda), en data/rutinasV5/
 
 // Cada vez que se agregan rutinas a la plantilla sube la version; quien ya guardo antes
 // recibe solas las nuevas (sin tocar ni revivir las que borro o edito).
-export const PLANTILLA_VERSION = 4;
+export const PLANTILLA_VERSION = 5;
 const IDS_V2 = new Set(RUTINAS_V2.map(r => r.id));
 const IDS_V3 = new Set(RUTINAS_V3.map(r => r.id));
 const IDS_V4 = new Set(RUTINAS_V4.map(r => r.id));
-const versionDe = (id: string) => (IDS_V4.has(id) ? 4 : IDS_V3.has(id) ? 3 : IDS_V2.has(id) ? 2 : 1);
-const TODAS = [...RUTINAS_BASE, ...RUTINAS_V2, ...RUTINAS_V3, ...RUTINAS_V4];
+const IDS_V5 = new Set(RUTINAS_V5.map(r => r.id));
+const versionDe = (id: string) => (IDS_V5.has(id) ? 5 : IDS_V4.has(id) ? 4 : IDS_V3.has(id) ? 3 : IDS_V2.has(id) ? 2 : 1);
+const TODAS = [...RUTINAS_BASE, ...RUTINAS_V2, ...RUTINAS_V3, ...RUTINAS_V4, ...RUTINAS_V5];
 
 export const aplicarPlantilla = (data: RutinasData): RutinasData => {
   const desde = data.plantilla ?? 1;
