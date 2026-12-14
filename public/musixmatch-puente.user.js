@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Diosmasgym → Musixmatch (puente de letras)
 // @namespace    https://www.diosmasgym.com
-// @version      1.0.0
+// @version      1.1.1
 // @description  Lleva la letra que eliges en Admin > Letras al editor de Musixmatch Pro. Tú la revisas y la envías.
 // @match        https://www.diosmasgym.com/*
 // @match        https://diosmasgym.com/*
@@ -11,6 +11,8 @@
 // @grant        GM_getValue
 // @grant        GM_deleteValue
 // @grant        GM_setClipboard
+// @grant        GM_xmlhttpRequest
+// @connect      www.diosmasgym.com
 // @run-at       document-idle
 // @downloadURL  https://www.diosmasgym.com/musixmatch-puente.user.js
 // @updateURL    https://www.diosmasgym.com/musixmatch-puente.user.js
@@ -19,13 +21,14 @@
 /* Cómo funciona
  * 1. En diosmasgym.com (Admin > Letras) el botón "Enviar a Musixmatch" manda la letra limpia a este script,
  *    que la guarda en Tampermonkey (GM_setValue sirve entre sitios distintos).
- * 2. En musixmatch.com aparece un panel abajo a la derecha con la canción. "Rellenar" mete la letra en el
- *    cuadro de texto donde hiciste clic (o en el más grande de la página).
+ * 2. En el editor de Musixmatch Pro el panel sale siempre (abajo a la derecha): busca solo tu letra por
+ *    el nombre de la canción abierta. También puedes buscarla a mano en el panel.
+ *    "Rellenar" la mete en el cuadro donde hiciste clic (o en el más grande de la página).
  * 3. Tú revisas y pulsas Enviar en Musixmatch. Este script NUNCA envía nada por su cuenta.
  */
 (function () {
   'use strict';
-  const VERSION = '1.0.0';
+  const VERSION = '1.1.1';
   const CLAVE = 'dmg_letra_musixmatch';
   const VIGENCIA = 24 * 60 * 60 * 1000; // una letra preparada vale por un día
 
@@ -43,8 +46,48 @@
   }
 
   // ── Lado Musixmatch: panel para rellenar el editor ──
-  const datos = GM_getValue(CLAVE, null);
-  if (!datos || !datos.letra || Date.now() - (datos.ts || 0) > VIGENCIA) return;
+  const enEditor = () => /^\/studio\//.test(location.pathname);
+  const enviada = (() => { const d = GM_getValue(CLAVE, null); return d && d.letra && Date.now() - (d.ts || 0) < VIGENCIA ? d : null; })();
+  if (!enviada && !/^pro\./.test(location.hostname)) return;
+
+  const norm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .replace(/\s*[([][^)\]]*[)\]]/g, '').replace(/[^a-z0-9]/g, '');
+
+  // Todas tus letras publicadas en diosmasgym.com (se piden una vez)
+  let letras = null;
+  const cargarLetras = () => new Promise((ok) => {
+    if (letras) return ok(letras);
+    GM_xmlhttpRequest({
+      method: 'GET', url: 'https://www.diosmasgym.com/api/lyrics', responseType: 'json', timeout: 20000,
+      onload: (r) => {
+        let j = r.response; if (typeof j === 'string') { try { j = JSON.parse(j); } catch (e) { j = null; } }
+        letras = ((j && j.lyrics) || []).filter((l) => l && l.title && String(l.content || '').trim().length > 20)
+          .map((l) => ({ titulo: String(l.title), artista: String(l.artist || ''), letra: String(l.content), n: norm(l.title) }));
+        ok(letras);
+      },
+      onerror: () => ok([]), ontimeout: () => ok([]),
+    });
+  });
+
+  // Canción abierta en el editor: un texto corto de la página que coincida con el título de una letra tuya
+  const detectar = () => {
+    if (!letras || !letras.length) return null;
+    const porNombre = new Map(letras.map((l) => [l.n, l]));
+    const textos = [...document.querySelectorAll('body *')]
+      .filter((e) => e.children.length === 0 && !host.contains(e))
+      .map((e) => (e.textContent || '').trim()).filter((t) => t.length > 1 && t.length < 120);
+    for (const t of textos) { const l = porNombre.get(norm(t)); if (l) return l; }
+    for (const t of textos) {
+      const nt = norm(t); if (nt.length < 6) continue;
+      // Títulos recortados ("No estas solo.. Dios te…"): solo si casi todo el título coincide
+      const l = letras.find((x) => {
+        const corto = Math.min(x.n.length, nt.length), largo = Math.max(x.n.length, nt.length);
+        return corto >= 8 && corto / largo >= 0.7 && (nt.startsWith(x.n) || x.n.startsWith(nt));
+      });
+      if (l) return l;
+    }
+    return null;
+  };
 
   const esEditable = (el) => !!el && el.nodeType === 1 && (
     el.tagName === 'TEXTAREA' ||
@@ -81,7 +124,7 @@
         el.dispatchEvent(new Event('input', { bubbles: true }));
         el.dispatchEvent(new Event('change', { bubbles: true }));
       }
-      return true;
+      return;
     }
     // Cuadros "contenteditable": seleccionar todo y pegar como si fuera Ctrl+V
     const sel = window.getSelection();
@@ -94,50 +137,97 @@
     const ev = new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true });
     el.dispatchEvent(ev);
     if (!ev.defaultPrevented) document.execCommand('insertText', false, texto);
-    return true;
   };
 
   // Panel (en Shadow DOM para que el estilo de Musixmatch no lo toque)
   const host = document.createElement('div');
   host.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483647';
   const raiz = host.attachShadow({ mode: 'open' });
-  const lineas = datos.letra.split('\n').filter((l) => l.trim()).length;
   raiz.innerHTML = `
     <style>
       .p{font:13px system-ui,sans-serif;background:#0b0b0b;color:#fff;border:1px solid #00ffcc66;border-radius:14px;padding:12px;width:310px;box-shadow:0 10px 30px #0008}
+      .mini{font:700 12px system-ui,sans-serif;background:#0b0b0b;color:#00ffcc;border:1px solid #00ffcc66;border-radius:999px;padding:8px 12px;cursor:pointer}
       .t{font-weight:800;margin:0 0 2px}.s{color:#fff9;font-size:12px;margin:0 0 10px}
       .b{display:flex;gap:6px;flex-wrap:wrap}
       button{font:700 12px system-ui,sans-serif;border:0;border-radius:9px;padding:7px 10px;cursor:pointer;background:#ffffff1a;color:#fff}
       button.x{background:#00ffcc;color:#000}
+      button:disabled{opacity:.4;cursor:default}
+      input{width:100%;box-sizing:border-box;margin:8px 0 0;background:#000;color:#fff;border:1px solid #ffffff30;border-radius:8px;padding:6px 8px;font:12px system-ui,sans-serif}
+      ul{list-style:none;margin:4px 0 0;padding:0;max-height:150px;overflow:auto}
+      li{padding:5px 6px;border-radius:6px;cursor:pointer;font-size:12px}li:hover{background:#ffffff14}
       .m{color:#00ffcc;font-size:12px;margin:8px 0 0;min-height:1em}
     </style>
-    <div class="p">
-      <p class="t">🎵 ${escapar(datos.titulo || 'Letra')}</p>
-      <p class="s">${escapar(datos.artista)} · ${lineas} líneas · de diosmasgym.com</p>
+    <button class="mini" id="abrir" style="display:none">🎵 Diosmasgym</button>
+    <div class="p" id="panel">
+      <p class="t" id="titulo">🎵 Buscando tu letra…</p>
+      <p class="s" id="sub">Diosmasgym → Musixmatch</p>
       <div class="b">
-        <button class="x" id="r">Rellenar editor</button>
-        <button id="c">Copiar</button>
-        <button id="o" title="Quitar esta letra del panel">Ya la envié</button>
-        <button id="h" title="Ocultar">✕</button>
+        <button class="x" id="r" disabled>Rellenar editor</button>
+        <button id="c" disabled>Copiar</button>
+        <button id="h" title="Minimizar">–</button>
       </div>
-      <p class="m" id="m">Haz clic en el cuadro de la letra y pulsa Rellenar.</p>
+      <input id="q" placeholder="¿Otra canción? Busca tu letra…">
+      <ul id="lista"></ul>
+      <p class="m" id="m"></p>
     </div>`;
   document.body.appendChild(host);
+  const $ = (id) => raiz.getElementById(id);
+  const msg = (t) => { $('m').textContent = t; };
 
-  const msg = (t) => { raiz.getElementById('m').textContent = t; };
-  raiz.getElementById('r').onclick = () => {
+  let actual = null;   // letra elegida
+  let manual = false;  // la eligió a mano: no cambiarla al detectar
+  const elegir = (l, aMano) => {
+    actual = l; manual = manual || !!aMano;
+    $('r').disabled = $('c').disabled = !l;
+    if (!l) { $('titulo').textContent = '🎵 No encontré tu letra para esta canción'; $('sub').textContent = 'Búscala abajo por el título'; return; }
+    $('titulo').textContent = '🎵 ' + l.titulo;
+    $('sub').textContent = `${l.artista} · ${l.letra.split('\n').filter((x) => x.trim()).length} líneas · de diosmasgym.com`;
+    msg('Haz clic en el cuadro de la letra y pulsa Rellenar.');
+  };
+
+  $('r').onclick = () => {
+    if (!actual) return;
     const el = buscarCuadro();
     if (!el) {
-      GM_setClipboard(datos.letra, 'text');
+      GM_setClipboard(actual.letra, 'text');
       msg('No encontré el cuadro de la letra. Ya la copié: haz clic en el cuadro y pega con Ctrl+V.');
       return;
     }
-    rellenar(el, datos.letra);
-    msg('Listo. Revisa la letra y pulsa Enviar en Musixmatch.');
+    rellenar(el, actual.letra);
+    msg('Listo. Revisa la letra y pulsa Send en Musixmatch.');
   };
-  raiz.getElementById('c').onclick = () => { GM_setClipboard(datos.letra, 'text'); msg('Copiada. Pégala con Ctrl+V.'); };
-  raiz.getElementById('o').onclick = () => { GM_deleteValue(CLAVE); host.remove(); };
-  raiz.getElementById('h').onclick = () => host.remove();
+  $('c').onclick = () => { if (actual) { GM_setClipboard(actual.letra, 'text'); msg('Copiada. Pégala con Ctrl+V.'); } };
+  $('h').onclick = () => { $('panel').style.display = 'none'; $('abrir').style.display = ''; };
+  $('abrir').onclick = () => { $('panel').style.display = ''; $('abrir').style.display = 'none'; };
+  $('q').oninput = () => {
+    const q = norm($('q').value);
+    const ul = $('lista'); ul.innerHTML = '';
+    if (q.length < 2 || !letras) return;
+    letras.filter((l) => l.n.includes(q) || norm(l.letra).includes(q)).slice(0, 12).forEach((l) => {
+      const li = document.createElement('li');
+      li.textContent = `${l.titulo} · ${l.artista}`;
+      li.onclick = () => { elegir(l, true); ul.innerHTML = ''; $('q').value = ''; };
+      ul.appendChild(li);
+    });
+  };
+
+  // La letra enviada desde Admin > Letras manda; si no hay, se detecta por la canción abierta
+  if (enviada) elegir({ titulo: enviada.titulo, artista: enviada.artista, letra: enviada.letra, n: norm(enviada.titulo) }, false);
+  if (!enEditor() && !enviada) { $('panel').style.display = 'none'; $('abrir').style.display = ''; }
+  cargarLetras().then(() => {
+    if (!letras.length) { if (!actual) msg('No pude leer tus letras de diosmasgym.com.'); return; }
+    let ultimaRuta = '';
+    const revisar = () => {
+      if (manual) return;
+      const ruta = location.href;
+      const det = enEditor() ? detectar() : null;
+      if (det && (!actual || actual.n !== det.n)) elegir(det, false);
+      else if (!det && !actual && ruta !== ultimaRuta) elegir(null, false);
+      ultimaRuta = ruta;
+    };
+    revisar();
+    setInterval(revisar, 2500); // Musixmatch cambia de canción sin recargar la página
+  });
 
   function escapar(s) { return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 })();

@@ -1383,6 +1383,7 @@ export default async function handler(
               revisado: Date.now(),
               enMusixmatch: tieneLetra,
               url: track?.track_share_url ? String(track.track_share_url).split('?')[0] : (previo.url || ''),
+              commontrackId: track?.commontrack_id ? Number(track.commontrack_id) : (previo.commontrackId || undefined),
               // Si ya aparece con letra queda como publicada; si no, se conserva lo que hubiera (enviada) o "falta"
               estado: tieneLetra ? 'publicada' : (previo.estado === 'enviada' ? 'enviada' : 'falta'),
             };

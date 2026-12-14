@@ -10,6 +10,7 @@ export type EstadoMxm = {
     estado?: 'falta' | 'enviada' | 'publicada';
     enMusixmatch?: boolean;
     url?: string;
+    commontrackId?: number;
     revisado?: number;
     fecha?: number;
 };
@@ -51,9 +52,12 @@ export async function revisarEnMxm(
 // El script de Tampermonkey marca la página al cargar (data-dmg-mxm-puente="versión")
 export const versionPuente = (): string => document.documentElement.dataset.dmgMxmPuente || '';
 
-// Página de la canción en Musixmatch si ya se conoce; si no, la búsqueda
-export const urlMusixmatch = (title: string, artist: string, conocida?: string) =>
-    conocida || `https://www.musixmatch.com/search?query=${encodeURIComponent(`${artist} ${title}`.trim())}`;
+// Editor de Musixmatch Pro de esa canción si ya se conoce (lo da "Revisar cuáles ya están");
+// si no, el inicio de Musixmatch Pro, donde salen las canciones sin letra
+export const urlMusixmatch = (commontrackId?: number) =>
+    commontrackId
+        ? `https://pro.musixmatch.com/studio/tool?mode=edit&theme=dark&commontrack_id=${commontrackId}`
+        : 'https://pro.musixmatch.com/';
 
 // Deja la letra lista para Musixmatch: limpia, copiada y entregada al script del navegador
 export async function prepararParaMusixmatch(l: { id: string; title: string; artist: string; content: string }): Promise<{ letra: string; copiada: boolean }> {
