@@ -1347,7 +1347,8 @@ export default async function handler(
     try {
       const estados: Record<string, any> = (await dbLeerDoc<Record<string, any>>(DOC)) || {};
       const DOC_FALTANTES = 'musixmatch/faltantes';
-      if (req.method === 'GET') return res.status(200).json({ estados, apiConfigurada: !!apiKey, faltantes: (await dbLeerDoc<any>(DOC_FALTANTES)) || null });
+      const DOC_IDS = 'musixmatch/ids'; // título de la canción → commontrack_id (para abrir su editor directo)
+      if (req.method === 'GET') return res.status(200).json({ estados, apiConfigurada: !!apiKey, faltantes: (await dbLeerDoc<any>(DOC_FALTANTES)) || null, ids: (await dbLeerDoc<Record<string, number>>(DOC_IDS)) || {} });
       if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
       let body: any = req.body;
       if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
@@ -1369,6 +1370,17 @@ export default async function handler(
         const faltantes = { titulos, ts: Number(body.ts) || Date.now() };
         await dbGuardarDoc(DOC_FALTANTES, faltantes);
         return res.status(200).json({ ok: true, faltantes });
+      }
+
+      // Enlaces de cada canción en Musixmatch Pro que el script va conociendo: se suman a los que ya había
+      if (body?.op === 'ids') {
+        const ids: Record<string, number> = (await dbLeerDoc<Record<string, number>>(DOC_IDS)) || {};
+        for (const [t, v] of Object.entries(body.ids && typeof body.ids === 'object' ? body.ids : {}).slice(0, 3000)) {
+          const titulo = String(t).trim().slice(0, 200), n = Number(v);
+          if (titulo && Number.isInteger(n) && n > 0) ids[titulo] = n;
+        }
+        await dbGuardarDoc(DOC_IDS, ids);
+        return res.status(200).json({ ok: true, ids });
       }
 
       if (body?.op === 'revisar') {

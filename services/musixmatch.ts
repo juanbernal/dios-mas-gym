@@ -20,11 +20,14 @@ const API = '/api/common?action=musixmatch';
 
 export type FaltantesMxm = { titulos: string[]; ts: number };
 
-export async function leerEstadosMxm(): Promise<{ estados: Record<string, EstadoMxm>; apiConfigurada: boolean; faltantes: FaltantesMxm | null }> {
+// Título de la canción en Musixmatch → commontrack_id (lo lee el script en Distribute o al abrir el editor)
+export type IdsMxm = Record<string, number>;
+
+export async function leerEstadosMxm(): Promise<{ estados: Record<string, EstadoMxm>; apiConfigurada: boolean; faltantes: FaltantesMxm | null; ids: IdsMxm }> {
     const r = await syncFetch(`${API}&_=${Date.now()}`, { cache: 'no-store' });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || `Error ${r.status}`);
-    return { estados: j.estados || {}, apiConfigurada: !!j.apiConfigurada, faltantes: j.faltantes || null };
+    return { estados: j.estados || {}, apiConfigurada: !!j.apiConfigurada, faltantes: j.faltantes || null, ids: j.ids || {} };
 }
 
 export async function guardarFaltantesMxm(f: FaltantesMxm): Promise<FaltantesMxm> {
@@ -32,6 +35,13 @@ export async function guardarFaltantesMxm(f: FaltantesMxm): Promise<FaltantesMxm
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j.error || `Error ${r.status}`);
     return j.faltantes;
+}
+
+export async function guardarIdsMxm(ids: IdsMxm): Promise<IdsMxm> {
+    const r = await syncFetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'ids', ids }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || `Error ${r.status}`);
+    return j.ids || ids;
 }
 
 // Título comparable: sin acentos, signos ni lo que va entre paréntesis
@@ -48,6 +58,12 @@ export const posicionEnFaltantes = (titulo: string, normFaltantes: string[]) => 
         const corto = Math.min(f.length, n.length), largo = Math.max(f.length, n.length);
         return corto >= 8 && corto / largo >= 0.7 && (f.startsWith(n) || n.startsWith(f));
     });
+};
+// commontrack_id de una letra según su título (mismo criterio que la lista de faltantes)
+export const idPorTitulo = (titulo: string, ids: IdsMxm): number | undefined => {
+    const claves = Object.keys(ids);
+    const i = posicionEnFaltantes(titulo, claves.map(normTitulo));
+    return i >= 0 ? ids[claves[i]] : undefined;
 };
 export const enListaFaltantes = (titulo: string, normFaltantes: string[]) => posicionEnFaltantes(titulo, normFaltantes) >= 0;
 
