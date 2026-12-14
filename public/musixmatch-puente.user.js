@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Diosmasgym → Musixmatch (puente de letras)
 // @namespace    https://www.diosmasgym.com
-// @version      1.2.0
+// @version      1.2.1
 // @description  Lleva la letra que eliges en Admin > Letras al editor de Musixmatch Pro. Tú la revisas y la envías.
 // @match        https://www.diosmasgym.com/*
 // @match        https://diosmasgym.com/*
@@ -28,7 +28,7 @@
  */
 (function () {
   'use strict';
-  const VERSION = '1.2.0';
+  const VERSION = '1.2.1';
   const CLAVE = 'dmg_letra_musixmatch';
   const CLAVE_FALTANTES = 'dmg_faltantes_musixmatch'; // canciones sin letra según Musixmatch Pro
   const VIGENCIA = 24 * 60 * 60 * 1000; // una letra preparada vale por un día
@@ -45,7 +45,8 @@
     darFaltantes();
     window.addEventListener('message', (e) => {
       const d = e.data;
-      if (e.source !== window || !d || d.fuente !== 'dmg-admin') return;
+      // En Tampermonkey "window" es otro objeto (sandbox): se valida por origen, no por e.source
+      if (e.origin !== location.origin || !d || d.fuente !== 'dmg-admin') return;
       if (d.tipo === 'pedir-faltantes') { darFaltantes(); return; }
       if (d.tipo !== 'musixmatch-letra') return;
       if (typeof d.letra !== 'string' || !d.letra.trim()) return;
