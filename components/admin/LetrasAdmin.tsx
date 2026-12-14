@@ -5,7 +5,7 @@ import { invalidateSavedLyricsCache, fetchMusicCatalog } from '../../services/mu
 import { MusicItem } from '../../types';
 import { limpiarLetra, quitarTimestamps } from '../../services/limpiadorLetras';
 import KaraokeEditor from './KaraokeEditor';
-import { EstadoMxm, FaltantesMxm, URL_SCRIPT_PUENTE, enListaFaltantes, posicionEnFaltantes, guardarEstadoMxm, guardarFaltantesMxm, leerEstadosMxm, normTitulo, prepararParaMusixmatch, revisarEnMxm, urlMusixmatch, versionPuente } from '../../services/musixmatch';
+import { EstadoMxm, FaltantesMxm, IdsMxm, guardarIdsMxm, idPorTitulo, URL_SCRIPT_PUENTE, enListaFaltantes, posicionEnFaltantes, guardarEstadoMxm, guardarFaltantesMxm, leerEstadosMxm, normTitulo, prepararParaMusixmatch, revisarEnMxm, urlMusixmatch, versionPuente } from '../../services/musixmatch';
 
 // Módulo de Letras: ver, editar, corregir, cambiar de artista, subir y borrar
 // todas las letras publicadas en la web (/api/lyrics + Google Sheets).
@@ -78,14 +78,26 @@ const LetrasAdmin: React.FC = () => {
     const [faltantesMxm, setFaltantesMxm] = useState<FaltantesMxm | null>(null);
     const [verSinEscribir, setVerSinEscribir] = useState(false);
     const tsFaltantes = useRef(0);
+    // Enlace de cada canción en Musixmatch Pro (para que "Enviar" abra su editor directo)
+    const [idsMxm, setIdsMxm] = useState<IdsMxm>({});
+    const idsRef = useRef<IdsMxm>({});
     useEffect(() => {
         leerEstadosMxm().then(r => {
             setEstadosMxm(r.estados); setApiMxm(r.apiConfigurada);
+            idsRef.current = { ...r.ids, ...idsRef.current }; setIdsMxm(idsRef.current);
             if (r.faltantes && r.faltantes.ts > tsFaltantes.current) { tsFaltantes.current = r.faltantes.ts; setFaltantesMxm(r.faltantes); }
         }).catch(() => { /* sin base de datos */ });
         setPuente(versionPuente());
         const alAvisar = (e: MessageEvent) => {
             if (e.origin !== window.location.origin || e.data?.fuente !== 'dmg-puente') return;
+            if (e.data.tipo === 'musixmatch-ids' && e.data.ids && typeof e.data.ids === 'object') {
+                const nuevos: IdsMxm = {};
+                for (const [t, v] of Object.entries(e.data.ids)) if (Number(v) > 0 && idsRef.current[t] !== Number(v)) nuevos[t] = Number(v);
+                if (Object.keys(nuevos).length) {
+                    idsRef.current = { ...idsRef.current, ...nuevos }; setIdsMxm(idsRef.current);
+                    guardarIdsMxm(nuevos).catch(() => { /* se quedan solo en pantalla */ });
+                }
+            }
             if (e.data.tipo === 'musixmatch-puente-listo') setPuente(String(e.data.version || '1'));
             if (e.data.tipo === 'musixmatch-faltantes' && Array.isArray(e.data.titulos) && Number(e.data.ts) > tsFaltantes.current) {
                 const f: FaltantesMxm = { titulos: e.data.titulos.map(String), ts: Number(e.data.ts) };
@@ -120,7 +132,7 @@ const LetrasAdmin: React.FC = () => {
     const enviarAMusixmatch = async (l: Letra) => {
         if (!l.id || !l.content.trim()) { notificar('⚠️ Guarda la letra primero'); return; }
         const listo = prepararParaMusixmatch(l); // entrega la letra al script antes de abrir la pestaña
-        window.open(urlMusixmatch(estadosMxm[l.id]?.commontrackId), '_blank', 'noopener');
+        window.open(urlMusixmatch(estadosMxm[l.id]?.commontrackId || idPorTitulo(l.title, idsMxm)), '_blank', 'noopener');
         const { copiada } = await listo;
         notificar(puente
             ? '🎵 Letra lista en Musixmatch: haz clic en el cuadro de la letra y pulsa "Rellenar editor"'

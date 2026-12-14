@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Diosmasgym → Musixmatch (puente de letras)
 // @namespace    https://www.diosmasgym.com
-// @version      1.3.0
+// @version      1.4.0
 // @description  Lleva la letra que eliges en Admin > Letras al editor de Musixmatch Pro. Tú la revisas y la envías.
 // @match        https://www.diosmasgym.com/*
 // @match        https://diosmasgym.com/*
@@ -28,9 +28,10 @@
  */
 (function () {
   'use strict';
-  const VERSION = '1.3.0';
+  const VERSION = '1.4.0';
   const CLAVE = 'dmg_letra_musixmatch';
   const CLAVE_FALTANTES = 'dmg_faltantes_musixmatch'; // canciones sin letra según Musixmatch Pro
+  const CLAVE_IDS = 'dmg_ids_musixmatch'; // título de la canción → commontrack_id (para abrir su editor directo)
   const VIGENCIA = 24 * 60 * 60 * 1000; // una letra preparada vale por un día
 
   // ── Lado Diosmasgym: recibir la letra del panel ──
@@ -42,12 +43,16 @@
       const f = GM_getValue(CLAVE_FALTANTES, null);
       if (f && Array.isArray(f.titulos)) window.postMessage({ fuente: 'dmg-puente', tipo: 'musixmatch-faltantes', titulos: f.titulos, ts: f.ts }, location.origin);
     };
-    darFaltantes();
+    const darIds = () => {
+      const ids = GM_getValue(CLAVE_IDS, null);
+      if (ids && typeof ids === 'object' && Object.keys(ids).length) window.postMessage({ fuente: 'dmg-puente', tipo: 'musixmatch-ids', ids }, location.origin);
+    };
+    darFaltantes(); darIds();
     window.addEventListener('message', (e) => {
       const d = e.data;
       // En Tampermonkey "window" es otro objeto (sandbox): se valida por origen, no por e.source
       if (e.origin !== location.origin || !d || d.fuente !== 'dmg-admin') return;
-      if (d.tipo === 'pedir-faltantes') { darFaltantes(); return; }
+      if (d.tipo === 'pedir-faltantes') { darFaltantes(); darIds(); return; }
       if (d.tipo !== 'musixmatch-letra') return;
       if (typeof d.letra !== 'string' || !d.letra.trim()) return;
       GM_setValue(CLAVE, { titulo: String(d.titulo || ''), artista: String(d.artista || ''), letra: d.letra, ts: Date.now() });
@@ -57,6 +62,34 @@
 
   // ── Lado Musixmatch: panel para rellenar el editor ──
   const enEditor = () => /^\/studio\//.test(location.pathname);
+  // Guarda el commontrack_id de cada canción que se ve (editor abierto o filas de Distribute)
+  const guardarIds = (nuevos) => {
+    const ids = GM_getValue(CLAVE_IDS, {}) || {};
+    let cambio = false;
+    for (const [t, v] of Object.entries(nuevos)) if (t && v > 0 && ids[t] !== v) { ids[t] = v; cambio = true; }
+    if (cambio) GM_setValue(CLAVE_IDS, ids);
+  };
+  const idDelEditor = () => {
+    if (!enEditor()) return;
+    const id = Number(new URLSearchParams(location.search).get('commontrack_id'));
+    const titulo = (document.title.split(' · ')[0] || '').trim(); // "Canción · Artista - Musixmatch Studio"
+    if (id > 0 && titulo && !/musixmatch/i.test(titulo)) guardarIds({ [titulo]: id });
+  };
+  setInterval(idDelEditor, 3000);
+  // En Distribute cada fila trae su canción en los datos de React (si el navegador deja leerlos)
+  const idDeFila = (el) => {
+    try {
+      for (let e = el, i = 0; e && i < 3; e = e.parentElement, i++) {
+        const k = Object.keys(e).find((x) => x.startsWith('__reactFiber'));
+        let f = k && e[k];
+        for (let j = 0; f && j < 40; j++, f = f.return) {
+          const t = f.memoizedProps && (f.memoizedProps.track || f.memoizedProps.item);
+          if (t && t.commontrack_id && t.track_name) return { titulo: String(t.track_name), id: Number(t.commontrack_id) };
+        }
+      }
+    } catch (e) { /* sin acceso */ }
+    return null;
+  };
   const enviada = (() => { const d = GM_getValue(CLAVE, null); return d && d.letra && Date.now() - (d.ts || 0) < VIGENCIA ? d : null; })();
   if (!enviada && !/^pro\./.test(location.hostname)) return;
 
@@ -262,6 +295,12 @@
         if (RE_LANZAMIENTO.test(L[i])) { dentro = true; continue; }
         if (dentro && /^lyrics not sent$/i.test(L[i + 1]) && !RE_LANZAMIENTO.test(L[i]) && !vistos.has(L[i])) vistos.set(L[i], 'falta');
       }
+      const ids = {};
+      document.querySelectorAll('body *').forEach((e) => {
+        if (e.children.length || !/^(lyrics not sent|lyrics sent|transcribe)$/i.test((e.textContent || '').trim())) return;
+        const r = idDeFila(e); if (r) ids[r.titulo] = r.id;
+      });
+      guardarIds(ids);
     };
     // Bajar hasta el final para que carguen todos los lanzamientos
     for (let i = 0, antes = -1; i < 40; i++) {
