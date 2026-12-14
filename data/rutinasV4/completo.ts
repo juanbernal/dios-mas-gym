@@ -1,0 +1,163 @@
+import type { Rutina } from '../rutinas';
+import { e, r } from './_e';
+
+export const COMPLETO_V4: Rutina[] = [
+  // ── Casa ──
+  r('completo', 'casa', 'Principiante', 1, {
+    titulo: 'Un día a la vez', minutos: 20, objetivo: 'Técnica',
+    descripcion: 'Los seis movimientos básicos del cuerpo (empujar, jalar, sentarse, bisagra, cargar y girar) en su versión más sencilla. Si solo vas a hacer una rutina, que sea esta.',
+    calentamiento: ['1 min de marcha', '10 círculos de brazos', '10 rotaciones de cadera', '5 sentadillas lentas'],
+    ejercicios: [
+      e('Sentadilla a la silla', 2, '10', 45, 'Toca y sube.', 'Piernas'),
+      e('Lagartijas inclinadas en mesa', 2, '10', 45, 'Cuerpo recto.', 'Pecho'),
+      e('Remo con toalla en la puerta', 2, '10', 45, 'Jala con la espalda.', 'Espalda'),
+      e('Puente de glúteo', 2, '12', 45, 'Aprieta arriba.', 'Glúteo'),
+      e('Paseo con bolsas del súper', 2, '40 s', 45, 'Una bolsa pesada en cada mano.', 'Agarre y abdomen'),
+      e('Dead bug', 2, '8 por lado', 30, 'Espalda pegada al piso.', 'Abdomen'),
+      e('Respiración de gratitud', 1, '1 min', 0, 'Acostado, respira lento y da gracias.', 'Relajación'),
+    ],
+  }),
+  r('completo', 'casa', 'Principiante', 2, {
+    titulo: 'Caminata y fuerza', minutos: 30, objetivo: 'Quemar grasa',
+    descripcion: 'Sal a caminar y cada 5 minutos haz una parada de fuerza. Ideal para el parque o la cuadra de tu casa.',
+    calentamiento: ['3 min de caminata suave', '10 balanceos de pierna por lado', '10 círculos de brazos'],
+    ejercicios: [
+      e('Caminata a paso firme', 5, '5 min', 0, 'Entre cada bloque de caminata haz una parada.', 'Cardio'),
+      e('Parada 1: sentadillas', 1, '15', 0, 'Junto a una banca.', 'Piernas'),
+      e('Parada 2: lagartijas en banca', 1, '10', 0, 'Manos en la banca del parque.', 'Pecho'),
+      e('Parada 3: zancadas', 1, '10 por lado', 0, 'Pasos largos.', 'Piernas'),
+      e('Parada 4: fondos en banca', 1, '10', 0, 'Rodillas dobladas.', 'Tríceps'),
+      e('Parada 5: plancha en banca', 1, '30 s', 0, 'Antebrazos en la banca.', 'Abdomen'),
+    ],
+  }),
+  r('completo', 'casa', 'Intermedio', 1, {
+    titulo: 'AMRAP de la misericordia', minutos: 25, objetivo: 'Resistencia',
+    descripcion: 'AMRAP de 20 minutos: tantas vueltas como puedas con buena técnica. Sus misericordias son nuevas cada mañana; tus vueltas, cada semana.',
+    calentamiento: ['2 min de saltos', '10 sentadillas', '5 lagartijas', '5 burpees lentos'],
+    ejercicios: [
+      e('Sentadillas con salto', 1, '10 por vuelta', 0, 'Aterriza suave.', 'Piernas'),
+      e('Lagartijas', 1, '10 por vuelta', 0, 'Pecho al piso.', 'Pecho'),
+      e('Remo invertido bajo mesa', 1, '10 por vuelta', 0, 'Cuerpo recto.', 'Espalda'),
+      e('Zancadas alternas', 1, '10 por vuelta', 0, '5 por pierna.', 'Piernas'),
+      e('Escaladores', 1, '20 por vuelta', 0, 'Rápidos.', 'Abdomen'),
+      e('Anota tus vueltas', 1, '20 min en total', 0, 'Descansa solo cuando lo necesites.', 'Cuerpo completo'),
+    ],
+  }),
+  r('completo', 'casa', 'Intermedio', 2, {
+    titulo: 'Fuerza en casa (empuje-jalón-pierna)', minutos: 35, objetivo: 'Fuerza',
+    descripcion: 'Rutina de fuerza de cuerpo completo con mochila: series de 6-8 con descanso completo. Haz 3 veces por semana.',
+    calentamiento: ['2 min de marcha rápida', '10 dislocaciones con toalla', '10 sentadillas', '5 lagartijas'],
+    ejercicios: [
+      e('Sentadilla goblet con mochila', 4, '8', 90, 'Mochila al pecho.', 'Piernas'),
+      e('Lagartijas con mochila', 4, '8', 90, 'Mochila en la espalda.', 'Pecho'),
+      e('Remo con mochila pesada', 4, '8', 90, 'Pausa arriba.', 'Espalda'),
+      e('Peso muerto rumano con mochila', 3, '10', 75, 'Bisagra de cadera.', 'Femoral'),
+      e('Lagartijas pica', 3, '8', 75, 'Hombros.', 'Hombros'),
+      e('Hollow hold', 3, '30 s', 45, 'Final de zona media.', 'Abdomen'),
+    ],
+  }),
+  r('completo', 'casa', 'Avanzado', 1, {
+    titulo: 'Los 12 discípulos', minutos: 40, objetivo: 'Resistencia',
+    descripcion: 'Doce ejercicios en escalera: 1 repetición del primero, luego 2 del segundo y 1 del primero, luego 3, 2, 1... hasta 12. Uno de los retos más duros que hay.',
+    calentamiento: ['3 min de trote', '10 burpees lentos', '10 sentadillas', '10 lagartijas'],
+    ejercicios: [
+      e('1 burpee · 2 sentadillas con salto · 3 lagartijas · 4 zancadas', 1, 'Escalera', 0, 'Primeros cuatro escalones.', 'Cuerpo completo'),
+      e('5 escaladores (por lado) · 6 fondos · 7 V-ups · 8 jumping jacks', 1, 'Escalera', 0, 'Del 5 al 8.', 'Cuerpo completo'),
+      e('9 puentes de glúteo · 10 lagartijas pica · 11 sentadillas · 12 saltos de patinador', 1, 'Escalera', 0, 'Del 9 al 12.', 'Cuerpo completo'),
+      e('Anota tu tiempo', 1, '364 repeticiones', 0, 'Si se pasa de 40 min, para y anota hasta dónde llegaste.', 'Cuerpo completo'),
+    ],
+  }),
+  r('completo', 'casa', 'Avanzado', 2, {
+    titulo: 'Atleta de peso corporal', minutos: 45, objetivo: 'Fuerza',
+    descripcion: 'Necesitas barra de dominadas. Los movimientos más difíciles de calistenia en formato de fuerza.',
+    calentamiento: ['3 min de saltar cuerda', 'Colgado 20 s', '5 dominadas', '10 lagartijas', '5 pistols asistidas por lado'],
+    ejercicios: [
+      e('Dominadas con mochila', 4, '5', 120, 'Pesado.', 'Espalda'),
+      e('Sentadilla pistol', 4, '5 por lado', 90, 'Completa.', 'Piernas'),
+      e('Fondos entre sillas con mochila', 4, '8', 90, 'Profundos.', 'Pecho y tríceps'),
+      e('Lagartijas en pino contra la pared', 3, '5', 120, 'Cabeza a un cojín.', 'Hombros'),
+      e('Curl nórdico', 3, '5', 120, 'Negativas lentas.', 'Femoral'),
+      e('Elevaciones de piernas colgado', 3, '10', 75, 'Toes to bar si puedes.', 'Abdomen'),
+    ],
+  }),
+  // ── Gym ──
+  r('completo', 'gym', 'Principiante', 1, {
+    titulo: 'Circuito de máquinas completo', minutos: 45, objetivo: 'Resistencia',
+    descripcion: 'Siete máquinas, todo el cuerpo, 2 a 3 vueltas. La forma más segura de entrenar todo en tus primeras semanas.',
+    calentamiento: ['5 min de caminadora', '10 círculos de brazos', '10 sentadillas al aire'],
+    ejercicios: [
+      e('Prensa de piernas', 3, '12', 30, 'Pasa a la siguiente máquina.', 'Piernas'),
+      e('Press de pecho en máquina', 3, '12', 30, 'Espalda pegada.', 'Pecho'),
+      e('Jalón al pecho', 3, '12', 30, 'Pecho arriba.', 'Espalda'),
+      e('Curl femoral', 3, '12', 30, 'Lento.', 'Femoral'),
+      e('Press de hombro en máquina', 3, '12', 30, 'Controlado.', 'Hombros'),
+      e('Remo sentado', 3, '12', 30, 'Aprieta.', 'Espalda'),
+      e('Crunch en máquina', 3, '15', 90, 'Fin de la vuelta.', 'Abdomen'),
+    ],
+  }),
+  r('completo', 'gym', 'Principiante', 2, {
+    titulo: 'Mancuernas para todo', minutos: 40, objetivo: 'Técnica',
+    descripcion: 'Un par de mancuernas y un banco: aprende los básicos libres para todo el cuerpo.',
+    calentamiento: ['5 min de elíptica', '10 sentadillas', '10 lagartijas inclinadas'],
+    ejercicios: [
+      e('Sentadilla goblet', 3, '10', 75, 'Mancuerna al pecho.', 'Piernas'),
+      e('Press plano con mancuernas', 3, '10', 75, 'Controlado.', 'Pecho'),
+      e('Remo con mancuerna a un brazo', 3, '10 por lado', 60, 'Codo a la cadera.', 'Espalda'),
+      e('Peso muerto rumano con mancuernas', 3, '10', 75, 'Cadera atrás.', 'Femoral'),
+      e('Press de hombro sentado', 3, '10', 60, 'Espalda apoyada.', 'Hombros'),
+      e('Paseo del granjero', 2, '30 m', 60, 'Erguido.', 'Agarre y abdomen'),
+    ],
+  }),
+  r('completo', 'gym', 'Intermedio', 1, {
+    titulo: 'Torso y pierna en un día', minutos: 60, objetivo: 'Hipertrofia',
+    descripcion: 'Dos ejercicios por grupo grande, en superseries antagonistas (pecho-espalda, cuádriceps-femoral) para ahorrar tiempo.',
+    calentamiento: ['5 min de remo', 'Face pull x 15', 'Sentadilla con barra sola x 10'],
+    ejercicios: [
+      e('A1. Sentadilla con barra', 4, '8', 0, 'Pasa al A2.', 'Cuádriceps'),
+      e('A2. Curl femoral', 4, '10', 120, 'Descansa 2 min.', 'Femoral'),
+      e('B1. Press inclinado con mancuernas', 3, '10', 0, 'Pasa al B2.', 'Pecho'),
+      e('B2. Remo con barra', 3, '10', 90, 'Torso a 45°.', 'Espalda'),
+      e('C1. Press militar con mancuernas', 3, '10', 0, 'Pasa al C2.', 'Hombros'),
+      e('C2. Dominadas o jalón', 3, '10', 90, 'Agarre neutro.', 'Espalda'),
+      e('D. Curl + extensión en polea', 2, '12 + 12', 60, 'Brazos al final.', 'Brazos'),
+    ],
+  }),
+  r('completo', 'gym', 'Intermedio', 2, {
+    titulo: 'Kettlebell del guerrero', minutos: 35, objetivo: 'Quemar grasa',
+    descripcion: 'Solo una pesa rusa: swings, goblet, press y turkish get-up. Fuerza y cardio al mismo tiempo.',
+    calentamiento: ['3 min de saltar cuerda', '10 bisagras de cadera', '10 halos con kettlebell ligera'],
+    ejercicios: [
+      e('Kettlebell swing', 5, '20', 45, 'Potencia de cadera; brazos sueltos.', 'Glúteo y cardio'),
+      e('Sentadilla goblet con kettlebell', 4, '12', 60, 'Profunda.', 'Piernas'),
+      e('Press de kettlebell a un brazo', 3, '8 por lado', 60, 'Abdomen firme.', 'Hombros'),
+      e('Remo con kettlebell', 3, '10 por lado', 45, 'Codo a la cadera.', 'Espalda'),
+      e('Turkish get-up', 3, '2 por lado', 60, 'Lento, mira la pesa todo el tiempo.', 'Cuerpo completo'),
+      e('Clean de kettlebell', 3, '8 por lado', 45, 'La pesa rueda sobre el antebrazo, no golpea.', 'Potencia'),
+    ],
+  }),
+  r('completo', 'gym', 'Avanzado', 1, {
+    titulo: 'Los grandes tres', minutos: 75, objetivo: 'Fuerza',
+    descripcion: 'Sentadilla, banca y peso muerto en un solo día, estilo powerlifting. Una vez por semana con 80-85% de tu máximo.',
+    calentamiento: ['5 min de remo', 'Movilidad de cadera y hombros', 'Series de aproximación en cada levantamiento'],
+    ejercicios: [
+      e('Sentadilla trasera', 4, '4', 180, '80-85%.', 'Piernas'),
+      e('Press de banca', 4, '4', 180, 'Pausa en el pecho.', 'Pecho'),
+      e('Peso muerto', 3, '3', 210, 'Técnica limpia.', 'Espalda y piernas'),
+      e('Dominadas con lastre', 3, '6', 120, 'Equilibrio de jalón.', 'Espalda'),
+      e('Paseo del granjero pesado', 3, '30 m', 90, 'Agarre y zona media.', 'Agarre'),
+    ],
+  }),
+  r('completo', 'gym', 'Avanzado', 2, {
+    titulo: 'Hyrox de la fe', minutos: 60, objetivo: 'Resistencia',
+    descripcion: 'Estilo competencia híbrida: carrera y estaciones funcionales alternadas. Prueba de resistencia total para atletas.',
+    calentamiento: ['5 min de trote suave', '10 zancadas', '10 swings ligeros', '5 burpees'],
+    ejercicios: [
+      e('Correr en caminadora', 4, '1 km', 0, 'Entre cada estación.', 'Cardio'),
+      e('Estación 1: remo ergómetro', 1, '1000 m', 0, 'Ritmo constante.', 'Espalda y cardio'),
+      e('Estación 2: empuje de trineo o caminata con discos', 1, '4 x 25 m', 0, 'Si no hay trineo, carga dos discos.', 'Piernas'),
+      e('Estación 3: burpees con salto largo', 1, '40', 0, 'Avanza en cada burpee.', 'Cuerpo completo'),
+      e('Estación 4: zancadas con saco o disco', 1, '50 m', 0, 'Saco en los hombros.', 'Piernas'),
+      e('Wall balls', 1, '75', 0, 'Final: balón a la marca de la pared.', 'Piernas y hombros'),
+    ],
+  }),
+];

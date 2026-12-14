@@ -2,6 +2,8 @@
 // en tres niveles. Esta es la PLANTILLA: el admin la edita desde /admin/rutinas y lo que guarda
 // vive en Vercel Blob; mientras no haya nada guardado se usa esto tal cual.
 
+import { RUTINAS_V4 } from './rutinasV4';
+
 export type Lugar = 'casa' | 'gym';
 export type Nivel = 'Principiante' | 'Intermedio' | 'Avanzado';
 export const NIVELES: Nivel[] = ['Principiante', 'Intermedio', 'Avanzado'];
@@ -1486,23 +1488,27 @@ const RUTINAS_V3: Rutina[] = [
   },
 ];
 
+// v4: 120 rutinas mas (2 por parte, lugar y nivel), en data/rutinasV4/
+
 // Cada vez que se agregan rutinas a la plantilla sube la version; quien ya guardo antes
 // recibe solas las nuevas (sin tocar ni revivir las que borro o edito).
-export const PLANTILLA_VERSION = 3;
+export const PLANTILLA_VERSION = 4;
 const IDS_V2 = new Set(RUTINAS_V2.map(r => r.id));
 const IDS_V3 = new Set(RUTINAS_V3.map(r => r.id));
-const versionDe = (id: string) => (IDS_V3.has(id) ? 3 : IDS_V2.has(id) ? 2 : 1);
+const IDS_V4 = new Set(RUTINAS_V4.map(r => r.id));
+const versionDe = (id: string) => (IDS_V4.has(id) ? 4 : IDS_V3.has(id) ? 3 : IDS_V2.has(id) ? 2 : 1);
+const TODAS = [...RUTINAS_BASE, ...RUTINAS_V2, ...RUTINAS_V3, ...RUTINAS_V4];
 
 export const aplicarPlantilla = (data: RutinasData): RutinasData => {
   const desde = data.plantilla ?? 1;
   if (desde >= PLANTILLA_VERSION) return data;
   const ids = new Set(data.rutinas.map(r => r.id));
   const partes = new Set(data.partes.map(p => p.id));
-  const nuevas = [...RUTINAS_BASE, ...RUTINAS_V2, ...RUTINAS_V3].filter(r => versionDe(r.id) > desde && !ids.has(r.id) && partes.has(r.parte));
+  const nuevas = TODAS.filter(r => versionDe(r.id) > desde && !ids.has(r.id) && partes.has(r.parte));
   return { ...data, rutinas: [...data.rutinas, ...nuevas], plantilla: PLANTILLA_VERSION };
 };
 
-export const DEFAULT_RUTINAS: RutinasData = { partes: PARTES_BASE, rutinas: [...RUTINAS_BASE, ...RUTINAS_V2, ...RUTINAS_V3], plantilla: PLANTILLA_VERSION };
+export const DEFAULT_RUTINAS: RutinasData = { partes: PARTES_BASE, rutinas: TODAS, plantilla: PLANTILLA_VERSION };
 
 // Dia del año local: una parte del cuerpo por dia, igual para todos
 const diaLocal = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
