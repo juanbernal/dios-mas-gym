@@ -85,7 +85,7 @@ const LetrasAdmin: React.FC = () => {
         }).catch(() => { /* sin base de datos */ });
         setPuente(versionPuente());
         const alAvisar = (e: MessageEvent) => {
-            if (e.source !== window || e.data?.fuente !== 'dmg-puente') return;
+            if (e.origin !== window.location.origin || e.data?.fuente !== 'dmg-puente') return;
             if (e.data.tipo === 'musixmatch-puente-listo') setPuente(String(e.data.version || '1'));
             if (e.data.tipo === 'musixmatch-faltantes' && Array.isArray(e.data.titulos) && Number(e.data.ts) > tsFaltantes.current) {
                 const f: FaltantesMxm = { titulos: e.data.titulos.map(String), ts: Number(e.data.ts) };
