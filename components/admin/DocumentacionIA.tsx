@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  CONFIG_INICIAL, ConfigIA, LanzamientoIA, cargarConfig, comprimirImagen, crearPDF, diasDesde, faltantes, fechaIngles, guardarConfig, nombreArchivo,
+  CONFIG_INICIAL, ConfigIA, LanzamientoIA, cargarConfig, comprimirImagen, crearPDF, diasDesde, PLANES_SUNO, faltantes, fechaIngles, guardarConfig, nombreArchivo,
 } from '../../services/docIAService';
 import { fetchMusicCatalogCompleto } from '../../services/musicService';
 import { Disco, Meta, armarDiscos, cargarMetadatos } from '../../services/migracionService';
@@ -236,7 +236,9 @@ const DocumentacionIA: React.FC = () => {
                 <div className="grid grid-cols-3 gap-2">
                   <label className={etiqueta}>Herramienta<input value={config.herramienta} onChange={e => cambiar({ herramienta: e.target.value })} className={campo} /></label>
                   <label className={etiqueta}>Sitio<input value={config.herramientaUrl} onChange={e => cambiar({ herramientaUrl: e.target.value })} className={campo} /></label>
-                  <label className={etiqueta}>Plan<input value={config.plan} onChange={e => cambiar({ plan: e.target.value })} className={campo} /></label>
+                  <label className={etiqueta}>Plan<input list="planes-suno" value={config.plan} onChange={e => cambiar({ plan: e.target.value })} className={campo} />
+                    <datalist id="planes-suno">{Object.keys(PLANES_SUNO).map(p => <option key={p} value={p} />)}</datalist>
+                  </label>
                 </div>
               </div>
 

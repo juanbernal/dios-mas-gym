@@ -25,6 +25,7 @@ export interface ConfigIA {
   letraPropia: boolean;
   firma?: string; // dataURL png
   extras: Evidencia[];
+  planRevisado?: boolean;
 }
 export interface LanzamientoIA {
   artista: string;
@@ -34,6 +35,9 @@ export interface LanzamientoIA {
   sello?: string;
   pistas: string[];
 }
+
+// Planes de pago de Suno y sus descargas al mes (suno.com/pricing, dic 2026)
+export const PLANES_SUNO: Record<string, number> = { Pro: 20, Premier: 60, Platinum: 120 };
 
 // Clausulas de los terminos de Suno (revision August 10, 2026, vigentes desde September 3, 2026).
 // Revisado otra vez el 15 dic 2026 tras v6.1, Edit Lyrics y el anuncio de Liner Notes: los terminos no cambiaron.
@@ -54,7 +58,7 @@ export const CONFIG_INICIAL: ConfigIA = {
   nombreLegal: 'Juan Alberto Bernal Ríos',
   herramienta: 'Suno',
   herramientaUrl: 'suno.com',
-  plan: 'Pro',
+  plan: 'Platinum',
   facturacion: 'monthly billing',
   capturaFecha: '',
   reciboFecha: '',
@@ -75,7 +79,9 @@ export const cargarConfig = (): ConfigIA => {
     if (c && typeof c === 'object') {
       const viejas = Array.isArray(c.clausulas) && c.clausulas.length === CLAUSULAS_V1.length
         && c.clausulas.every((k: Clausula, i: number) => k?.texto === CLAUSULAS_V1[i]);
-      return { ...CONFIG_INICIAL, ...c, ...(viejas ? { clausulas: CLAUSULAS_SUNO } : {}) };
+      // Bernal tiene Platinum (el plan mas caro); 'Pro' era el valor de antes y se cambia una vez
+      const plan = c.plan === 'Pro' && !c.planRevisado ? 'Platinum' : c.plan;
+      return { ...CONFIG_INICIAL, ...c, plan, planRevisado: true, ...(viejas ? { clausulas: CLAUSULAS_SUNO } : {}) };
     }
   } catch { /* nada */ }
   return CONFIG_INICIAL;
@@ -231,7 +237,7 @@ export function crearPDF(c: ConfigIA, l: LanzamientoIA): jsPDF {
   if (c.captura) pruebas.push({ src: c.captura, leyenda: `Exhibit A - ${c.herramienta} account page (${c.herramientaUrl}/account)${c.capturaFecha ? `, screenshot taken ${fechaIngles(c.capturaFecha)}` : ''}: Current plan ${c.plan}` });
   const refRecibo = c.recibo ? ` A payment receipt for the current subscription${c.reciboFecha ? ` (${fechaIngles(c.reciboFecha)})` : ''} is attached as Exhibit ${letra()}.` : '';
   if (c.recibo) pruebas.push({ src: c.recibo, leyenda: `Exhibit ${letra()} - Payment receipt for the ${c.herramienta} ${c.plan} subscription${c.reciboFecha ? ` (${fechaIngles(c.reciboFecha)})` : ''}` });
-  texto(`Screenshot of the ${c.herramienta} account page (${c.herramientaUrl}/account)${c.capturaFecha ? ` taken ${fechaIngles(c.capturaFecha)}` : ''}${refCaptura}. It shows: Current plan: ${c.plan} Plan${c.facturacion ? `, ${c.facturacion}` : ''}. The ${c.plan} plan includes "Commercial use rights".${refRecibo}`);
+  texto(`Screenshot of the ${c.herramienta} account page (${c.herramientaUrl}/account)${c.capturaFecha ? ` taken ${fechaIngles(c.capturaFecha)}` : ''}${refCaptura}. It shows: Current plan: ${c.plan} Plan${c.facturacion ? `, ${c.facturacion}` : ''}. The ${c.plan} plan includes "Commercial use rights"${PLANES_SUNO[c.plan] && /suno/i.test(c.herramienta) ? ` and ${PLANES_SUNO[c.plan]} song downloads per month` : ''}.${refRecibo}`);
 
   // 2. Licencia
   titulo(`2. Applicable license - ${c.herramienta} Terms of Service`);
