@@ -422,7 +422,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         runPublic({
           property: `properties/${propertyId}`,
           dateRanges: [{ startDate: 'yesterday', endDate: 'yesterday' }],
-          metrics: [{ name: 'screenPageViews' }],
+          metrics: [{ name: 'screenPageViews' }, { name: 'activeUsers' }],
         }),
         // Total visitas últimos 30 días
         runPublic({
@@ -488,7 +488,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const todaySessions = parseInt(todayViewsRes.rows?.[0]?.metricValues?.[2]?.value || '0', 10);
       const yesterdayViews = parseInt(yesterdayViewsRes.rows?.[0]?.metricValues?.[0]?.value || '0', 10);
       const totalMonth30  = parseInt(totalMonthRes.rows?.[0]?.metricValues?.[0]?.value || '0', 10);
-      const growthViewsPercent = yesterdayViews > 0 ? Math.round(((todayViews - yesterdayViews) / yesterdayViews) * 100) : 0;
+      const yesterdayUsers = parseInt(yesterdayViewsRes.rows?.[0]?.metricValues?.[1]?.value || '0', 10);
+      // El numero principal del correo son las PERSONAS (visitantes), igual que la portada del panel.
+      // Las paginas vistas se muestran aparte: una persona puede abrir muchas paginas.
+      const growthViewsPercent = yesterdayUsers > 0 ? Math.round(((todayUsers - yesterdayUsers) / yesterdayUsers) * 100) : 0;
+      const pagesPerUser = todayUsers > 0 ? (todayViews / todayUsers).toFixed(1) : '0';
       const growthArrow = growthViewsPercent >= 0 ? `&#9650; +${growthViewsPercent}%` : `&#9660; ${growthViewsPercent}%`;
       const growthColor = growthViewsPercent >= 0 ? '#10b981' : '#f43f5e';
 
@@ -591,9 +595,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       <table class="metrics-grid">
         <tr>
           <td class="metric-card">
-            <div class="metric-val gold">${todayViews}</div>
-            <div class="metric-label">Visitas HOY</div>
-            <div class="metric-sub" style="color:${growthColor};">${growthArrow} vs ayer</div>
+            <div class="metric-val gold">${todayUsers}</div>
+            <div class="metric-label">Visitantes HOY</div>
+            <div class="metric-sub" style="color:${growthColor};">${growthArrow} vs ayer (${yesterdayUsers})</div>
           </td>
           <td class="metric-card">
             <div class="metric-val">${totalMonth30.toLocaleString('es-MX')}</div>
@@ -601,9 +605,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             <div class="metric-sub" style="color:#8890a0;">paginas vistas</div>
           </td>
           <td class="metric-card">
-            <div class="metric-val">${todayUsers}</div>
-            <div class="metric-label">Visitantes unicos</div>
-            <div class="metric-sub" style="color:#8890a0;">${todaySessions} sesiones</div>
+            <div class="metric-val">${todayViews}</div>
+            <div class="metric-label">Paginas vistas hoy</div>
+            <div class="metric-sub" style="color:#8890a0;">${pagesPerUser} por visitante &bull; ${todaySessions} sesiones</div>
           </td>
           <td class="metric-card">
             <div class="metric-val">${avgDuration}</div>
@@ -700,7 +704,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           body: JSON.stringify({
             action: 'sendEmailReport',
             to: recipientEmail,
-            subject: `📊 Reporte Diosmasgym — ${todayViews} visitas hoy | ${totalMonth30.toLocaleString('es-MX')} en 30 dias (${todayDateFormatted})`,
+            subject: `📊 Reporte Diosmasgym — ${todayUsers} visitantes hoy (${todayViews} paginas vistas) | ${totalMonth30.toLocaleString('es-MX')} paginas en 30 dias (${todayDateFormatted})`,
             htmlBody: htmlEmail
           })
         });
