@@ -25,6 +25,7 @@ export interface ConfigIA {
   letraPropia: boolean;
   firma?: string; // dataURL png
   extras: Evidencia[];
+  planRevisado?: boolean;
 }
 export interface LanzamientoIA {
   artista: string;
@@ -35,22 +36,36 @@ export interface LanzamientoIA {
   pistas: string[];
 }
 
+// Planes de pago de Suno y sus descargas al mes (suno.com/pricing, dic 2026)
+export const PLANES_SUNO: Record<string, number> = { Pro: 20, Premier: 60, Platinum: 120 };
+
+// Clausulas de los terminos de Suno (revision August 10, 2026, vigentes desde September 3, 2026).
+// Revisado otra vez el 15 dic 2026 tras v6.1, Edit Lyrics y el anuncio de Liner Notes: los terminos no cambiaron.
+export const CLAUSULAS_SUNO: Clausula[] = [
+  { titulo: 'Pro and Premier Accounts', texto: 'for paid-tier subscribers, Suno assigns to the user all of its right, title and interest in and to the Output generated from the user\'s submissions, subject to the Terms of Service and their commercial use conditions.' },
+  { titulo: 'Permitted Commercial Use', texto: 'paid-tier users may commercially exploit Output they downloaded through an approved channel under their tier\'s monthly download allocation; these rights are perpetual and are not affected by exhausting the download allotment or by a later expiry, cancellation, downgrade or suspension of the subscription.' },
+  { titulo: 'Remixes', texto: 'a Remix is a version of a user\'s Output made by another user; Remixes are limited to personal, non-commercial use (not applicable: no track covered by this document is a Remix of another user\'s song).' },
+  { titulo: 'Free or Basic Tier Accounts', texto: 'only free/basic tier Output is limited to personal, non-commercial use (not applicable: this account is on a paid plan).' },
+];
+// Clausulas que traia la version anterior: si el navegador aun las tiene guardadas sin cambios, se cambian por las nuevas
+const CLAUSULAS_V1 = [
+  'for subscribers to the Pro or Premier paid tier, Suno assigns to the user its right, title and interest in the Output generated from the user\'s submissions.',
+  'paid-tier users may commercially exploit Output obtained through a permitted Download under their tier\'s allocation; these rights are perpetual and are not affected by later cancellation or downgrade of the subscription.',
+  'only free/basic tier Output is limited to personal, non-commercial use (not applicable: this account is Pro).',
+];
+
 export const CONFIG_INICIAL: ConfigIA = {
   nombreLegal: 'Juan Alberto Bernal Ríos',
   herramienta: 'Suno',
   herramientaUrl: 'suno.com',
-  plan: 'Pro',
+  plan: 'Premier',
   facturacion: 'monthly billing',
   capturaFecha: '',
   reciboFecha: '',
   terminosUrl: 'https://suno.com/terms',
   terminosRevision: 'August 10, 2026',
   terminosVigencia: 'September 3, 2026',
-  clausulas: [
-    { titulo: 'Pro and Premier Accounts', texto: 'for subscribers to the Pro or Premier paid tier, Suno assigns to the user its right, title and interest in the Output generated from the user\'s submissions.' },
-    { titulo: 'Permitted Commercial Use', texto: 'paid-tier users may commercially exploit Output obtained through a permitted Download under their tier\'s allocation; these rights are perpetual and are not affected by later cancellation or downgrade of the subscription.' },
-    { titulo: 'Free or Basic Tier Accounts', texto: 'only free/basic tier Output is limited to personal, non-commercial use (not applicable: this account is Pro).' },
-  ],
+  clausulas: CLAUSULAS_SUNO,
   uso: 'Music and vocals generated with Suno',
   letraPropia: true,
   extras: [],
@@ -61,7 +76,13 @@ const KEY = 'docia_config_v1';
 export const cargarConfig = (): ConfigIA => {
   try {
     const c = JSON.parse(localStorage.getItem(KEY) || 'null');
-    if (c && typeof c === 'object') return { ...CONFIG_INICIAL, ...c };
+    if (c && typeof c === 'object') {
+      const viejas = Array.isArray(c.clausulas) && c.clausulas.length === CLAUSULAS_V1.length
+        && c.clausulas.every((k: Clausula, i: number) => k?.texto === CLAUSULAS_V1[i]);
+      // Bernal tiene Premier; 'Pro' era el valor de antes y se cambia una vez
+      const plan = (c.plan === 'Pro' || c.plan === 'Platinum') && !c.planRevisado ? 'Premier' : c.plan;
+      return { ...CONFIG_INICIAL, ...c, plan, planRevisado: true, ...(viejas ? { clausulas: CLAUSULAS_SUNO } : {}) };
+    }
   } catch { /* nada */ }
   return CONFIG_INICIAL;
 };
@@ -216,7 +237,7 @@ export function crearPDF(c: ConfigIA, l: LanzamientoIA): jsPDF {
   if (c.captura) pruebas.push({ src: c.captura, leyenda: `Exhibit A - ${c.herramienta} account page (${c.herramientaUrl}/account)${c.capturaFecha ? `, screenshot taken ${fechaIngles(c.capturaFecha)}` : ''}: Current plan ${c.plan}` });
   const refRecibo = c.recibo ? ` A payment receipt for the current subscription${c.reciboFecha ? ` (${fechaIngles(c.reciboFecha)})` : ''} is attached as Exhibit ${letra()}.` : '';
   if (c.recibo) pruebas.push({ src: c.recibo, leyenda: `Exhibit ${letra()} - Payment receipt for the ${c.herramienta} ${c.plan} subscription${c.reciboFecha ? ` (${fechaIngles(c.reciboFecha)})` : ''}` });
-  texto(`Screenshot of the ${c.herramienta} account page (${c.herramientaUrl}/account)${c.capturaFecha ? ` taken ${fechaIngles(c.capturaFecha)}` : ''}${refCaptura}. It shows: Current plan: ${c.plan} Plan${c.facturacion ? `, ${c.facturacion}` : ''}. The ${c.plan} plan includes "Commercial use rights".${refRecibo}`);
+  texto(`Screenshot of the ${c.herramienta} account page (${c.herramientaUrl}/account)${c.capturaFecha ? ` taken ${fechaIngles(c.capturaFecha)}` : ''}${refCaptura}. It shows: Current plan: ${c.plan} Plan${c.facturacion ? `, ${c.facturacion}` : ''}. The ${c.plan} plan includes "Commercial use rights"${PLANES_SUNO[c.plan] && /suno/i.test(c.herramienta) ? ` and ${PLANES_SUNO[c.plan]} song downloads per month` : ''}.${refRecibo}`);
 
   // 2. Licencia
   titulo(`2. Applicable license - ${c.herramienta} Terms of Service`);
@@ -267,7 +288,7 @@ export function crearPDF(c: ConfigIA, l: LanzamientoIA): jsPDF {
   saltoSi(200);
   y -= 10;
   titulo('4. Declaration');
-  texto(`I, ${c.nombreLegal} (artist name ${l.artista}), declare that the AI-assisted tracks on the release "${l.nombre}" were generated with ${c.herramienta} while subscribed to the ${c.herramienta} ${c.plan} plan, were obtained through ${c.herramienta}'s official download feature${c.letraPropia ? ', and that all lyrics were written by me' : ''}. I hold the rights needed to distribute this content.`, { gap: 14 });
+  texto(`I, ${c.nombreLegal} (artist name ${l.artista}), declare that the AI-assisted tracks on the release "${l.nombre}" were generated with ${c.herramienta} while subscribed to the ${c.herramienta} ${c.plan} plan, were obtained through ${c.herramienta}'s official download feature within the plan's monthly download allocation, and that none of them is a Remix of another user's song${c.letraPropia ? '. All lyrics were written by me' : ''}. I hold the rights needed to distribute this content.`, { gap: 14 });
   saltoSi(90);
   const xFirma = M;
   if (c.firma) {
