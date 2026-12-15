@@ -22,8 +22,27 @@ function sql(): Sql {
   return sqlFn;
 }
 
+// ── Ahorro de transferencia ──
+// El plan gratis de Neon da 5 GB de transferencia al mes por proyecto. En diciembre de 2026 se
+// agotaron en dos dias: cada pagina de letra, el sitemap y el catalogo leian TODAS las letras
+// (~300 KB) de la base en cada visita. Ahora:
+//  - las letras y los lanzamientos se guardan en memoria de la instancia y solo se vuelven a
+//    pedir completos si cambiaron (se compara una "firma" de pocos bytes);
+//  - si la base falla (p. ej. cuota agotada), se deja de intentar unos minutos y el sitio usa
+//    sus respaldos (Sheets / Blob) al instante en vez de esperar a que falle cada consulta.
+const PAUSA_SI_FALLA_MS = 5 * 60 * 1000;
+let caidaHasta = 0;
+
 async function q(text: string, params: any[] = []): Promise<any[]> {
-  return (await sql().query(text, params)) as any[];
+  if (Date.now() < caidaHasta) throw new Error('Base de datos no disponible por ahora (se reintenta en unos minutos)');
+  try {
+    return (await sql().query(text, params)) as any[];
+  } catch (e: any) {
+    const msg = String(e?.message || e);
+    // Errores de conexion o de cuota, no de la consulta (esos no deben pausar la base)
+    if (!/syntax|violates|duplicate key|does not exist|invalid input/i.test(msg)) caidaHasta = Date.now() + PAUSA_SI_FALLA_MS;
+    throw e;
+  }
 }
 
 function asegurarTablas(): Promise<void> {
@@ -49,9 +68,14 @@ function asegurarTablas(): Promise<void> {
 }
 
 // ── Documentos JSON ──
+// Las marcas "migrado/..." no cambian una vez escritas: se recuerdan para no pedirlas en cada visita
+const marcasVistas = new Map<string, any>();
+
 export async function dbLeerDoc<T = any>(clave: string): Promise<T | null> {
   await asegurarTablas();
+  if (marcasVistas.has(clave)) return marcasVistas.get(clave) as T;
   const rows = await q('SELECT valor FROM documentos WHERE clave = $1', [clave]);
+  if (rows.length && clave.startsWith('migrado/')) marcasVistas.set(clave, rows[0].valor);
   return rows.length ? (rows[0].valor as T) : null;
 }
 
@@ -198,10 +222,18 @@ export async function dbImportarLanzamientosSiFalta(leerFilasDeLaHoja: () => Pro
   await dbGuardarDoc('migrado/lanzamientos', { en: Date.now(), filas: Array.isArray(filas) ? filas.length : 0 });
 }
 
+// Cache de un minuto por instancia (la tabla es chica pero /api/lanzamientos se pide en cada
+// visita de musica.diosmasgym.com y no pasa por la cache de Vercel)
+const LANZAMIENTOS_CACHE_MS = 60 * 1000;
+let lanzamientosCache: { at: number; filas: LanzamientoFila[] } | null = null;
+
 export async function dbLeerLanzamientos(): Promise<LanzamientoFila[]> {
+  if (lanzamientosCache && Date.now() - lanzamientosCache.at < LANZAMIENTOS_CACHE_MS) return lanzamientosCache.filas.map(f => ({ ...f }));
   await asegurarLanzamientos();
   const rows = await q('SELECT * FROM lanzamientos ORDER BY fecha DESC, creado DESC LIMIT 500');
-  return rows.map(aLanzamiento);
+  const filas = rows.map(aLanzamiento);
+  lanzamientosCache = { at: Date.now(), filas };
+  return filas.map(f => ({ ...f }));
 }
 
 // Si ya hay uno con el mismo artista y titulo se actualiza (asi no se duplican al resincronizar)
@@ -220,12 +252,14 @@ export async function dbGuardarLanzamiento(l: Omit<LanzamientoFila, 'id'> & { id
     await q(`INSERT INTO lanzamientos (id, artista, nombre, fecha, presave, audio, portada, creado)
              VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, [...vals, Date.now()]);
   }
+  lanzamientosCache = null;
   return { id, Artista: l.Artista, name: l.name, releaseDate: l.releaseDate, preSaveLink: l.preSaveLink || '', audioUrl: l.audioUrl || '', coverImageUrl: l.coverImageUrl || '' };
 }
 
 export async function dbBorrarLanzamiento(id: string): Promise<void> {
   await asegurarLanzamientos();
   await q('DELETE FROM lanzamientos WHERE id = $1', [id]);
+  lanzamientosCache = null;
 }
 
 // ── Letras ──
@@ -264,10 +298,31 @@ export async function dbContarLetras(): Promise<number> {
   return rows[0]?.n || 0;
 }
 
+// Todas las letras pesan ~300 KB. Se guardan en memoria y, pasado un minuto, solo se pregunta
+// la firma (cuantas hay y cuando cambio la ultima: unos bytes). Si no cambio, se reusa la copia.
+// Guardar o borrar desde esta instancia la invalida al momento; en otras, a lo mas en un minuto.
+const LETRAS_REVISAR_MS = 60 * 1000;
+let letrasCache: { at: number; firma: string; datos: any[] } | null = null;
+
+async function firmaLetras(): Promise<string> {
+  const rows = await q(`SELECT count(*)::int AS n, COALESCE(max(pos), 0)::text AS p,
+    COALESCE(extract(epoch FROM max(actualizado)), 0)::text AS t FROM letras`);
+  const r = rows[0] || {};
+  return `${r.n}|${r.p}|${r.t}`;
+}
+
 export async function dbLeerLetras(): Promise<any[]> {
+  if (letrasCache && Date.now() - letrasCache.at < LETRAS_REVISAR_MS) return letrasCache.datos;
   await asegurarLetras();
+  const firma = await firmaLetras();
+  if (letrasCache && letrasCache.firma === firma) {
+    letrasCache.at = Date.now();
+    return letrasCache.datos;
+  }
   const rows = await q('SELECT datos FROM letras ORDER BY pos DESC LIMIT 5000');
-  return rows.map(r => r.datos);
+  const datos = rows.map(r => r.datos);
+  letrasCache = { at: Date.now(), firma, datos };
+  return datos;
 }
 
 // Guarda (o actualiza, mezclando con lo que ya tenia) una letra. Devuelve la letra completa.
@@ -284,12 +339,14 @@ export async function dbGuardarLetra(letra: any, porDefecto: Record<string, any>
      ON CONFLICT (clave) DO UPDATE SET datos = EXCLUDED.datos, actualizado = now()`,
     [clave, JSON.stringify(datos)]
   );
+  letrasCache = null;
   return datos;
 }
 
 export async function dbBorrarLetra(titulo: string, artista: string): Promise<number> {
   await asegurarLetras();
   const rows = await q('DELETE FROM letras WHERE clave = $1 RETURNING clave', [claveLetra(titulo, artista)]);
+  letrasCache = null;
   return rows.length;
 }
 
