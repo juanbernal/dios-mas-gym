@@ -1,12 +1,29 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
-  CONFIG_INICIAL, ConfigIA, LanzamientoIA, cargarConfig, comprimirImagen, crearPDF, diasDesde, faltantes, guardarConfig, nombreArchivo,
+  CONFIG_INICIAL, ConfigIA, LanzamientoIA, cargarConfig, comprimirImagen, crearPDF, diasDesde, faltantes, fechaIngles, guardarConfig, nombreArchivo,
 } from '../../services/docIAService';
+import { fetchMusicCatalogCompleto } from '../../services/musicService';
+import { Disco, Meta, armarDiscos, cargarMetadatos } from '../../services/migracionService';
 
 const campo = 'mt-1 w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-sm text-white placeholder:text-white/25 normal-case tracking-normal font-normal';
 const etiqueta = 'block text-[10px] font-black uppercase tracking-[0.15em] text-white/45';
 const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+// Fecha AAAA-MM-DD + 1 mes (para el siguiente cobro del plan)
+const masUnMes = (iso: string) => {
+  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return '';
+  const y = Number(m[1]), mes = Number(m[2]); // mes 1-12 = indice del mes siguiente
+  const d = new Date(y, mes, Math.min(Number(m[3]), new Date(y, mes + 1, 0).getDate()));
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+const sinAcentos = (x: string) => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+// Limpia lo que se pega desde TooLost, Spotify o YouTube: numero, duracion y la marca Explicit
+const limpiarPista = (x: string) => x
+  .replace(/^\s*\d+[.)-]\s*/, '')
+  .replace(/\s+\d{1,2}:\d{2}(:\d{2})?\s*$/, '')
+  .replace(/\s+Explicit\s*$/i, '')
+  .trim();
 const VACIO: LanzamientoIA = { artista: 'Diosmasgym', nombre: '', tipo: 'Sencillo', fecha: '', sello: '', pistas: [] };
 
 // Firma dibujada con el dedo o el mouse; se guarda recortada como PNG transparente
@@ -141,7 +158,36 @@ const DocumentacionIA: React.FC = () => {
   const avisar = (m: string) => { setAviso(m); window.setTimeout(() => setAviso(''), 2200); };
   const cambiar = (datos: Partial<ConfigIA>) => setConfig(c => { const n = { ...c, ...datos }; setGuardadoOk(guardarConfig(n)); return n; });
 
-  const lanzamiento: LanzamientoIA = { ...lanz, pistas: pistasTxt.split('\n').map(s => s.replace(/^\s*\d+[.)-]\s*/, '').trim()).filter(Boolean) };
+  const escritas = pistasTxt.split('\n').map(limpiarPista).filter(Boolean);
+  // En un sencillo sin canciones escritas, la cancion es el mismo nombre del lanzamiento
+  const lanzamiento: LanzamientoIA = { ...lanz, pistas: escritas.length || lanz.tipo !== 'Sencillo' || !lanz.nombre.trim() ? escritas : [lanz.nombre.trim()] };
+
+  // Catalogo: elegir el disco y que se llenen nombre, tipo, fecha, sello y canciones
+  const [catalogo, setCatalogo] = useState<Disco[] | null>(null);
+  const [cargandoCat, setCargandoCat] = useState('');
+  const [busca, setBusca] = useState('');
+  const abrirCatalogo = async () => {
+    if (catalogo) { setCatalogo(null); return; }
+    setCargandoCat('Leyendo tu catálogo…');
+    try {
+      const [dmg, j614] = await Promise.all([fetchMusicCatalogCompleto('diosmasgym'), fetchMusicCatalogCompleto('juan614')]);
+      const canciones = [...dmg, ...j614];
+      const ids = Array.from(new Set(canciones.map(c => c.url?.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/)?.[1]).filter(Boolean) as string[]));
+      const meta: Record<string, Meta | 0> = await cargarMetadatos(ids, false, (h, t) => setCargandoCat(`Buscando discos… ${h}/${t}`));
+      setCatalogo(armarDiscos(canciones, meta, new Map()).filter(d => d.tipo !== 'Sin disco').sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '')));
+    } catch (e: any) {
+      avisar(e?.message || 'No se pudo leer el catálogo');
+    } finally { setCargandoCat(''); }
+  };
+  const elegirDisco = (d: Disco) => {
+    setLanz({ artista: d.artista, nombre: d.nombre, tipo: d.tipo === 'Sin disco' ? 'Sencillo' : d.tipo, fecha: d.fecha, sello: d.sello, pistas: [] });
+    setPistasTxt(d.pistas.map(p => p.titulo).join('\n'));
+    setCatalogo(null);
+    setBusca('');
+    avisar('Lanzamiento llenado');
+  };
+  const q = sinAcentos(busca.trim());
+  const encontrados = (catalogo || []).filter(d => !q || sinAcentos(`${d.nombre} ${d.artista} ${d.pistas.map(p => p.titulo).join(' ')}`).includes(q)).slice(0, 40);
   const falta = faltantes(config, lanzamiento);
   // Un mes despues de la captura o del recibo, toca actualizarlos
   const vencido = (diasDesde(config.capturaFecha) ?? 0) > 31 || (!!config.recibo && (diasDesde(config.reciboFecha) ?? 0) > 31);
@@ -236,7 +282,7 @@ const DocumentacionIA: React.FC = () => {
 
               <div>
                 <p className={etiqueta}>Anexos (opcional)</p>
-                <p className="text-[11px] text-white/40 mt-1">Por ejemplo capturas de la página de términos o de tu recibo de pago. Cada una va en su propia página al final.</p>
+                <p className="text-[11px] text-white/40 mt-1">Por ejemplo capturas de la página de términos, de tu recibo de pago o, cuando Suno las active, de las “Liner Notes” de la canción. Cada una va en su propia página al final.</p>
                 <div className="grid gap-2 mt-2">
                   {config.extras.map((x, i) => (
                     <div key={i} className="flex items-center gap-2">
@@ -285,7 +331,15 @@ const DocumentacionIA: React.FC = () => {
               </div>
             ))}
           </div>
-          <label className={etiqueta}>Facturación (en inglés)<input value={config.facturacion} onChange={e => cambiar({ facturacion: e.target.value })} placeholder="monthly billing, next billing date Nov 3, 2026" className={campo} /></label>
+          <div className="grid md:grid-cols-[1fr_auto] gap-2 items-end">
+            <label className={etiqueta}>Facturación (en inglés)<input value={config.facturacion} onChange={e => cambiar({ facturacion: e.target.value })} placeholder="monthly billing, next billing date Nov 3, 2026" className={campo} /></label>
+            {(config.reciboFecha || config.capturaFecha) && (
+              <button onClick={() => cambiar({ facturacion: `monthly billing, next billing date ${fechaIngles(masUnMes(config.reciboFecha || config.capturaFecha))}` })}
+                className="px-3 py-2 rounded-lg bg-white/10 text-xs font-bold" title="Toma la fecha del recibo (o de la captura) y le suma un mes">
+                <i className="fas fa-wand-magic-sparkles mr-1.5"></i>Llenar: próximo cobro {fechaIngles(masUnMes(config.reciboFecha || config.capturaFecha))}
+              </button>
+            )}
+          </div>
         </section>
 
         {/* Lanzamiento */}
@@ -293,6 +347,28 @@ const DocumentacionIA: React.FC = () => {
           <div className="flex items-center justify-between gap-3">
             <p className="font-black">3. El lanzamiento <span className="text-white/40 font-normal text-xs">(cambia en cada documento)</span></p>
             {(lanz.nombre || pistasTxt) && <button onClick={() => { setLanz(VACIO); setPistasTxt(''); }} className="text-xs text-white/50 hover:text-white"><i className="fas fa-eraser mr-1.5"></i>Limpiar</button>}
+          </div>
+          <div>
+            <button onClick={abrirCatalogo} disabled={!!cargandoCat} className="px-3 py-2 rounded-lg bg-[#a855f7]/20 border border-[#a855f7]/40 text-xs font-black disabled:opacity-50">
+              <i className={`fas ${cargandoCat ? 'fa-spinner fa-spin' : 'fa-compact-disc'} mr-1.5`}></i>{cargandoCat || (catalogo ? 'Cerrar catálogo' : 'Elegir de mi catálogo (se llena solo)')}
+            </button>
+            {catalogo && (
+              <div className="mt-2 rounded-xl border border-white/10 bg-black/30 p-2">
+                <input autoFocus value={busca} onChange={e => setBusca(e.target.value)} placeholder="Busca el disco o una canción…" className={`${campo} !mt-0`} />
+                <div className="mt-2 max-h-72 overflow-y-auto grid gap-1">
+                  {encontrados.map(d => (
+                    <button key={d.key} onClick={() => elegirDisco(d)} className="flex items-center gap-3 rounded-lg p-2 text-left hover:bg-white/10">
+                      <img src={d.portada} alt="" className="w-10 h-10 rounded object-cover" />
+                      <span className="min-w-0">
+                        <span className="block text-sm font-bold truncate">{d.nombre}</span>
+                        <span className="block text-[11px] text-white/45 truncate">{d.artista} · {d.tipo} · {d.pistas.length} {d.pistas.length === 1 ? 'canción' : 'canciones'}{d.fecha ? ` · ${d.fecha}` : ''}</span>
+                      </span>
+                    </button>
+                  ))}
+                  {!encontrados.length && <p className="text-xs text-white/40 p-2">No hay discos con ese nombre. Escríbelo abajo a mano.</p>}
+                </div>
+              </div>
+            )}
           </div>
           {desdeMigracion && <p className="text-[11px] text-emerald-300/80 -mt-2"><i className="fas fa-circle-check mr-1.5"></i>Datos traídos de Migración a TooLost. Deja solo las canciones que de verdad subiste, en el mismo orden que en TooLost: el PDF lista exactamente estos renglones.</p>}
           <div className="grid md:grid-cols-[1fr_160px_150px] gap-3">
@@ -312,16 +388,13 @@ const DocumentacionIA: React.FC = () => {
             <label className={etiqueta}>Canciones (una por renglón, en orden)
               <textarea value={pistasTxt} onChange={e => setPistasTxt(e.target.value)} rows={Math.max(3, Math.min(12, pistasTxt.split('\n').length + 1))}
                 placeholder={'Somos o No Somos\nConfesión de un Pecador'} className={campo} />
-              <span className="block mt-1 normal-case tracking-normal font-normal text-white/35">{lanzamiento.pistas.length} {lanzamiento.pistas.length === 1 ? 'canción' : 'canciones'}{lanz.tipo === 'Sencillo' && !lanzamiento.pistas.length && lanz.nombre ? ' · si es sencillo, escribe el mismo nombre' : ''}</span>
+              <span className="block mt-1 normal-case tracking-normal font-normal text-white/35">{lanzamiento.pistas.length} {lanzamiento.pistas.length === 1 ? 'canción' : 'canciones'}{lanz.tipo === 'Sencillo' && !escritas.length && lanz.nombre ? ` · se usa “${lanz.nombre}” (sencillo)` : ' · puedes pegar la lista tal cual; se quitan números y duraciones'}</span>
             </label>
             <div className="grid gap-3 content-start">
               <label className={etiqueta}>Fecha de salida (opcional)<input type="date" value={lanz.fecha || ''} onChange={e => setLanz({ ...lanz, fecha: e.target.value })} className={campo} /></label>
               <label className={etiqueta}>Sello (opcional)<input value={lanz.sello || ''} onChange={e => setLanz({ ...lanz, sello: e.target.value })} className={campo} /></label>
             </div>
           </div>
-          {lanz.tipo === 'Sencillo' && lanz.nombre && !pistasTxt.trim() && (
-            <button onClick={() => setPistasTxt(lanz.nombre)} className="w-fit -mt-2 text-xs text-[#c084fc] hover:underline">Usar “{lanz.nombre}” como la canción</button>
-          )}
 
           {falta.length > 0 && (
             <div className="rounded-xl border border-amber-400/30 bg-amber-500/[0.07] p-3 text-xs text-amber-100/90">
