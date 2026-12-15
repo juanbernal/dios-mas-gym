@@ -58,7 +58,7 @@ export const CONFIG_INICIAL: ConfigIA = {
   nombreLegal: 'Juan Alberto Bernal Ríos',
   herramienta: 'Suno',
   herramientaUrl: 'suno.com',
-  plan: 'Platinum',
+  plan: 'Premier',
   facturacion: 'monthly billing',
   capturaFecha: '',
   reciboFecha: '',
@@ -79,8 +79,8 @@ export const cargarConfig = (): ConfigIA => {
     if (c && typeof c === 'object') {
       const viejas = Array.isArray(c.clausulas) && c.clausulas.length === CLAUSULAS_V1.length
         && c.clausulas.every((k: Clausula, i: number) => k?.texto === CLAUSULAS_V1[i]);
-      // Bernal tiene Platinum (el plan mas caro); 'Pro' era el valor de antes y se cambia una vez
-      const plan = c.plan === 'Pro' && !c.planRevisado ? 'Platinum' : c.plan;
+      // Bernal tiene Premier; 'Pro' era el valor de antes y se cambia una vez
+      const plan = (c.plan === 'Pro' || c.plan === 'Platinum') && !c.planRevisado ? 'Premier' : c.plan;
       return { ...CONFIG_INICIAL, ...c, plan, planRevisado: true, ...(viejas ? { clausulas: CLAUSULAS_SUNO } : {}) };
     }
   } catch { /* nada */ }
