@@ -63,7 +63,39 @@ const cargarSes = (r?: Rutina): Ses => {
   };
 };
 
-type Timer = { left: number; total: number; label: string; tipo: 'descanso' | 'trabajo'; ei: number; si: number };
+// fin = hora exacta en que termina: asi el tiempo sigue corriendo aunque salgas de la pagina o se apague la pantalla
+type Timer = { left: number; total: number; label: string; tipo: 'descanso' | 'trabajo'; ei: number; si: number; fin: number };
+const TIMER_KEY = 'dg_rutinas_timer';
+const quedan = (fin: number) => Math.max(0, Math.ceil((fin - Date.now()) / 1000));
+const nuevoTimer = (t: Omit<Timer, 'left' | 'fin'>, seg: number): Timer => ({ ...t, left: seg, total: seg, fin: Date.now() + seg * 1000 });
+const guardarTimer = (rid: string, t: Timer | null) => {
+  try { if (t) localStorage.setItem(TIMER_KEY, JSON.stringify({ ...t, rid })); else localStorage.removeItem(TIMER_KEY); } catch { /* nada */ }
+};
+const cargarTimer = (rid: string): Timer | null => {
+  try {
+    const t = JSON.parse(localStorage.getItem(TIMER_KEY) || 'null');
+    // Si se cerro la pagina a media cuenta, se retoma (o se da por terminada si ya paso la hora)
+    if (!t || t.rid !== rid || typeof t.fin !== 'number' || Date.now() - t.fin > 10 * 60 * 1000) return null;
+    return { left: quedan(t.fin), total: t.total, label: t.label, tipo: t.tipo, ei: t.ei, si: t.si, fin: t.fin };
+  } catch { return null; }
+};
+// Aviso del sistema cuando termina el descanso con la pagina en segundo plano
+const PERMISO_KEY = 'dg_rutinas_aviso_pedido';
+const pedirPermisoAviso = () => {
+  try {
+    if (!('Notification' in window) || Notification.permission !== 'default' || localStorage.getItem(PERMISO_KEY)) return;
+    localStorage.setItem(PERMISO_KEY, '1');
+    Notification.requestPermission().catch(() => { /* nada */ });
+  } catch { /* nada */ }
+};
+const avisar = (titulo: string, cuerpo: string) => {
+  try {
+    if (!document.hidden || !('Notification' in window) || Notification.permission !== 'granted') return;
+    const opts: any = { body: cuerpo, icon: '/icon-192.png', badge: '/icon-192.png', tag: 'dg-rutina-timer', renotify: true, vibrate: [200, 100, 200], data: { url: location.pathname + location.search } };
+    if (navigator.serviceWorker) navigator.serviceWorker.ready.then(r => r.showNotification(titulo, opts)).catch(() => { try { new Notification(titulo, opts); } catch { /* nada */ } });
+    else new Notification(titulo, opts);
+  } catch { /* nada */ }
+};
 type Resumen = { minutos: number; series: number; volumen: number; prs: { nombre: string; kg: number }[] };
 
 const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
@@ -141,7 +173,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
   }, [rutina?.id, nivelFiltro]);
 
   useEffect(() => {
-    setRest(null);
+    setRest(rutina ? cargarTimer(rutina.id) : null);
     setFocus(0);
     setAnotar(new Set());
     setResumen(null);
@@ -235,7 +267,8 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
     }));
     // Al marcar una serie arranca el descanso de ese ejercicio
     if (ej.descanso > 0 && next.size < totalSets) {
-      setRest({ left: ej.descanso, total: ej.descanso, label: ej.nombre, tipo: 'descanso', ei, si });
+      setRest(nuevoTimer({ label: ej.nombre, tipo: 'descanso', ei, si, total: ej.descanso }, ej.descanso));
+      pedirPermisoAviso();
       hablar(`Descansa ${ej.descanso >= 60 && ej.descanso % 60 === 0 ? `${ej.descanso / 60} ${ej.descanso === 60 ? 'minuto' : 'minutos'}` : `${ej.descanso} segundos`}`);
     } else setRest(null);
   };
@@ -251,14 +284,19 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
     beep(1, 660);
     hablar(`¡Dale! ${seg} segundos`);
     updSes(s => ({ inicio: s.inicio ?? Date.now() }));
-    setRest({ left: seg, total: seg, label: ej.nombre, tipo: 'trabajo', ei, si });
+    setRest(nuevoTimer({ label: ej.nombre, tipo: 'trabajo', ei, si, total: seg }, seg));
+    pedirPermisoAviso();
   };
+
+  // El temporizador se guarda en el telefono para retomarlo si el navegador recarga la pagina
+  useEffect(() => { if (rutina) guardarTimer(rutina.id, rest && rest.left > 0 ? rest : null); }, [rest]);
 
   useEffect(() => {
     if (!rest) return;
     if (rest.left <= 0) {
       beep();
       try { navigator.vibrate?.([200, 100, 200]); } catch { /* sin vibracion */ }
+      avisar(rest.tipo === 'trabajo' ? '¡Tiempo! Serie lista' : '¡A darle! Se acabó el descanso', rest.tipo === 'trabajo' ? `${rest.label}: serie ${rest.si + 1} terminada` : `Sigue con tu rutina: ${ejercicios[focus]?.nombre || rest.label}`);
       if (rest.tipo === 'trabajo') {
         setRest(null);
         toggleRef.current(rest.ei, rest.si);
@@ -271,17 +309,39 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
       return () => clearTimeout(t);
     }
     if (rest.left <= 3) beep(1, 660);
-    timerRef.current = window.setTimeout(() => setRest(r => r ? { ...r, left: r.left - 1 } : r), 1000);
+    // Se calcula con la hora real, no contando ticks: si el navegador pausa la pagina, al volver cuadra solo
+    const fin = rest.fin;
+    const tick = () => {
+      const l = quedan(fin);
+      if (l !== rest.left) setRest(r => (r && r.fin === fin ? { ...r, left: l } : r));
+      else timerRef.current = window.setTimeout(tick, 200);
+    };
+    timerRef.current = window.setTimeout(tick, Math.max(50, fin - Date.now() - (rest.left - 1) * 1000));
     return () => { if (timerRef.current) clearTimeout(timerRef.current); };
   }, [rest]);
+
+  // Al volver a la pagina se pone al dia el descanso y el reloj de inmediato
+  useEffect(() => {
+    const onVis = () => {
+      if (document.hidden) return;
+      setRest(r => (r && r.left > 0 ? { ...r, left: quedan(r.fin) } : r));
+      setTick(n => n + 1);
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
 
   // En modo entreno la pantalla no se apaga (si el navegador lo permite)
   useEffect(() => {
     if (!modo) return;
     let lock: any = null;
-    (navigator as any).wakeLock?.request?.('screen').then((l: any) => { lock = l; }).catch(() => { /* sin wake lock */ });
+    const pedir = () => (navigator as any).wakeLock?.request?.('screen').then((l: any) => { lock = l; }).catch(() => { /* sin wake lock */ });
+    pedir();
+    // El celular suelta el bloqueo al salir de la pagina: se vuelve a pedir al regresar
+    const onVis = () => { if (!document.hidden) pedir(); };
+    document.addEventListener('visibilitychange', onVis);
     document.body.style.overflow = 'hidden';
-    return () => { try { lock?.release?.(); } catch { /* nada */ } document.body.style.overflow = ''; try { window.speechSynthesis?.cancel(); } catch { /* nada */ } };
+    return () => { document.removeEventListener('visibilitychange', onVis); try { lock?.release?.(); } catch { /* nada */ } document.body.style.overflow = ''; try { window.speechSynthesis?.cancel(); } catch { /* nada */ } };
   }, [modo]);
 
   // Reloj del entreno
@@ -944,7 +1004,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
               <p className={`text-[10px] font-black uppercase tracking-[0.25em] ${rest.tipo === 'trabajo' ? 'text-orange-300' : 'text-[#7eb8f7]'}`}>{rest.tipo === 'trabajo' ? `¡Dale! Serie ${rest.si + 1}` : rest.left <= 0 ? '¡A darle!' : 'Descansa'}</p>
               <p className="text-sm font-bold text-white truncate">{rest.label}</p>
               <div className="flex gap-2 mt-2">
-                {rest.tipo === 'descanso' && <button onClick={() => setRest(r => r ? { ...r, left: r.left + 15, total: r.total + 15 } : r)} className="px-3 py-1.5 rounded-lg bg-white/10 text-white text-[10px] font-black">+15 s</button>}
+                {rest.tipo === 'descanso' && <button onClick={() => setRest(r => r ? { ...r, left: r.left + 15, total: r.total + 15, fin: Math.max(r.fin, Date.now()) + 15000 } : r)} className="px-3 py-1.5 rounded-lg bg-white/10 text-white text-[10px] font-black">+15 s</button>}
                 <button onClick={() => setRest(null)} className="px-3 py-1.5 rounded-lg bg-[#4a90d9] text-black text-[10px] font-black uppercase">{rest.tipo === 'trabajo' ? 'Cancelar' : 'Saltar'}</button>
               </div>
             </div>
@@ -1001,7 +1061,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
                   <p className="text-sm text-white/50 mt-5">Serie {rest.si + 1} de {ejercicios[rest.ei]?.series}. Al terminar se marca sola.</p>
                 )}
                 <div className="flex gap-2 justify-center mt-5">
-                  {rest.tipo === 'descanso' && <button onClick={() => setRest(r => r ? { ...r, left: r.left + 15, total: r.total + 15 } : r)} className="px-5 py-3 rounded-xl bg-white/10 text-white text-xs font-black">+15 s</button>}
+                  {rest.tipo === 'descanso' && <button onClick={() => setRest(r => r ? { ...r, left: r.left + 15, total: r.total + 15, fin: Math.max(r.fin, Date.now()) + 15000 } : r)} className="px-5 py-3 rounded-xl bg-white/10 text-white text-xs font-black">+15 s</button>}
                   <button onClick={() => setRest(null)} className="px-5 py-3 rounded-xl bg-[#4a90d9] text-black text-xs font-black uppercase tracking-[0.1em]">
                     {rest.tipo === 'trabajo' ? <><i className="fas fa-xmark mr-2"></i>Cancelar</> : <><i className="fas fa-forward mr-2"></i>Saltar descanso</>}
                   </button>

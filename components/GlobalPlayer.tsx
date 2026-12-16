@@ -54,6 +54,9 @@ const GlobalPlayer: React.FC<GlobalPlayerProps> = ({ activeSong, onClear }) => {
   const songRef = useRef<MusicItem | null>(activeSong);
   // La cancion que aun no se ha movido a su punto al azar (se necesita la duracion para elegirlo)
   const pendingRandomRef = useRef(false);
+  // true solo cuando la persona pauso a proposito; si la pausa la puso el celular al salir de la pagina, se reanuda
+  const userPausedRef = useRef(false);
+  const resumeTriesRef = useRef(0);
 
   const videoId = getVideoId(activeSong?.url || '');
   const accent = useDominantColor(activeSong?.cover);
@@ -82,6 +85,7 @@ const GlobalPlayer: React.FC<GlobalPlayerProps> = ({ activeSong, onClear }) => {
   // Al cambiar de cancion se carga el nuevo video en el mismo reproductor de YouTube
   useEffect(() => {
     setIsPlaying(true);
+    userPausedRef.current = false;
     setElapsed(0);
     setDuration(0);
 
@@ -141,8 +145,16 @@ const GlobalPlayer: React.FC<GlobalPlayerProps> = ({ activeSong, onClear }) => {
                     onStateChange: (event: any) => {
                         if (event.data === window.YT.PlayerState.PLAYING) {
                             setIsPlaying(true);
+                            if (!document.hidden) resumeTriesRef.current = 0;
                             applyRandomStart(event.target);
                         } else if (event.data === window.YT.PlayerState.PAUSED) {
+                            // El celular pauso la musica al salir de la pagina o apagar la pantalla: se vuelve a darle play
+                            if (!userPausedRef.current && document.hidden && resumeTriesRef.current < 3) {
+                                resumeTriesRef.current++;
+                                const p = event.target;
+                                setTimeout(() => { try { if (!userPausedRef.current) p.playVideo(); } catch (_) {} }, 150);
+                                return;
+                            }
                             setIsPlaying(false);
                         } else if (event.data === window.YT.PlayerState.ENDED) {
                             // Termino completa: se detiene (no pasa sola a otra cancion)
@@ -228,10 +240,31 @@ const GlobalPlayer: React.FC<GlobalPlayerProps> = ({ activeSong, onClear }) => {
         album: activeSong.album || 'Diosmasgym Records',
         artwork: activeSong.cover ? [{ src: activeSong.cover, sizes: '512x512' }] : []
       });
-      navigator.mediaSession.setActionHandler('play', () => playerRef.current?.playVideo?.());
-      navigator.mediaSession.setActionHandler('pause', () => playerRef.current?.pauseVideo?.());
+      navigator.mediaSession.setActionHandler('play', () => { userPausedRef.current = false; resumeTriesRef.current = 0; playerRef.current?.playVideo?.(); });
+      navigator.mediaSession.setActionHandler('pause', () => { userPausedRef.current = true; playerRef.current?.pauseVideo?.(); });
     } catch (_) {}
   }, [activeSong?.id]);
+
+  useEffect(() => {
+    try { if ('mediaSession' in navigator) navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused'; } catch (_) {}
+  }, [isPlaying]);
+
+  // Segundo plano: si la musica se paro sola mientras estabas fuera, sigue al regresar a la pagina
+  useEffect(() => {
+    if (!videoId) return;
+    const onVis = () => {
+      const p = playerRef.current;
+      if (!p?.getPlayerState || userPausedRef.current) return;
+      const st = p.getPlayerState();
+      const YTS = window.YT?.PlayerState;
+      if (!YTS || st === YTS.PLAYING || st === YTS.ENDED || st === YTS.BUFFERING) return;
+      resumeTriesRef.current = 0;
+      try { p.playVideo(); } catch (_) {}
+    };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('pageshow', onVis);
+    return () => { document.removeEventListener('visibilitychange', onVis); window.removeEventListener('pageshow', onVis); };
+  }, [videoId]);
 
   // Escape cierra la pantalla completa
   useEffect(() => {
@@ -245,8 +278,11 @@ const GlobalPlayer: React.FC<GlobalPlayerProps> = ({ activeSong, onClear }) => {
     if (!playerRef.current) return;
     try {
         if (isPlaying) {
+            userPausedRef.current = true;
             playerRef.current.pauseVideo();
         } else {
+            userPausedRef.current = false;
+            resumeTriesRef.current = 0;
             playerRef.current.playVideo();
         }
     } catch (e) {

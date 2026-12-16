@@ -83,6 +83,12 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
       const existing = clients.find(c => c.url.includes(self.location.origin));
+      // Aviso del temporizador de rutinas: solo regresar a la pagina, sin recargarla (no corta la musica)
+      if (event.notification.tag === 'dg-rutina-timer') {
+        const rutinas = clients.find(c => c.url.includes('/rutinas')) || existing;
+        if (rutinas) return rutinas.focus();
+        return self.clients.openWindow(targetUrl);
+      }
       if (existing) { existing.focus(); existing.navigate(targetUrl); }
       else self.clients.openWindow(targetUrl);
     })
