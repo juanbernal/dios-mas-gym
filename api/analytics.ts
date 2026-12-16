@@ -443,9 +443,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           property: `properties/${propertyId}`,
           dateRanges: [{ startDate: 'today', endDate: 'today' }],
           dimensions: [{ name: 'pageTitle' }],
-          metrics: [{ name: 'screenPageViews' }],
-          orderBys: [{ metric: { metricName: 'screenPageViews' }, desc: true }],
-          limit: 8,
+          metrics: [{ name: 'screenPageViews' }, { name: 'activeUsers' }],
+          orderBys: [{ metric: { metricName: 'activeUsers' }, desc: true }],
+          limit: 25,
         }),
         runPublic({
           property: `properties/${propertyId}`,
@@ -502,10 +502,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         plays: parseInt(r.metricValues?.[0]?.value || '0', 10)
       })).filter(s => s.title !== '(not set)');
 
+      // Paginas de relleno (letra en actualizacion / no disponible): las abren sobre todo robots, no se listan
+      const esRelleno = (t: string) => /letra (en actualizaci[oó]n|no disponible)/i.test(t);
       const topPagesList = (todayPagesRes.rows || []).map(r => ({
         title: (r.dimensionValues?.[0]?.value || 'Pagina').replace(' | El Arsenal', '').replace(/ \| Dios ?M[aá]s ?Gym/gi, ''),
-        views: parseInt(r.metricValues?.[0]?.value || '0', 10)
-      })).filter(p => p.title !== '(not set)');
+        views: parseInt(r.metricValues?.[0]?.value || '0', 10),
+        users: parseInt(r.metricValues?.[1]?.value || '0', 10),
+      })).filter(p => p.title !== '(not set)' && !esRelleno(p.title));
 
       let avgDuration = '00:00';
       if (statsRes.rows && statsRes.rows.length > 0) {
@@ -591,6 +594,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     </div>
     <div class="content">
 
+      <!-- RESUMEN EN UNA FRASE -->
+      <p style="font-size:16px;line-height:1.5;color:#ffffff;margin:0 0 16px;">Hoy te visitaron <strong style="color:#c5a059;">${todayUsers} ${todayUsers === 1 ? 'persona' : 'personas'}</strong>. Entre todas abrieron ${todayViews} ${todayViews === 1 ? 'pagina' : 'paginas'}. Abajo ves que vieron.</p>
+
       <!-- METRICAS PRINCIPALES -->
       <table class="metrics-grid">
         <tr>
@@ -660,13 +666,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
 
       <!-- TOP PAGINAS -->
-      <div class="section-title">&#128214; Paginas y Letras Mas Visitadas</div>
+      <div class="section-title">&#128214; Que vieron hoy</div>
       ${
         topPagesList.length > 0
-          ? topPagesList.slice(0, 5).map(p => `
+          ? topPagesList.slice(0, 10).map(p => `
             <div class="list-item">
-              <div class="list-left"><div class="item-title">${p.title}</div></div>
-              <div class="list-right">${p.views} vistas</div>
+              <div class="list-left"><div class="item-title">${p.title}</div><div class="item-sub">${p.views} ${p.views === 1 ? 'vez abierta' : 'veces abierta'}</div></div>
+              <div class="list-right">${p.users} ${p.users === 1 ? 'persona' : 'personas'}</div>
             </div>`).join('')
           : '<p style="color:#60687a;font-size:12px;text-align:center;">Sin paginas registradas hoy.</p>'
       }
@@ -704,7 +710,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           body: JSON.stringify({
             action: 'sendEmailReport',
             to: recipientEmail,
-            subject: `📊 Reporte Diosmasgym — ${todayUsers} visitantes hoy (${todayViews} paginas vistas) | ${totalMonth30.toLocaleString('es-MX')} paginas en 30 dias (${todayDateFormatted})`,
+            subject: `📊 Reporte Diosmasgym — Hoy te visitaron ${todayUsers} ${todayUsers === 1 ? 'persona' : 'personas'} (${todayViews} paginas abiertas) | ${totalMonth30.toLocaleString('es-MX')} paginas en 30 dias (${todayDateFormatted})`,
             htmlBody: htmlEmail
           })
         });
