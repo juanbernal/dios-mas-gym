@@ -6,6 +6,8 @@ import BuscadorRutinas from './rutinas/BuscadorRutinas';
 import ProgresoPanel from './rutinas/ProgresoPanel';
 import ArmaRutina from './rutinas/ArmaRutina';
 import { borrarMiRutina, conMisRutinas, esMia, getMisRutinas, guardarMiRutina } from '../services/misRutinas';
+import { conTurnoActual, getPlan, guardarPlan, rutinasDelPlan, turnoDeEstaSemana } from '../services/planSemanal';
+import PlanSemanalEditor from './rutinas/PlanSemanalEditor';
 import { descargarRespaldo, restaurarRespaldo } from '../services/respaldoRutinas';
 import FiguraEjercicio, { tieneFigura } from './rutinas/FiguraEjercicio';
 import {
@@ -70,6 +72,10 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
   const [mias, setMias] = useState<Rutina[]>(() => getMisRutinas());
   const data = useMemo(() => conMisRutinas(dataSitio, mias), [dataSitio, mias]);
   const [armando, setArmando] = useState<{ editar: Rutina | null } | null>(null);
+  // Plan semanal: tus rutinas se turnan, una por semana
+  const [plan, setPlan] = useState(() => getPlan());
+  const [editandoPlan, setEditandoPlan] = useState(false);
+  const [avisoPlan, setAvisoPlan] = useState('');
   const [avisoRespaldo, setAvisoRespaldo] = useState('');
   const respaldoInput = useRef<HTMLInputElement>(null);
   const [params, setParams] = useSearchParams();
@@ -368,6 +374,22 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
   const ejFocus = ejercicios[focus];
   const esFav = !!rutina && favs.includes(rutina.id);
   const misFavs = favs.map(id => data.rutinas.find(r => r.id === id && !r.oculta)).filter((r): r is Rutina => !!r);
+  const turno = turnoDeEstaSemana(plan, data.rutinas);
+  const enPlan = !!rutina && plan.ids.includes(rutina.id);
+  const togglePlan = (r: Rutina) => {
+    try {
+      const vivas = rutinasDelPlan(plan, data.rutinas).map(x => x.id);
+      const cur = turno ? Math.max(0, vivas.indexOf(turno.rutina.id)) : 0;
+      const pos = vivas.indexOf(r.id);
+      const quitar = pos >= 0;
+      const ids = quitar ? vivas.filter(id => id !== r.id) : [...vivas, r.id];
+      // Quitar o agregar no cambia la rutina que toca esta semana (salvo que se quite justo esa)
+      const nuevoTurno = quitar && pos < cur ? cur - 1 : Math.min(cur, Math.max(0, ids.length - 1));
+      setPlan(guardarPlan(conTurnoActual(ids, nuevoTurno)));
+      setAvisoPlan(quitar ? 'Se quitó de tu plan semanal' : `Agregada a tu plan semanal (semana ${ids.length})`);
+    } catch (e: any) { setAvisoPlan(e?.message || 'No se pudo guardar'); }
+    setTimeout(() => setAvisoPlan(''), 3500);
+  };
   const transcurrido = ses.inicio ? Math.floor((Date.now() - ses.inicio) / 1000) : 0;
   const segFocus = ejFocus ? segundosDeReps(ejFocus.reps) : null;
   const siFocus = siguienteSerie(focus);
@@ -445,6 +467,59 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
                 </div>
               </div>
             </div>
+          </div>
+
+          <div className="mt-7 max-w-2xl">
+          {/* Plan semanal: cuál toca esta semana */}
+          {turno ? (
+            <div className="mb-5 rounded-2xl border border-[#4a90d9]/40 bg-gradient-to-br from-[#4a90d9]/[0.14] to-transparent p-4">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#7eb8f7]"><i className="fas fa-calendar-week mr-2"></i>Esta semana toca</p>
+                <button onClick={() => setEditandoPlan(true)} className="text-[10px] font-black uppercase tracking-[0.15em] text-white/50 hover:text-white"><i className="fas fa-pen mr-1"></i>Editar plan</button>
+              </div>
+              <button onClick={() => abrirRutina(turno.rutina)} className="mt-2 w-full flex items-center gap-3 text-left">
+                <span className="min-w-0 flex-1">
+                  <span className="block font-serif italic text-2xl text-white leading-tight truncate">{turno.rutina.titulo}</span>
+                  <span className="block text-[11px] text-white/55 mt-0.5">Semana {turno.indice + 1} de {turno.total} · {data.partes.find(p => p.id === turno.rutina.parte)?.nombre} · {turno.rutina.lugar === 'casa' ? 'Casa' : 'Gym'} · {turno.rutina.minutos} min</span>
+                </span>
+                <span className={`flex-shrink-0 px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-[0.15em] ${rutina?.id === turno.rutina.id ? 'bg-white/10 text-white/60' : 'bg-[#4a90d9] text-black'}`}>
+                  {rutina?.id === turno.rutina.id ? 'Abierta' : <><i className="fas fa-play mr-1.5"></i>Abrir</>}
+                </span>
+              </button>
+              {turno.siguiente && (
+                <p className="mt-3 pt-3 border-t border-white/10 text-[11px] text-white/45">
+                  {turno.diasParaCambio === 1 ? 'Mañana' : `En ${turno.diasParaCambio} días`} (lunes) cambia a <span className="text-white/75 font-bold">{turno.siguiente.titulo}</span>
+                </p>
+              )}
+            </div>
+          ) : mias.length + misFavs.length > 1 ? (
+            <button onClick={() => setEditandoPlan(true)} className="w-full mb-5 flex items-center gap-3 p-4 rounded-2xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.06] text-left transition-colors">
+              <span className="w-10 h-10 rounded-xl bg-white/10 text-[#7eb8f7] flex items-center justify-center"><i className="fas fa-calendar-week"></i></span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-sm font-black text-white">Arma tu plan semanal</span>
+                <span className="block text-[11px] text-white/50">Turna tus rutinas, una por semana, y te decimos cuál toca.</span>
+              </span>
+              <i className="fas fa-chevron-right text-white/30 text-xs"></i>
+            </button>
+          ) : null}
+
+          {/* Tus rutinas guardadas: arriba para que se encuentren rápido */}
+          {mias.length > 0 && (
+            <div className="mb-5">
+              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/50 mb-2"><i className="fas fa-user text-[#7eb8f7] mr-2"></i>Tus rutinas guardadas ({mias.length})</p>
+              <div className="flex gap-2 overflow-x-auto scrollbar-none -mx-5 px-5 md:mx-0 md:px-0 pb-1">
+                {mias.map(r => (
+                  <button key={r.id} onClick={() => abrirRutina(r)} className={`flex-shrink-0 max-w-[230px] flex items-center gap-2.5 p-2.5 pr-3.5 rounded-xl border text-left transition-colors ${rutina?.id === r.id ? 'border-[#4a90d9] bg-[#4a90d9]/10' : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]'}`}>
+                    <span className="w-8 h-8 rounded-lg bg-[#4a90d9]/15 text-[#7eb8f7] flex items-center justify-center flex-shrink-0"><i className={`fas ${data.partes.find(p => p.id === r.parte)?.icono || 'fa-dumbbell'} text-xs`}></i></span>
+                    <span className="min-w-0">
+                      <span className="block text-xs font-bold text-white truncate">{r.titulo}</span>
+                      <span className="block text-[10px] text-white/40">{r.lugar === 'casa' ? 'Casa' : 'Gym'} · {r.ejercicios.length} ejercicios{plan.ids.includes(r.id) ? ' · en plan' : ''}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           </div>
 
           {/* Casa / Gym */}
@@ -571,6 +646,10 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
                         <i className="fas fa-pen"></i>
                       </button>
                     )}
+                    <button onClick={() => togglePlan(rutina)} aria-pressed={enPlan} aria-label={enPlan ? 'Quitar de mi plan semanal' : 'Agregar a mi plan semanal'} title={enPlan ? 'En tu plan semanal' : 'Agregar a mi plan semanal'}
+                      className={`flex-shrink-0 w-11 h-11 rounded-full border flex items-center justify-center transition-colors ${enPlan ? 'bg-[#4a90d9] border-[#4a90d9] text-black' : 'border-white/20 text-white/70 hover:text-white bg-black/30'}`}>
+                      <i className={`fas ${enPlan ? 'fa-calendar-check' : 'fa-calendar-plus'}`}></i>
+                    </button>
                     <button onClick={() => setFavs(toggleFavorita(rutina.id))} aria-pressed={esFav} aria-label={esFav ? 'Quitar de favoritas' : 'Guardar en favoritas'}
                       className={`flex-shrink-0 w-11 h-11 rounded-full border flex items-center justify-center transition-colors ${esFav ? 'bg-rose-500 border-rose-500 text-white' : 'border-white/20 text-white/70 hover:text-white bg-black/30'}`}>
                       <i className={`${esFav ? 'fas' : 'far'} fa-heart`}></i>
@@ -774,22 +853,6 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
             <p className="mt-3 text-xs font-black uppercase tracking-[0.2em] text-[#7eb8f7]">{parte.versiculo.cita}</p>
           </div>
           <ProgresoPanel hist={hist} meta={meta} onMeta={n => { setMeta(n); setMetaState(n); }} />
-          {mias.length > 0 && (
-            <div className="rounded-3xl p-5 border border-[#4a90d9]/25 bg-[#4a90d9]/[0.04]">
-              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/50 mb-3"><i className="fas fa-user text-[#7eb8f7] mr-2"></i>Tus rutinas</p>
-              <div className="flex flex-col gap-1">
-                {mias.map(r => (
-                  <button key={r.id} onClick={() => abrirRutina(r)} className={`flex items-center gap-3 p-2.5 rounded-xl text-left transition-colors ${rutina?.id === r.id ? 'bg-white/10' : 'hover:bg-white/5'}`}>
-                    <span className="w-9 h-9 rounded-lg bg-[#4a90d9]/15 text-[#7eb8f7] flex items-center justify-center"><i className={`fas ${data.partes.find(p => p.id === r.parte)?.icono || 'fa-dumbbell'} text-sm`}></i></span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-bold text-white truncate">{r.titulo}</span>
-                      <span className="block text-[10px] text-white/40">{r.lugar === 'casa' ? 'Casa' : 'Gym'} · {r.ejercicios.length} ejercicios · {r.minutos} min</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
           {/* Respaldo: el progreso vive en el telefono; asi no se pierde al cambiarlo */}
           <div className="rounded-3xl p-5 border border-white/10 bg-white/[0.02]">
             <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/50 mb-2"><i className="fas fa-cloud-arrow-up text-[#7eb8f7] mr-2"></i>Respaldo de tu progreso</p>
@@ -807,7 +870,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
               if (!f) return;
               try {
                 const { entrenos } = await restaurarRespaldo(f);
-                setHist(getHistorial()); setFavs(getFavoritas()); setMias(getMisRutinas()); setMetaState(getMeta());
+                setHist(getHistorial()); setFavs(getFavoritas()); setMias(getMisRutinas()); setMetaState(getMeta()); setPlan(getPlan());
                 setAvisoRespaldo(`Respaldo recuperado: ${entrenos} ${entrenos === 1 ? 'entreno' : 'entrenos'} en tu historial`);
               } catch (e: any) { setAvisoRespaldo(e?.message || 'No se pudo leer el archivo'); }
             }} />
@@ -1034,6 +1097,27 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
         </div>
       )}
 
+      {avisoPlan && (
+        <div role="status" className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[5500] px-4 py-2.5 rounded-xl bg-[#0a1322] border border-[#4a90d9]/40 text-xs text-white shadow-xl">
+          <i className="fas fa-calendar-week text-[#7eb8f7] mr-2"></i>{avisoPlan}
+        </div>
+      )}
+
+      {editandoPlan && (
+        <PlanSemanalEditor
+          data={data}
+          elegidas={rutinasDelPlan(plan, data.rutinas)}
+          turnoActual={turno?.indice ?? 0}
+          sugeridas={[...mias, ...misFavs, ...(rutina ? [rutina] : [])]}
+          favoritas={favs}
+          onCerrar={() => setEditandoPlan(false)}
+          onGuardar={(ids, t) => {
+            try { setPlan(guardarPlan(conTurnoActual(ids, t))); } catch (e: any) { return e?.message || 'No se pudo guardar el plan'; }
+            setEditandoPlan(false);
+          }}
+        />
+      )}
+
       {armando && (
         <ArmaRutina
           data={dataSitio}
@@ -1042,14 +1126,14 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
           lugarInicial={lugar}
           onCerrar={() => setArmando(null)}
           onGuardar={r => {
-            setMias(guardarMiRutina(r));
+            try { setMias(guardarMiRutina(r)); } catch (e: any) { return e?.message || 'No se pudo guardar la rutina'; }
             setArmando(null);
             setNivelFiltro('todos');
             setParams({ parte: r.parte, lugar: r.lugar, r: r.id }, { replace: true });
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           onBorrar={id => {
-            setMias(borrarMiRutina(id));
+            try { setMias(borrarMiRutina(id)); } catch { /* sin espacio: se queda como estaba */ }
             setArmando(null);
             setParams({ parte: parte.id, lugar }, { replace: true });
           }}
