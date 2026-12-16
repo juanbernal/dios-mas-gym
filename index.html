@@ -141,6 +141,13 @@
             }
           } catch(e) {}
 
+          // No contar robots (Google, Bing, etc.) ni las paginas de relleno de letras en actualizacion:
+          // inflaban el "Reporte Diario de Visitas" (68 de 89 el 15 de diciembre eran de esa pagina)
+          try {
+            if (navigator.webdriver || /bot|crawl|spider|slurp|lighthouse|inspectiontool|headless|preview/i.test(navigator.userAgent || '')) return;
+          } catch(e) {}
+          if (/letra (en actualizaci[oó]n|no disponible)/i.test(document.title || '')) return;
+
           // sendBeacon: el navegador lo envia en segundo plano sin ocupar la red de la pagina
           var body = JSON.stringify(payload);
           try {
