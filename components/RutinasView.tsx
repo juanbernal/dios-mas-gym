@@ -20,25 +20,52 @@ interface Props {
   onPlaySong: (song: any) => void;
 }
 
-// Pitidos sin archivos de audio: largo al terminar un tiempo, corto en la cuenta 3-2-1
-const beep = (veces = 3, freq = 880) => {
+// Pitidos sin archivos de audio: largo al terminar un tiempo, corto en la cuenta 3-2-1.
+// En el celular el audio solo se puede encender con un toque: se usa un solo AudioContext que se
+// despierta con cada toque en la pagina, y los pitidos del final se dejan programados al iniciar el
+// tiempo, asi suenan aunque el navegador frene la pagina.
+let actx: AudioContext | null = null;
+const audio = (): AudioContext | null => {
   try {
-    const Ctx = (window as any).AudioContext || (window as any).webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
-    Array.from({ length: veces }, (_, i) => i * 0.25).forEach(t => {
+    if (!actx) {
+      const Ctx = (window as any).AudioContext || (window as any).webkitAudioContext;
+      if (!Ctx) return null;
+      // iPhone: que suene aunque el telefono este en silencio (Safari 17+)
+      try { const as = (navigator as any).audioSession; if (as) as.type = 'playback'; } catch { /* nada */ }
+      actx = new Ctx();
+    }
+    if (actx!.state !== 'running') actx!.resume().catch(() => { /* nada */ });
+    return actx;
+  } catch { return null; }
+};
+if (typeof window !== 'undefined') {
+  const despertar = () => { if (actx || document.querySelector('[data-rutinas]')) audio(); };
+  ['pointerdown', 'touchend', 'keydown'].forEach(ev => window.addEventListener(ev, despertar, { passive: true }));
+}
+type Pitidos = { fin: number; parar: () => void };
+// Programa pitidos (segundos desde ahora). Devuelve como cancelarlos.
+const programar = (lista: { en: number; veces: number; freq: number }[]): (() => void) => {
+  const ctx = audio();
+  if (!ctx) return () => {};
+  const oscs: OscillatorNode[] = [];
+  lista.forEach(({ en, veces, freq }) => {
+    for (let i = 0; i < veces; i++) {
+      const t = ctx.currentTime + Math.max(0, en) + i * 0.25;
       const o = ctx.createOscillator();
       const g = ctx.createGain();
       o.frequency.value = freq;
-      g.gain.setValueAtTime(0.25, ctx.currentTime + t);
-      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.18);
+      g.gain.setValueAtTime(0.0001, ctx.currentTime);
+      g.gain.setValueAtTime(0.35, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
       o.connect(g).connect(ctx.destination);
-      o.start(ctx.currentTime + t);
-      o.stop(ctx.currentTime + t + 0.2);
-    });
-    setTimeout(() => ctx.close(), 1200);
-  } catch { /* sin sonido */ }
+      o.start(t);
+      o.stop(t + 0.2);
+      oscs.push(o);
+    }
+  });
+  return () => oscs.forEach(o => { try { o.stop(); o.disconnect(); } catch { /* ya sono */ } });
 };
+const beep = (veces = 3, freq = 880) => { programar([{ en: 0, veces, freq }]); };
 
 const VOZ_KEY = 'dg_rutinas_voz';
 
@@ -148,6 +175,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
   const [, setTick] = useState(0);
   const registrado = useRef<string | null>(null);
   const timerRef = useRef<number | null>(null);
+  const pitidosRef = useRef<Pitidos | null>(null);
   const carruselRef = useRef<HTMLDivElement>(null);
   const vozRef = useRef(voz);
   vozRef.current = voz;
@@ -291,10 +319,25 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
   // El temporizador se guarda en el telefono para retomarlo si el navegador recarga la pagina
   useEffect(() => { if (rutina) guardarTimer(rutina.id, rest && rest.left > 0 ? rest : null); }, [rest]);
 
+  // Los pitidos 3-2-1 y el del final quedan programados en el audio desde que arranca el tiempo
+  useEffect(() => {
+    pitidosRef.current?.parar();
+    pitidosRef.current = null;
+    if (!rest || rest.left <= 0) return;
+    const ctx = audio();
+    if (!ctx || ctx.state !== 'running') return; // sin audio encendido: se usan los pitidos de respaldo
+    const seg = (rest.fin - Date.now()) / 1000;
+    const lista = [3, 2, 1].filter(n => seg - n > 0.3).map(n => ({ en: seg - n, veces: 1, freq: 660 }));
+    lista.push({ en: seg, veces: 3, freq: 880 });
+    pitidosRef.current = { fin: rest.fin, parar: programar(lista) };
+  }, [rest?.fin, rest === null]);
+  useEffect(() => () => pitidosRef.current?.parar(), []);
+
   useEffect(() => {
     if (!rest) return;
+    const programado = pitidosRef.current?.fin === rest.fin;
     if (rest.left <= 0) {
-      beep();
+      if (!programado) beep();
       try { navigator.vibrate?.([200, 100, 200]); } catch { /* sin vibracion */ }
       avisar(rest.tipo === 'trabajo' ? '¡Tiempo! Serie lista' : '¡A darle! Se acabó el descanso', rest.tipo === 'trabajo' ? `${rest.label}: serie ${rest.si + 1} terminada` : `Sigue con tu rutina: ${ejercicios[focus]?.nombre || rest.label}`);
       if (rest.tipo === 'trabajo') {
@@ -308,7 +351,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
       const t = window.setTimeout(() => setRest(null), 1500);
       return () => clearTimeout(t);
     }
-    if (rest.left <= 3) beep(1, 660);
+    if (rest.left <= 3 && !programado) beep(1, 660);
     // Se calcula con la hora real, no contando ticks: si el navegador pausa la pagina, al volver cuadra solo
     const fin = rest.fin;
     const tick = () => {
@@ -490,7 +533,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
   );
 
   return (
-    <div className="min-h-screen bg-[#05070a]">
+    <div data-rutinas className="min-h-screen bg-[#05070a]">
       {/* Encabezado */}
       <header className="relative overflow-hidden pt-10 pb-8 md:pt-16 md:pb-12" style={{ background: 'linear-gradient(160deg, #020d1a 0%, #071325 55%, #0b1929 100%)' }}>
         <div className="absolute -right-32 -top-32 w-[500px] h-[500px] rounded-full bg-[#4a90d9]/15 blur-3xl pointer-events-none"></div>
