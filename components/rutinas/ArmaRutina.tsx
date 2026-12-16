@@ -7,7 +7,7 @@ interface Props {
   inicial?: Rutina | null;      // si viene, se edita
   parteInicial: string;
   lugarInicial: Lugar;
-  onGuardar: (r: Rutina) => void;
+  onGuardar: (r: Rutina) => string | void;   // devuelve un mensaje si no se pudo guardar
   onBorrar?: (id: string) => void;
   onCerrar: () => void;
 }
@@ -16,7 +16,7 @@ const DESCANSOS = [0, 30, 45, 60, 75, 90, 120, 150, 180];
 
 // "Arma tu rutina": elige ejercicios del catálogo del sitio (o escribe uno propio),
 // ajusta series, repeticiones y descanso, y se guarda en el teléfono.
-const ArmaRutina: React.FC<Props> = ({ data, inicial, parteInicial, lugarInicial, onGuardar, onBorrar, onCerrar }) => {
+const ArmaRutina: React.FC<Props> = ({ data, inicial, parteInicial, lugarInicial, onGuardar, onBorrar, onCerrar: cerrar }) => {
   const [titulo, setTitulo] = useState(inicial?.titulo || '');
   const [lugar, setLugar] = useState<Lugar>(inicial?.lugar || lugarInicial);
   const [parte, setParte] = useState(inicial?.parte || parteInicial);
@@ -24,6 +24,10 @@ const ArmaRutina: React.FC<Props> = ({ data, inicial, parteInicial, lugarInicial
   const [ejs, setEjs] = useState<Ejercicio[]>(inicial?.ejercicios || []);
   const [busca, setBusca] = useState('');
   const [error, setError] = useState('');
+
+  // Tocar fuera o la X sin guardar borraba todo lo armado: ahora pregunta antes
+  const cambiado = titulo !== (inicial?.titulo || '') || JSON.stringify(ejs) !== JSON.stringify(inicial?.ejercicios || []);
+  const onCerrar = () => { if (!cambiado || window.confirm('No has guardado esta rutina. ¿Salir y perder los cambios?')) cerrar(); };
 
   const catalogo = useMemo(() => catalogoEjercicios(data), [data]);
   const sinAcentos = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
@@ -74,7 +78,8 @@ const ArmaRutina: React.FC<Props> = ({ data, inicial, parteInicial, lugarInicial
       descripcion: 'Rutina armada por ti. Se guarda en este teléfono.',
       ejercicios: ejs,
     };
-    onGuardar(r);
+    const err = onGuardar(r);
+    if (err) setError(err);
   };
 
   const campo = 'bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:border-[#4a90d9] outline-none';

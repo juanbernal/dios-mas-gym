@@ -3,7 +3,7 @@
 
 const CLAVES = [
   'dg_rutinas_hist', 'dg_rutinas_meta', 'dg_rutinas_favs', 'dg_rutinas_log',
-  'dg_rutinas_sesion', 'dg_rutinas_voz', 'dg_rutinas_mias', 'dmg_reto30_v1',
+  'dg_rutinas_sesion', 'dg_rutinas_voz', 'dg_rutinas_mias', 'dg_plan_semanal', 'dmg_reto30_v1',
 ];
 const TIPO = 'diosmasgym-rutinas';
 

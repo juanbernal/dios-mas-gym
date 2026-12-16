@@ -13,8 +13,37 @@ export const getMisRutinas = (): Rutina[] => {
   } catch { return []; }
 };
 
+// Copias que el sitio vuelve a bajar solas (canciones, letras, imagenes de admin).
+// Si el telefono se queda sin espacio se borran para que las rutinas si se guarden.
+const PRESCINDIBLES = ['lyrics_cache_v1', 'last_generated_promo'];
+const PREFIJOS_PRESCINDIBLES = ['music_cache_'];
+
+const liberarEspacio = () => {
+  try {
+    const borrar: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && (PRESCINDIBLES.includes(k) || PREFIJOS_PRESCINDIBLES.some(p => k.startsWith(p)))) borrar.push(k);
+    }
+    borrar.forEach(k => localStorage.removeItem(k));
+  } catch { /* nada */ }
+};
+
+// Guarda y confirma leyendo de vuelta. Si no hay espacio libera copias prescindibles y reintenta.
+// Lanza un error si de plano no se pudo, para avisar en vez de perder la rutina en silencio.
+export const guardarSeguro = (clave: string, valor: string) => {
+  const intentar = () => { localStorage.setItem(clave, valor); return localStorage.getItem(clave) === valor; };
+  let ok = false;
+  try { ok = intentar(); } catch { ok = false; }
+  if (!ok) {
+    liberarEspacio();
+    try { ok = intentar(); } catch { ok = false; }
+  }
+  if (!ok) throw new Error('No se pudo guardar en este teléfono. Si estás en el navegador de Instagram o Facebook, o en modo incógnito, abre diosmasgym.com en Chrome o Safari.');
+};
+
 const escribir = (l: Rutina[]) => {
-  try { localStorage.setItem(KEY, JSON.stringify(l)); } catch { /* sin almacenamiento */ }
+  guardarSeguro(KEY, JSON.stringify(l));
   window.dispatchEvent(new Event('dg:mis-rutinas'));
 };
 
