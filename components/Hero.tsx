@@ -89,10 +89,10 @@ const Hero: React.FC<HeroProps> = ({ verse: initialVerse, catalog = [], onPlaySo
 
   // Accesos a lo que es el sitio: música, entrenamiento, oración y letras
   const pilares = [
-    { titulo: 'Música', texto: 'Corridos y rap con fe. Estrenos cada semana.', icon: 'fa-headphones', color: '#f2b33d', onClick: () => document.getElementById('catalogo')?.scrollIntoView({ behavior: 'smooth' }) },
+    { titulo: 'Música', texto: 'Canciones, letras, videos y lo más escuchado.', icon: 'fa-headphones', color: '#f2b33d', onClick: () => navigate('/buscar') },
     { titulo: 'Entrena', texto: 'Rutinas para casa o gym, con tu plan semanal.', icon: 'fa-dumbbell', color: '#e5562b', onClick: () => navigate('/rutinas') },
     { titulo: 'Ora', texto: 'Deja tu petición y ora por otros en el muro.', icon: 'fa-hands-praying', color: '#6fa8e6', onClick: () => navigate('/oracion') },
-    { titulo: 'Letras', texto: 'Canta cada barra con la letra en vivo.', icon: 'fa-microphone-lines', color: '#ffd27a', onClick: () => navigate('/buscar') },
+    { titulo: 'Tienda', texto: 'La Armadura: ropa para templar cuerpo y espíritu.', icon: 'fa-shirt', color: '#ffd27a', onClick: () => navigate('/tienda') },
   ];
 
   const cinta = ['Fe', 'Músculo', 'Corrido', 'Puro Señor Jesucristo compa', 'Diosmasgym', 'Juan 614', 'Todo lo puedo en Cristo'];

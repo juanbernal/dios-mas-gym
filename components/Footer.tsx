@@ -17,7 +17,7 @@ const Footer: React.FC = () => {
       { label: 'Tienda', href: '/tienda' },
     ] },
     { titulo: 'Música', links: [
-      { label: 'Catálogo', href: '/#catalogo' },
+      { label: 'Catálogo', href: '/buscar' },
       { label: 'Buscar letras', href: '/buscar' },
       { label: 'Bio Diosmasgym', href: '/bio/diosmasgym' },
       { label: 'Bio Juan 614', href: '/bio/juan614' },

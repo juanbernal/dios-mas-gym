@@ -102,21 +102,15 @@ const Navbar: React.FC<NavbarProps> = ({ currentView, changeView }) => {
             )}
           </form>
 
-          <a
-            href="/#catalogo"
-            onClick={(e) => {
-              // La musica vive en este mismo sitio: lleva al catalogo de la pagina de inicio
-              e.preventDefault();
-              const goToCatalog = () => document.getElementById('catalogo')?.scrollIntoView({ behavior: 'smooth' });
-              if (location.pathname === '/') goToCatalog();
-              else { navigate('/'); setTimeout(goToCatalog, 600); }
-            }}
+          <button
+            type="button"
+            onClick={() => navigate('/buscar')}
             className="hidden lg:inline-flex items-center gap-2 px-5 py-2.5 bg-[#f2b33d] text-[#120d05] font-bold uppercase text-[11px] tracking-[0.14em] rounded-full hover:bg-[#ffd27a] transition-colors shrink-0"
             style={{ fontFamily: 'var(--font-bold)' }}
           >
             <i className="fas fa-headphones text-[11px]"></i>
             Música
-          </a>
+          </button>
         </div>
       </div>
     </nav>

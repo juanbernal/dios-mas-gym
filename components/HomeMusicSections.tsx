@@ -4,6 +4,8 @@ import { MusicItem } from '../types';
 interface HomeMusicSectionsProps {
   catalog: MusicItem[];
   onPlaySong: (song: MusicItem) => void;
+  /** inicio: solo el Top de la semana. completo: rankings de YouTube (Top 50, joyas ocultas), para la pagina de Buscar */
+  modo?: 'inicio' | 'completo';
 }
 
 interface YTVideoItem {
@@ -40,7 +42,7 @@ const CountUp: React.FC<{ value: number; run: boolean }> = ({ value, run }) => {
   return <>{fmt(n)}</>;
 };
 
-export const HomeMusicSections: React.FC<HomeMusicSectionsProps> = ({ catalog, onPlaySong }) => {
+export const HomeMusicSections: React.FC<HomeMusicSectionsProps> = ({ catalog, onPlaySong, modo = 'inicio' }) => {
   if (!catalog || catalog.length === 0) return null;
 
   // 1. Featured Release (Latest)
@@ -233,8 +235,8 @@ export const HomeMusicSections: React.FC<HomeMusicSectionsProps> = ({ catalog, o
         return catalog.find(c => c.name && c.name.toLowerCase() === t.toLowerCase());
       }).filter(Boolean) as MusicItem[];
       
-      if (matched.length >= 5) return matched.slice(0, 5);
-      return [...matched, ...catalog.filter(c => !matched.find(m => m.id === c.id))].slice(0, 5);
+      if (matched.length >= 10) return matched.slice(0, 10);
+      return [...matched, ...catalog.filter(c => !matched.find(m => m.id === c.id))].slice(0, 10);
     }
     return catalog.slice(1, 6);
   }, [catalog, topAnalytics]);
@@ -296,40 +298,24 @@ export const HomeMusicSections: React.FC<HomeMusicSectionsProps> = ({ catalog, o
     return hiddenGems[day % hiddenGems.length];
   }, [hiddenGems]);
 
-  // 3. Playlists / Curated
-  const playlists = [
-    {
-      title: "Entrenamiento Pesado",
-      description: "Beats agresivos y guitarras para romper récords.",
-      image: "https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?q=80&w=2070&auto=format&fit=crop",
-      keywords: ["gym", "fuerza", "poder", "entrenar"]
-    },
-    {
-      title: "Adoración y Fe",
-      description: "Momentos de intimidad y fortaleza espiritual.",
-      image: "https://images.unsplash.com/photo-1507692049790-de58290a4334?q=80&w=2070&auto=format&fit=crop",
-      keywords: ["dios", "luz", "paz", "salvacion"]
-    },
-    {
-      title: "Combate Espiritual",
-      description: "Para cuando la batalla arrecia y necesitas fe.",
-      image: "/img/combate-espiritual.jpg",
-      keywords: ["batalla", "espada", "guerra", "fuego"]
-    }
-  ];
-
   return (
     <div className="home-sections flex flex-col gap-0 mb-0 overflow-hidden">
+      {modo === 'inicio' && (<>
       {/* TOP DE LA SEMANA — estilo ranking con scroll horizontal */}
       <section className="relative py-16 md:py-24 overflow-hidden bg-[#0a0908]">
         <div className="absolute -left-40 top-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-[#f2b33d]/5 rounded-full blur-3xl pointer-events-none"></div>
 
         <div className="max-w-[1400px] mx-auto px-5 md:px-8">
-          <div className="mb-10 md:mb-12">
-            <span className="kicker">Lo más escuchado</span>
-            <h2 className="font-serif text-5xl md:text-7xl text-white leading-none mt-4">
-              Top de la <span className="text-blue-gradient">semana</span>
-            </h2>
+          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10 md:mb-12">
+            <div>
+              <span className="kicker">Lo más escuchado</span>
+              <h2 className="font-serif text-5xl md:text-7xl text-white leading-none mt-4">
+                Top de la <span className="text-blue-gradient">semana</span>
+              </h2>
+            </div>
+            <a href="/buscar" className="btn-secondary self-start md:self-auto">
+              Ver todas las canciones <i className="fas fa-arrow-right text-[#f2b33d]"></i>
+            </a>
           </div>
 
           <div className="flex gap-4 md:gap-6 overflow-x-auto pb-4 scrollbar-none snap-x snap-mandatory">
@@ -363,11 +349,14 @@ export const HomeMusicSections: React.FC<HomeMusicSectionsProps> = ({ catalog, o
         </div>
       </section>
 
+      </>)}
+
+      {modo === 'completo' && (<>
       {/* ========================================================================= */}
       {/* SECCIÓN 1: 🏆 TOP 50 YOUTUBE (MÁS ESCUCHADAS)                             */}
       {/* ========================================================================= */}
       {/* PESTAÑAS: Más escuchadas / Joyas ocultas (una sola sección en vez de dos) */}
-      <div className="bg-[#04060a] border-t border-white/5 pt-10 px-6 md:px-16">
+      <div className="bg-[#0d0b09] border-t border-white/5 pt-10 px-6 md:px-16">
         {gemOfTheDay && (
           <div className="max-w-[1400px] mx-auto mb-8">
             <div className="relative flex items-center gap-4 md:gap-6 p-4 md:p-5 rounded-3xl border border-amber-400/25 bg-gradient-to-r from-amber-500/10 via-amber-500/[0.04] to-transparent overflow-hidden">
@@ -418,7 +407,7 @@ export const HomeMusicSections: React.FC<HomeMusicSectionsProps> = ({ catalog, o
       </div>
 
       {rankTab === 'top' && (
-      <section className="relative py-16 md:py-24 overflow-hidden bg-[#04060a] border-t border-b border-white/5">
+      <section className="relative py-16 md:py-24 overflow-hidden bg-[#0d0b09] border-t border-b border-white/5">
         <div className="absolute left-0 top-0 w-2 h-full bg-gradient-to-b from-[#f2b33d] via-[#f2b33d]/40 to-transparent"></div>
         <div className="absolute -left-60 top-1/3 w-[600px] h-[600px] bg-[#f2b33d]/8 rounded-full blur-3xl pointer-events-none"></div>
 
@@ -634,7 +623,7 @@ export const HomeMusicSections: React.FC<HomeMusicSectionsProps> = ({ catalog, o
       {/* SECCIÓN 2: 💎 JOYAS OCULTAS (MENOS ESCUCHADAS / PARA DESCUBRIR)            */}
       {/* ========================================================================= */}
       {rankTab === 'gems' && (
-      <section className="relative py-16 md:py-24 overflow-hidden bg-[#060810] border-b border-white/5">
+      <section className="relative py-16 md:py-24 overflow-hidden bg-[#0f0c09] border-b border-white/5">
         <div className="absolute right-0 top-0 w-2 h-full bg-gradient-to-b from-amber-500 via-amber-600/30 to-transparent"></div>
         <div className="absolute -right-60 top-1/3 w-[600px] h-[600px] bg-amber-600/5 rounded-full blur-3xl pointer-events-none"></div>
 
@@ -828,46 +817,7 @@ export const HomeMusicSections: React.FC<HomeMusicSectionsProps> = ({ catalog, o
 
       )}
 
-      {/* LISTAS DE ENTRENAMIENTO — corrido tumbado: fila horizontal full-bleed con skew en bordes */}
-      <section className="relative py-16 md:py-24 overflow-hidden bg-[#0d0b09]">
-        <div className="absolute -right-60 top-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#f2b33d]/4 rounded-full blur-3xl pointer-events-none"></div>
-
-        <div className="max-w-[1400px] mx-auto px-5 md:px-8">
-          <div className="mb-10 md:mb-12">
-            <span className="kicker">Para cada momento</span>
-            <h2 className="font-serif text-5xl md:text-7xl text-white leading-none mt-4">
-              Listas para <span className="text-blue-gradient">entrenar</span>
-            </h2>
-          </div>
-
-          <div className="flex md:grid md:grid-cols-3 gap-3 md:gap-0 overflow-x-auto snap-x snap-mandatory -mx-6 px-6 md:-mx-16 md:px-0 pb-2 md:pb-0 md:overflow-visible">
-            {playlists.map((pl, i) => (
-              <div
-                key={i}
-                onClick={() => {
-                  const match = catalog.find(s => pl.keywords.some(k => s.name.toLowerCase().includes(k))) || catalog[0];
-                  onPlaySong(match);
-                }}
-                className="group relative overflow-hidden shrink-0 w-[68%] snap-center md:w-auto aspect-[3/4] md:aspect-[2/3] cursor-pointer rounded-2xl md:rounded-none"
-                style={{ clipPath: i === 1 ? 'polygon(8% 0%, 100% 0%, 92% 100%, 0% 100%)' : i === 0 ? 'polygon(0% 0%, 96% 0%, 90% 100%, 0% 100%)' : 'polygon(10% 0%, 100% 0%, 100% 100%, 4% 100%)' }}
-              >
-                <img loading="lazy" src={pl.image} alt={pl.title} className="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110 grayscale-[50%] group-hover:grayscale-0" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent"></div>
-                <div className={`absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-gradient-to-t from-[#f2b33d]/40 to-transparent`}></div>
-
-                <div className="absolute bottom-0 left-0 right-0 p-8 md:p-10">
-                  <div className="w-10 h-10 rounded-full bg-[#f2b33d] text-black flex items-center justify-center mb-4 shadow-[0_0_20px_rgba(201,138,30,0.7)] translate-y-4 group-hover:translate-y-0 opacity-0 group-hover:opacity-100 transition-all duration-500">
-                    <i className="fas fa-play ml-0.5 text-sm"></i>
-                  </div>
-                  <h3 className="font-serif text-3xl md:text-4xl font-bold text-white mb-2 drop-shadow-lg">{pl.title}</h3>
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-white/50">{pl.description}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
+      </>)}
 
       <style>{`
         .scrollbar-none::-webkit-scrollbar { display: none; }
