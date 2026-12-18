@@ -143,11 +143,11 @@ const LyricsView: React.FC<LyricsViewProps> = ({ catalog, onPlaySong }) => {
   // Si está cargando y aún no encontramos letra, mostrar loader temporal para no parpadear
   if (loadingLyrics && (!song || !song.lyrics)) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center relative bg-[#030711] overflow-hidden">
-        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[500px] h-[500px] bg-[#4a90d9]/10 rounded-full blur-[140px] pointer-events-none" />
+      <div className="min-h-screen flex flex-col items-center justify-center relative bg-[#090807] overflow-hidden">
+        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[500px] h-[500px] bg-[#f2b33d]/10 rounded-full blur-[140px] pointer-events-none" />
         <div className="text-center px-6 relative z-10">
-          <div className="w-16 h-16 rounded-2xl bg-[#4a90d9]/10 border border-[#4a90d9]/25 flex items-center justify-center mx-auto mb-5 animate-pulse shadow-[0_0_30px_rgba(74,144,217,0.25)]">
-            <i className="fas fa-music text-[#4a90d9] text-xl" />
+          <div className="w-16 h-16 rounded-2xl bg-[#f2b33d]/10 border border-[#f2b33d]/25 flex items-center justify-center mx-auto mb-5 animate-pulse shadow-[0_0_30px_rgba(242,179,61,0.25)]">
+            <i className="fas fa-music text-[#f2b33d] text-xl" />
           </div>
           <p className="text-sm font-bold text-white mb-1">Cargando letra oficial...</p>
           <p className="text-xs text-white/40">Sincronizando con el catálogo web</p>
@@ -158,14 +158,14 @@ const LyricsView: React.FC<LyricsViewProps> = ({ catalog, onPlaySong }) => {
 
   if (!song) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center relative bg-[#030711] overflow-hidden">
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-[#4a90d9]/10 rounded-full blur-[140px] pointer-events-none" />
+      <div className="min-h-screen flex flex-col items-center justify-center relative bg-[#090807] overflow-hidden">
+        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-[#f2b33d]/10 rounded-full blur-[140px] pointer-events-none" />
         <div className="text-center px-6 relative z-10 max-w-lg">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#4a90d9]/10 border border-[#4a90d9]/25 text-[#4a90d9] text-[9px] font-black uppercase tracking-[0.25em] mb-6">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f2b33d]/10 border border-[#f2b33d]/25 text-[#f2b33d] text-[9px] font-black uppercase tracking-[0.25em] mb-6">
             <i className="fas fa-triangle-exclamation text-xs" />
             Letra no encontrada
           </div>
-          <h1 className="font-serif italic text-white mb-4" style={{ fontSize: 'clamp(2rem, 6vw, 4rem)' }}>
+          <h1 className="font-serif text-white mb-4" style={{ fontSize: 'clamp(2rem, 6vw, 4rem)' }}>
             Esta canción no está disponible
           </h1>
           <p className="text-white/40 text-sm mb-10 leading-relaxed">
@@ -209,23 +209,23 @@ const LyricsView: React.FC<LyricsViewProps> = ({ catalog, onPlaySong }) => {
   }
 
   return (
-    <div className="min-h-screen relative bg-[#030711] overflow-hidden">
+    <div className="min-h-screen relative bg-[#090807] overflow-hidden">
       {/* Dynamic background glows (mismo lenguaje visual que la seccion de letras del home) */}
-      <div className="absolute top-0 left-1/4 w-[600px] h-[600px] bg-[#2563a8]/10 rounded-full blur-[140px] pointer-events-none" />
-      <div className="absolute bottom-0 right-10 w-[500px] h-[500px] bg-[#4a90d9]/10 rounded-full blur-[120px] pointer-events-none" />
+      <div className="absolute top-0 left-1/4 w-[600px] h-[600px] bg-[#c98a1e]/10 rounded-full blur-[140px] pointer-events-none" />
+      <div className="absolute bottom-0 right-10 w-[500px] h-[500px] bg-[#f2b33d]/10 rounded-full blur-[120px] pointer-events-none" />
 
       {/* Decorative lateral bar */}
-      <div className="absolute left-0 top-0 w-2 h-full bg-gradient-to-b from-blue-500 via-[#4a90d9]/40 to-transparent" />
+      <div className="absolute left-0 top-0 w-2 h-full bg-gradient-to-b from-amber-500 via-[#f2b33d]/40 to-transparent" />
 
       {/* Top accent */}
       <div className="absolute top-0 left-0 right-0 h-[2px]"
-        style={{ background: 'linear-gradient(90deg, transparent, #2563a8 30%, #4a90d9 50%, #2563a8 70%, transparent)' }} />
+        style={{ background: 'linear-gradient(90deg, transparent, #c98a1e 30%, #f2b33d 50%, #c98a1e 70%, transparent)' }} />
 
       <div className="section-container relative z-10 py-16 md:py-20">
         {/* Back button */}
         <button
           onClick={() => navigate(-1)}
-          className="mb-10 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 hover:border-[#4a90d9]/40 text-white/50 hover:text-white text-[10px] font-black uppercase tracking-widest transition-all"
+          className="mb-10 inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 hover:border-[#f2b33d]/40 text-white/50 hover:text-white text-[10px] font-black uppercase tracking-widest transition-all"
         >
           <i className="fas fa-arrow-left" />
           Volver
@@ -237,12 +237,12 @@ const LyricsView: React.FC<LyricsViewProps> = ({ catalog, onPlaySong }) => {
             <div
               className="sticky top-24 rounded-3xl p-5 relative overflow-hidden"
               style={{
-                background: 'linear-gradient(145deg, rgba(11,20,38,0.85) 0%, rgba(5,10,20,0.95) 100%)',
-                border: '1px solid rgba(74,144,217,0.18)',
+                background: 'linear-gradient(145deg, rgba(20,17,13,0.85) 0%, rgba(10,9,8,0.95) 100%)',
+                border: '1px solid rgba(242,179,61,0.18)',
                 boxShadow: '0 10px 40px rgba(0,0,0,0.45)',
               }}
             >
-              <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#4a90d9] to-transparent" />
+              <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#f2b33d] to-transparent" />
 
               {/* Cover art */}
               <div className="relative mb-6 overflow-hidden rounded-2xl border border-white/10" style={{ aspectRatio: '1' }}>
@@ -254,31 +254,31 @@ const LyricsView: React.FC<LyricsViewProps> = ({ catalog, onPlaySong }) => {
                   onError={(e) => { e.currentTarget.src = isJuan ? '/logo-juan614-v2.png' : '/logo-diosmasgym.png'; }}
                 />
                 <div className="absolute inset-0"
-                  style={{ background: 'linear-gradient(to top, rgba(2,13,26,0.85) 0%, transparent 55%)' }} />
+                  style={{ background: 'linear-gradient(to top, rgba(11,10,8,0.85) 0%, transparent 55%)' }} />
                 {/* Play button overlay */}
                 <button
                   onClick={() => onPlaySong(song)}
                   className="absolute bottom-4 right-4 w-14 h-14 rounded-2xl flex items-center justify-center transition-all hover:scale-110"
                   style={{
-                    background: 'linear-gradient(135deg, #2563a8, #4a90d9)',
-                    boxShadow: '0 8px 30px rgba(37,99,168,0.6)',
+                    background: 'linear-gradient(135deg, #c98a1e, #f2b33d)',
+                    boxShadow: '0 8px 30px rgba(201,138,30,0.6)',
                   }}
                 >
                   <i className="fas fa-play text-white text-lg ml-1" />
                 </button>
-                <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-sm border border-white/10 text-[8px] font-black uppercase tracking-widest text-[#4a90d9] flex items-center gap-1.5">
+                <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-sm border border-white/10 text-[8px] font-black uppercase tracking-widest text-[#f2b33d] flex items-center gap-1.5">
                   <i className="fas fa-music text-[8px]" />
                   {song.type || 'Single'}
                 </div>
               </div>
 
               {/* Song metadata */}
-              <h1 className="font-serif italic text-white font-bold mb-2 leading-tight" style={{ fontSize: 'clamp(1.5rem, 4vw, 2.1rem)' }}>
+              <h1 className="font-serif text-white font-bold mb-2 leading-tight" style={{ fontSize: 'clamp(1.5rem, 4vw, 2.1rem)' }}>
                 {song.name}
               </h1>
               <div className="flex items-center gap-2 mb-4">
-                <div className="w-1.5 h-1.5 rounded-full bg-[#4a90d9] shadow-[0_0_8px_#4a90d9]" />
-                <p className="text-[10px] font-black uppercase tracking-widest text-[#4a90d9]">
+                <div className="w-1.5 h-1.5 rounded-full bg-[#f2b33d] shadow-[0_0_8px_#f2b33d]" />
+                <p className="text-[10px] font-black uppercase tracking-widest text-[#f2b33d]">
                   {song.artist}
                 </p>
               </div>
@@ -297,7 +297,7 @@ const LyricsView: React.FC<LyricsViewProps> = ({ catalog, onPlaySong }) => {
                   </span>
                 )}
                 {hasLyrics && (
-                  <span className="px-2.5 py-1 rounded-full bg-[#4a90d9]/10 border border-[#4a90d9]/25 text-[#4a90d9] text-[9px] font-bold flex items-center gap-1.5">
+                  <span className="px-2.5 py-1 rounded-full bg-[#f2b33d]/10 border border-[#f2b33d]/25 text-[#f2b33d] text-[9px] font-bold flex items-center gap-1.5">
                     <i className="fas fa-lines-leaning text-[8px]" />
                     {lyricsLines.filter(Boolean).length} versos
                   </span>
@@ -308,14 +308,14 @@ const LyricsView: React.FC<LyricsViewProps> = ({ catalog, onPlaySong }) => {
               <div className="flex flex-col gap-2.5">
                 <button
                   onClick={() => onPlaySong(song)}
-                  className="w-full py-3.5 px-4 rounded-xl bg-[#4a90d9] text-black text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-white hover:scale-[1.02] active:scale-[0.98] transition-all shadow-[0_4px_15px_rgba(74,144,217,0.3)]"
+                  className="w-full py-3.5 px-4 rounded-xl bg-[#f2b33d] text-black text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-white hover:scale-[1.02] active:scale-[0.98] transition-all shadow-[0_4px_15px_rgba(242,179,61,0.3)]"
                 >
                   <i className="fas fa-play text-xs" />
                   Reproducir
                 </button>
                 <button
                   onClick={handleShare}
-                  className="w-full py-3.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-[#4a90d9]/40 text-white text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all"
+                  className="w-full py-3.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-[#f2b33d]/40 text-white text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all"
                 >
                   <i className={`fas ${copied ? 'fa-check' : 'fa-share-nodes'} text-xs`} style={copied ? { color: '#4ade80' } : undefined} />
                   {copied ? '¡Enlace copiado!' : 'Compartir letra'}
@@ -342,9 +342,9 @@ const LyricsView: React.FC<LyricsViewProps> = ({ catalog, onPlaySong }) => {
                     href={officialSite}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full mb-2 py-3 px-4 rounded-xl bg-[#4a90d9]/10 hover:bg-[#4a90d9]/20 border border-[#4a90d9]/30 text-white text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all no-underline"
+                    className="w-full mb-2 py-3 px-4 rounded-xl bg-[#f2b33d]/10 hover:bg-[#f2b33d]/20 border border-[#f2b33d]/30 text-white text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all no-underline"
                   >
-                    <i className="fas fa-globe text-xs text-[#4a90d9]" />
+                    <i className="fas fa-globe text-xs text-[#f2b33d]" />
                     diosmasgym.com
                   </a>
                 )}
@@ -365,7 +365,7 @@ const LyricsView: React.FC<LyricsViewProps> = ({ catalog, onPlaySong }) => {
                 {song.url && (
                   <a
                     href={`/link/${song.id}`}
-                    className="mt-2 block text-center text-[9px] font-bold uppercase tracking-widest text-white/40 hover:text-[#4a90d9] transition-colors no-underline"
+                    className="mt-2 block text-center text-[9px] font-bold uppercase tracking-widest text-white/40 hover:text-[#f2b33d] transition-colors no-underline"
                   >
                     Ver todas las plataformas →
                   </a>
@@ -379,16 +379,16 @@ const LyricsView: React.FC<LyricsViewProps> = ({ catalog, onPlaySong }) => {
             <div
               className="rounded-3xl p-6 md:p-10 relative overflow-hidden"
               style={{
-                background: 'linear-gradient(145deg, rgba(11,20,38,0.7) 0%, rgba(5,10,20,0.85) 100%)',
-                border: '1px solid rgba(74,144,217,0.15)',
+                background: 'linear-gradient(145deg, rgba(20,17,13,0.7) 0%, rgba(10,9,8,0.85) 100%)',
+                border: '1px solid rgba(242,179,61,0.15)',
                 boxShadow: '0 10px 40px rgba(0,0,0,0.35)',
               }}
             >
-              <i className="fas fa-quote-left absolute top-6 right-8 text-[#4a90d9]/10 text-6xl pointer-events-none" />
+              <i className="fas fa-quote-left absolute top-6 right-8 text-[#f2b33d]/10 text-6xl pointer-events-none" />
 
               {/* Header */}
               <div className="flex items-center justify-between gap-3 mb-8 pb-6 border-b border-white/5 relative z-10">
-                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#4a90d9]/10 border border-[#4a90d9]/25 text-[#4a90d9] text-[9px] font-black uppercase tracking-[0.25em]">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#f2b33d]/10 border border-[#f2b33d]/25 text-[#f2b33d] text-[9px] font-black uppercase tracking-[0.25em]">
                   <i className="fas fa-file-lines text-xs" />
                   Letra Oficial
                 </div>
@@ -401,9 +401,9 @@ const LyricsView: React.FC<LyricsViewProps> = ({ catalog, onPlaySong }) => {
                     }}
                     className="px-3.5 py-2 rounded-full text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all"
                     style={{
-                      background: copied ? 'rgba(74,222,128,0.12)' : 'rgba(74,144,217,0.12)',
-                      border: `1px solid ${copied ? 'rgba(74,222,128,0.35)' : 'rgba(74,144,217,0.25)'}`,
-                      color: copied ? '#4ade80' : '#4a90d9',
+                      background: copied ? 'rgba(74,222,128,0.12)' : 'rgba(242,179,61,0.12)',
+                      border: `1px solid ${copied ? 'rgba(74,222,128,0.35)' : 'rgba(242,179,61,0.25)'}`,
+                      color: copied ? '#4ade80' : '#f2b33d',
                     }}
                   >
                     <i className={`fas ${copied ? 'fa-check' : 'fa-copy'}`} />
@@ -429,7 +429,7 @@ const LyricsView: React.FC<LyricsViewProps> = ({ catalog, onPlaySong }) => {
                     return isEmpty ? (
                       <div key={i} style={{ height: '1.2rem' }} />
                     ) : isChorus ? (
-                      <p key={i} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#4a90d9]/10 border border-[#4a90d9]/20 text-[#4a90d9] text-[10px] font-black uppercase tracking-widest mt-6 mb-3">
+                      <p key={i} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f2b33d]/10 border border-[#f2b33d]/20 text-[#f2b33d] text-[10px] font-black uppercase tracking-widest mt-6 mb-3">
                         <i className="fas fa-star text-[8px]" />
                         {line.replace(/[\[\]]/g, '')}
                       </p>
@@ -442,7 +442,7 @@ const LyricsView: React.FC<LyricsViewProps> = ({ catalog, onPlaySong }) => {
                           setTimeout(() => setCopiedVerse(null), 1500);
                         }}
                         title="Haz clic para copiar este verso"
-                        className="transition-colors hover:text-blue-300 cursor-pointer select-text relative -mx-3 px-3 rounded-lg hover:bg-white/[0.03]"
+                        className="transition-colors hover:text-amber-300 cursor-pointer select-text relative -mx-3 px-3 rounded-lg hover:bg-white/[0.03]"
                       >
                         {line}
                         {copiedVerse === i && (
@@ -454,10 +454,10 @@ const LyricsView: React.FC<LyricsViewProps> = ({ catalog, onPlaySong }) => {
                 </div>
               ) : (
                 <div className="flex flex-col items-center py-20 text-center relative z-10">
-                  <div className="w-16 h-16 flex items-center justify-center mb-6 rounded-2xl bg-[#4a90d9]/8 border border-[#4a90d9]/20">
-                    <i className="fas fa-file-lines text-2xl" style={{ color: 'rgba(74,144,217,0.4)' }} />
+                  <div className="w-16 h-16 flex items-center justify-center mb-6 rounded-2xl bg-[#f2b33d]/8 border border-[#f2b33d]/20">
+                    <i className="fas fa-file-lines text-2xl" style={{ color: 'rgba(242,179,61,0.4)' }} />
                   </div>
-                  <h3 className="font-serif italic text-white font-bold mb-2 text-2xl">
+                  <h3 className="font-serif text-white font-bold mb-2 text-2xl">
                     Letra no disponible
                   </h3>
                   <p className="text-white/35 text-sm max-w-[300px]">
@@ -481,8 +481,8 @@ const LyricsView: React.FC<LyricsViewProps> = ({ catalog, onPlaySong }) => {
             {relatedSongs.length > 0 && (
               <div className="mt-10">
                 <div className="flex items-center gap-3 mb-5">
-                  <div className="w-6 h-[2px]" style={{ background: '#2563a8' }} />
-                  <span className="label-tag" style={{ color: '#4a90d9' }}>
+                  <div className="w-6 h-[2px]" style={{ background: '#c98a1e' }} />
+                  <span className="label-tag" style={{ color: '#f2b33d' }}>
                     Más letras de {song.artist}
                   </span>
                 </div>
@@ -491,7 +491,7 @@ const LyricsView: React.FC<LyricsViewProps> = ({ catalog, onPlaySong }) => {
                     <button
                       key={rs.id}
                       onClick={() => navigate(`/letra/${generateSlug(rs.name)}`)}
-                      className="group flex items-center gap-3 p-3 rounded-2xl bg-white/[0.02] hover:bg-white/[0.05] border border-white/5 hover:border-[#4a90d9]/30 transition-all text-left"
+                      className="group flex items-center gap-3 p-3 rounded-2xl bg-white/[0.02] hover:bg-white/[0.05] border border-white/5 hover:border-[#f2b33d]/30 transition-all text-left"
                     >
                       <div className="w-12 h-12 rounded-xl overflow-hidden flex-shrink-0 border border-white/10">
                         <img
@@ -502,10 +502,10 @@ const LyricsView: React.FC<LyricsViewProps> = ({ catalog, onPlaySong }) => {
                         />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-bold text-white truncate group-hover:text-blue-300 transition-colors">{rs.name}</p>
+                        <p className="text-sm font-bold text-white truncate group-hover:text-amber-300 transition-colors">{rs.name}</p>
                         <p className="text-[9px] font-black uppercase tracking-widest text-white/30">Ver letra completa</p>
                       </div>
-                      <i className="fas fa-arrow-right text-white/20 group-hover:text-[#4a90d9] group-hover:translate-x-1 transition-all text-xs" />
+                      <i className="fas fa-arrow-right text-white/20 group-hover:text-[#f2b33d] group-hover:translate-x-1 transition-all text-xs" />
                     </button>
                   ))}
                 </div>
@@ -517,7 +517,7 @@ const LyricsView: React.FC<LyricsViewProps> = ({ catalog, onPlaySong }) => {
 
       {/* Bottom accent */}
       <div className="absolute bottom-0 left-0 right-0 h-[1px]"
-        style={{ background: 'linear-gradient(90deg, transparent, rgba(37,99,168,0.3), transparent)' }} />
+        style={{ background: 'linear-gradient(90deg, transparent, rgba(201,138,30,0.3), transparent)' }} />
     </div>
   );
 };

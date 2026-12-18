@@ -220,14 +220,14 @@ const YouTubeAudioPlayer = ({ videoId, isJuan }: { videoId: string, isJuan: bool
         if (!isPlaying) playerRef.current.playVideo();
     };
 
-    const accentColor = isJuan ? '#4a90d9' : '#4a90d9';
+    const accentColor = isJuan ? '#f2b33d' : '#f2b33d';
     const fmtSec = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
     const waveBarCount = 16;
     const delays = [0.1, 0.4, 0.2, 0.6, 0.3, 0.8, 0.5, 0.2, 0.7, 0.4, 0.9, 0.3, 0.6, 0.1, 0.5, 0.8];
 
     return (
-        <div className={`w-full max-w-md mb-8 rounded-2xl p-5 border shadow-2xl flex flex-col gap-4 relative overflow-hidden transition-all duration-300 ${isJuan ? 'bg-[#081830]/90 border-[#1e4a7a]/30' : 'bg-black/50 border-white/10 backdrop-blur-xl'}`}>
-            <HUDCorners color={isJuan ? '#4a90d9' : '#4a90d9'} />
+        <div className={`w-full max-w-md mb-8 rounded-2xl p-5 border shadow-2xl flex flex-col gap-4 relative overflow-hidden transition-all duration-300 ${isJuan ? 'bg-[#16120c]/90 border-[#7a5212]/30' : 'bg-black/50 border-white/10 backdrop-blur-xl'}`}>
+            <HUDCorners color={isJuan ? '#f2b33d' : '#f2b33d'} />
 
             {/* scanline overlay */}
             <div className="absolute inset-0 bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] bg-[length:100%_4px,6px_100%] pointer-events-none opacity-[0.07]"></div>
@@ -345,16 +345,16 @@ const ReleaseCountdown = ({ releaseDate, isJuan }: { releaseDate: string, isJuan
         return () => clearInterval(interval);
     }, [releaseDate]);
 
-    const accentColor = isJuan ? '#4a90d9' : '#4a90d9';
+    const accentColor = isJuan ? '#f2b33d' : '#f2b33d';
 
     if (isReleased) {
         return (
             <div className={`w-full max-w-sm flex items-center justify-center gap-2 mb-6 py-2.5 px-4 rounded-xl border text-[9px] uppercase font-black tracking-widest font-mono ${
                 isJuan 
-                ? 'bg-[#4a90d9]/5 border-[#4a90d9]/25 text-[#4a90d9]'
+                ? 'bg-[#f2b33d]/5 border-[#f2b33d]/25 text-[#f2b33d]'
                 : 'bg-green-500/5 border-green-500/20 text-green-400'
             }`}>
-                <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${isJuan ? 'bg-[#4a90d9]' : 'bg-green-500'}`}></span>
+                <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${isJuan ? 'bg-[#f2b33d]' : 'bg-green-500'}`}></span>
                 ¡Ya Disponible en Plataformas!
             </div>
         );
@@ -365,7 +365,7 @@ const ReleaseCountdown = ({ releaseDate, isJuan }: { releaseDate: string, isJuan
     return (
         <div className={`w-full max-w-sm rounded-2xl p-4 mb-6 border text-center font-mono ${
             isJuan 
-            ? 'bg-[#081830]/40 border-[#1e4a7a]/20 text-[#f1f5f9]' 
+            ? 'bg-[#16120c]/40 border-[#7a5212]/20 text-[#f1f5f9]' 
             : 'bg-black/40 border-white/5 text-white'
         }`}>
             <div className="text-[8px] uppercase tracking-[0.25em] mb-2.5 font-black" style={{ color: accentColor }}>
@@ -405,16 +405,16 @@ const ReleaseCountdown = ({ releaseDate, isJuan }: { releaseDate: string, isJuan
 };
 
 const SongCredits = ({ isJuan, song }: { isJuan: boolean, song: MusicItem }) => {
-    const accentColor = isJuan ? '#4a90d9' : '#4a90d9';
-    const bgClass = isJuan ? 'bg-[#081830]/40' : 'bg-black/30';
+    const accentColor = isJuan ? '#f2b33d' : '#f2b33d';
+    const bgClass = isJuan ? 'bg-[#16120c]/40' : 'bg-black/30';
     const textPrimary = isJuan ? 'text-[#f1f5f9]' : 'text-white';
     const textSecondary = isJuan ? 'text-[#f1f5f9]/40' : 'text-white/40';
-    const borderClass = isJuan ? 'border-[#1e4a7a]/10' : 'border-white/5';
-    const mainBorderClass = isJuan ? 'border-[#1e4a7a]/20' : 'border-[#4a90d9]/15';
+    const borderClass = isJuan ? 'border-[#7a5212]/10' : 'border-white/5';
+    const mainBorderClass = isJuan ? 'border-[#7a5212]/20' : 'border-[#f2b33d]/15';
     
     return (
         <div className={`w-full backdrop-blur-xl p-6 rounded-2xl border shadow-[0_15px_35px_rgba(0,0,0,0.4)] text-left ${bgClass} ${mainBorderClass} relative overflow-hidden group`}>
-            <div className={`absolute top-0 left-0 w-1.5 h-full bg-gradient-to-b ${isJuan ? 'from-[#4a90d9] to-[#1e4a7a]' : 'from-[#4a90d9] to-[#8c6b32]'}`}></div>
+            <div className={`absolute top-0 left-0 w-1.5 h-full bg-gradient-to-b ${isJuan ? 'from-[#f2b33d] to-[#7a5212]' : 'from-[#f2b33d] to-[#8c6b32]'}`}></div>
             
             <h4 className={`text-[8px] font-black uppercase tracking-[0.25em] mb-5 flex items-center gap-2`} style={{ color: accentColor }}>
                 <i className="fas fa-info-circle text-[9px]"></i> CRÉDITOS DE LA CANCIÓN
@@ -423,7 +423,7 @@ const SongCredits = ({ isJuan, song }: { isJuan: boolean, song: MusicItem }) => 
             <div className="flex flex-col gap-4 pl-1">
                 {/* Composition & Lyrics */}
                 <div className={`flex items-center gap-4 pb-4 border-b ${borderClass}`}>
-                    <div className="w-10 h-10 rounded-full flex items-center justify-center font-bold tracking-widest text-[12px] font-serif italic"
+                    <div className="w-10 h-10 rounded-full flex items-center justify-center font-bold tracking-widest text-[12px] font-serif"
                          style={{ backgroundColor: `${accentColor}15`, color: accentColor, border: `1px solid ${accentColor}30` }}>
                         JB
                     </div>
@@ -435,7 +435,7 @@ const SongCredits = ({ isJuan, song }: { isJuan: boolean, song: MusicItem }) => 
                 
                 {/* Production & Engineering */}
                 <div className={`flex items-center gap-4 pb-4 border-b ${borderClass}`}>
-                    <div className="w-10 h-10 rounded-full flex items-center justify-center font-bold tracking-widest text-[12px] font-serif italic"
+                    <div className="w-10 h-10 rounded-full flex items-center justify-center font-bold tracking-widest text-[12px] font-serif"
                          style={{ backgroundColor: `${accentColor}15`, color: accentColor, border: `1px solid ${accentColor}30` }}>
                         JB
                     </div>
@@ -447,7 +447,7 @@ const SongCredits = ({ isJuan, song }: { isJuan: boolean, song: MusicItem }) => 
 
                 {/* Record Label */}
                 <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-full flex items-center justify-center font-bold tracking-widest text-[12px] font-serif italic"
+                    <div className="w-10 h-10 rounded-full flex items-center justify-center font-bold tracking-widest text-[12px] font-serif"
                          style={{ backgroundColor: `${accentColor}15`, color: accentColor, border: `1px solid ${accentColor}30` }}>
                         <i className="fas fa-compact-disc text-[14px]"></i>
                     </div>
@@ -542,7 +542,7 @@ const PlatformButton = ({ platform, icon, color, url, isJuan, variant = 'primary
     // Plataformas secundarias
     return (
         <a href={url} target="_blank" rel="noreferrer" onClick={handleClick}
-            className={`flex items-center gap-3 px-3.5 py-3 rounded-xl border transition-all hover:scale-[1.02] ${isJuan ? 'bg-[#0b1f36]/60 border-[#4a90d9]/20 hover:border-[#4a90d9]/50' : 'bg-white/[0.05] border-white/10 hover:border-white/30'}`}>
+            className={`flex items-center gap-3 px-3.5 py-3 rounded-xl border transition-all hover:scale-[1.02] ${isJuan ? 'bg-[#1a150e]/60 border-[#f2b33d]/20 hover:border-[#f2b33d]/50' : 'bg-white/[0.05] border-white/10 hover:border-white/30'}`}>
             <i className={`${icon} text-lg w-6 text-center`} style={{ color }}></i>
             <span className={`flex-1 text-left text-[12px] font-bold truncate ${isJuan ? 'font-mono text-[#f1f5f9]' : 'text-white'}`}>{platform}</span>
         </a>
@@ -553,8 +553,8 @@ const QrModal = ({ isOpen, onClose, url }: { isOpen: boolean, onClose: () => voi
     if (!isOpen) return null;
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-md p-4 animate-fade-in" onClick={onClose}>
-            <div className="bg-[#111] border border-[#4a90d9]/30 p-8 rounded-3xl max-w-sm w-full flex flex-col items-center shadow-[0_0_50px_rgba(0,0,0,0.5)]" onClick={e => e.stopPropagation()}>
-                <h3 className="text-[#4a90d9] text-[12px] font-black uppercase tracking-[0.2em] mb-6">Escanea para escuchar</h3>
+            <div className="bg-[#111] border border-[#f2b33d]/30 p-8 rounded-3xl max-w-sm w-full flex flex-col items-center shadow-[0_0_50px_rgba(0,0,0,0.5)]" onClick={e => e.stopPropagation()}>
+                <h3 className="text-[#f2b33d] text-[12px] font-black uppercase tracking-[0.2em] mb-6">Escanea para escuchar</h3>
                 <div className="bg-white p-4 rounded-2xl mb-6">
                     <img src={`https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(url)}`} alt="QR Code" className="w-48 h-48" />
                 </div>
@@ -569,8 +569,8 @@ const InlineLyrics = ({ lyrics, songName, songSlug, isJuan }: { lyrics?: string,
     
     if (!lyrics) return null;
 
-    const accentColor = isJuan ? '#4a90d9' : '#4a90d9';
-    const bgClass = isJuan ? 'bg-[#081830]/40 border-[#1e4a7a]/20' : 'bg-black/45 border-white/5';
+    const accentColor = isJuan ? '#f2b33d' : '#f2b33d';
+    const bgClass = isJuan ? 'bg-[#16120c]/40 border-[#7a5212]/20' : 'bg-black/45 border-white/5';
     const targetSlug = songSlug || generateSlug(songName);
     const lyricsUrl = `/letra/${targetSlug}`;
     
@@ -590,10 +590,10 @@ const InlineLyrics = ({ lyrics, songName, songSlug, isJuan }: { lyrics?: string,
 
                 <Link 
                     to={lyricsUrl}
-                    className="self-start sm:self-auto inline-flex items-center gap-2 text-[10px] md:text-[11px] font-black uppercase tracking-wider px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-[#4a90d9]/40 text-white/90 hover:text-white transition-all duration-200 group"
+                    className="self-start sm:self-auto inline-flex items-center gap-2 text-[10px] md:text-[11px] font-black uppercase tracking-wider px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-[#f2b33d]/40 text-white/90 hover:text-white transition-all duration-200 group"
                 >
                     <span>Ver Letra Completa</span>
-                    <i className="fas fa-arrow-up-right-from-square text-[9px] text-[#4a90d9] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"></i>
+                    <i className="fas fa-arrow-up-right-from-square text-[9px] text-[#f2b33d] group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform"></i>
                 </Link>
             </div>
 
@@ -604,7 +604,7 @@ const InlineLyrics = ({ lyrics, songName, songSlug, isJuan }: { lyrics?: string,
                 
                 {/* Fade out en la parte inferior cuando está colapsado */}
                 {!expanded && lyrics.length > 260 && (
-                    <div className={`absolute bottom-0 left-0 w-full h-32 bg-gradient-to-t ${isJuan ? 'from-[#081830] via-[#081830]/90' : 'from-[#050505] via-[#050505]/90'} to-transparent pointer-events-none`}></div>
+                    <div className={`absolute bottom-0 left-0 w-full h-32 bg-gradient-to-t ${isJuan ? 'from-[#16120c] via-[#16120c]/90' : 'from-[#050505] via-[#050505]/90'} to-transparent pointer-events-none`}></div>
                 )}
             </div>
 
@@ -612,7 +612,7 @@ const InlineLyrics = ({ lyrics, songName, songSlug, isJuan }: { lyrics?: string,
             <div className="relative z-10 mt-6 pt-4 border-t border-white/5 flex flex-wrap items-center justify-between gap-3">
                 <Link 
                     to={lyricsUrl}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#4a90d9] hover:bg-[#3b7ac4] text-black font-black text-xs uppercase tracking-wider transition-all duration-300 shadow-lg shadow-[#4a90d9]/25 hover:scale-[1.02]"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#f2b33d] hover:bg-[#ffd27a] text-black font-black text-xs uppercase tracking-wider transition-all duration-300 shadow-lg shadow-[#f2b33d]/25 hover:scale-[1.02]"
                 >
                     <i className="fas fa-book-open"></i>
                     <span>Ver Letra Completa e Interactiva</span>
@@ -624,7 +624,7 @@ const InlineLyrics = ({ lyrics, songName, songSlug, isJuan }: { lyrics?: string,
                         onClick={() => setExpanded(!expanded)}
                         className="text-[11px] font-bold uppercase tracking-wider text-white/60 hover:text-white transition-colors flex items-center gap-2 py-2 px-3 rounded-lg hover:bg-white/5"
                     >
-                        <i className={`fas ${expanded ? 'fa-chevron-up' : 'fa-chevron-down'} text-xs text-[#4a90d9]`}></i>
+                        <i className={`fas ${expanded ? 'fa-chevron-up' : 'fa-chevron-down'} text-xs text-[#f2b33d]`}></i>
                         <span>{expanded ? 'Mostrar Menos' : 'Desplegar aquí'}</span>
                     </button>
                 )}
@@ -694,15 +694,15 @@ const DynamicBanner = ({ isJuan, onSubscribe }: { isJuan: boolean, onSubscribe?:
 
     if (isJuan) {
         return (
-            <div className="w-full max-w-6xl my-4 backdrop-blur-xl bg-[#081830]/70 p-6 md:p-8 rounded-2xl border border-[#1e4a7a]/40 shadow-[0_15px_30px_rgba(0,0,0,0.5)] flex flex-col md:flex-row items-center justify-between gap-6 overflow-hidden relative group transition-all duration-500">
-                <div className="absolute top-0 left-0 w-1.5 h-full bg-gradient-to-b from-[#4a90d9] to-[#1e4a7a]"></div>
+            <div className="w-full max-w-6xl my-4 backdrop-blur-xl bg-[#16120c]/70 p-6 md:p-8 rounded-2xl border border-[#7a5212]/40 shadow-[0_15px_30px_rgba(0,0,0,0.5)] flex flex-col md:flex-row items-center justify-between gap-6 overflow-hidden relative group transition-all duration-500">
+                <div className="absolute top-0 left-0 w-1.5 h-full bg-gradient-to-b from-[#f2b33d] to-[#7a5212]"></div>
                 
                 <div className="flex items-center gap-6 z-10 w-full md:w-auto">
-                    <div className="w-14 h-14 shrink-0 rounded-full bg-[#1e4a7a]/20 flex items-center justify-center border border-[#1e4a7a]/40">
-                        <i className={`${banner.icon} text-2xl text-[#4a90d9]`}></i>
+                    <div className="w-14 h-14 shrink-0 rounded-full bg-[#7a5212]/20 flex items-center justify-center border border-[#7a5212]/40">
+                        <i className={`${banner.icon} text-2xl text-[#f2b33d]`}></i>
                     </div>
                     <div className="text-left flex-1">
-                        <h4 className="text-[#4a90d9] text-[10px] md:text-[12px] font-bold uppercase tracking-[0.2em] mb-1 font-mono">{banner.title}</h4>
+                        <h4 className="text-[#f2b33d] text-[10px] md:text-[12px] font-bold uppercase tracking-[0.2em] mb-1 font-mono">{banner.title}</h4>
                         <p className="text-[#f2ebd9] text-sm md:text-base opacity-90">{banner.text}</p>
                     </div>
                 </div>
@@ -712,7 +712,7 @@ const DynamicBanner = ({ isJuan, onSubscribe }: { isJuan: boolean, onSubscribe?:
                     onClick={handleAction}
                     target={banner.url.startsWith('#') ? '_self' : '_blank'}
                     rel="noreferrer"
-                    className="z-10 shrink-0 w-full md:w-auto px-8 py-3 rounded-lg bg-[#1e4a7a]/20 border border-[#1e4a7a]/50 hover:bg-[#1e4a7a] hover:text-white text-[#4a90d9] font-bold uppercase tracking-widest text-[11px] transition-all text-center font-mono"
+                    className="z-10 shrink-0 w-full md:w-auto px-8 py-3 rounded-lg bg-[#7a5212]/20 border border-[#7a5212]/50 hover:bg-[#7a5212] hover:text-white text-[#f2b33d] font-bold uppercase tracking-widest text-[11px] transition-all text-center font-mono"
                 >
                     {banner.buttonText}
                 </a>
@@ -721,15 +721,15 @@ const DynamicBanner = ({ isJuan, onSubscribe }: { isJuan: boolean, onSubscribe?:
     }
 
     return (
-        <div className="w-full max-w-6xl my-4 backdrop-blur-xl bg-black/60 p-6 md:p-8 rounded-3xl border border-[#4a90d9]/30 shadow-[0_15px_40px_rgba(37,99,168,0.1)] flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden group transition-all duration-500">
-            <div className="absolute inset-0 bg-gradient-to-r from-[#4a90d9]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
+        <div className="w-full max-w-6xl my-4 backdrop-blur-xl bg-black/60 p-6 md:p-8 rounded-3xl border border-[#f2b33d]/30 shadow-[0_15px_40px_rgba(201,138,30,0.1)] flex flex-col md:flex-row items-center justify-between gap-6 relative overflow-hidden group transition-all duration-500">
+            <div className="absolute inset-0 bg-gradient-to-r from-[#f2b33d]/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
             
             <div className="flex items-center gap-6 z-10 w-full md:w-auto">
-                <div className="w-14 h-14 shrink-0 rounded-full bg-white/5 flex items-center justify-center border border-[#4a90d9]/30 shadow-[0_0_15px_rgba(37,99,168,0.2)]">
-                    <i className={`${banner.icon} text-2xl text-[#4a90d9]`}></i>
+                <div className="w-14 h-14 shrink-0 rounded-full bg-white/5 flex items-center justify-center border border-[#f2b33d]/30 shadow-[0_0_15px_rgba(201,138,30,0.2)]">
+                    <i className={`${banner.icon} text-2xl text-[#f2b33d]`}></i>
                 </div>
                 <div className="text-left flex-1">
-                    <h4 className="text-[#4a90d9] text-[10px] md:text-[12px] font-black uppercase tracking-[0.3em] mb-1 flex items-center gap-2">
+                    <h4 className="text-[#f2b33d] text-[10px] md:text-[12px] font-black uppercase tracking-[0.3em] mb-1 flex items-center gap-2">
                         {banner.title}
                         {banner.id === 'news' && <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>}
                     </h4>
@@ -742,7 +742,7 @@ const DynamicBanner = ({ isJuan, onSubscribe }: { isJuan: boolean, onSubscribe?:
                 onClick={handleAction}
                 target={banner.url.startsWith('#') ? '_self' : '_blank'}
                 rel="noreferrer"
-                className="z-10 shrink-0 w-full md:w-auto px-8 py-3 rounded-full bg-[#4a90d9]/10 border border-[#4a90d9]/40 hover:bg-[#4a90d9] hover:text-black text-white font-black uppercase tracking-widest text-[11px] transition-all text-center shadow-[0_0_20px_rgba(37,99,168,0.2)] hover:shadow-[0_0_30px_rgba(37,99,168,0.5)]"
+                className="z-10 shrink-0 w-full md:w-auto px-8 py-3 rounded-full bg-[#f2b33d]/10 border border-[#f2b33d]/40 hover:bg-[#f2b33d] hover:text-black text-white font-black uppercase tracking-widest text-[11px] transition-all text-center shadow-[0_0_20px_rgba(201,138,30,0.2)] hover:shadow-[0_0_30px_rgba(201,138,30,0.5)]"
             >
                 {banner.buttonText} <i className="fas fa-arrow-right ml-2 opacity-70"></i>
             </a>
@@ -1115,7 +1115,7 @@ const SmartLinkView: React.FC = () => {
     if (loading) {
         return (
             <div className="min-h-screen bg-transparent flex items-center justify-center">
-                <div className="w-12 h-12 border-2 border-[#4a90d9] border-t-transparent animate-spin rounded-full"></div>
+                <div className="w-12 h-12 border-2 border-[#f2b33d] border-t-transparent animate-spin rounded-full"></div>
             </div>
         );
     }
@@ -1123,10 +1123,10 @@ const SmartLinkView: React.FC = () => {
     if (errorMsg) {
         return (
             <div className="min-h-screen bg-transparent text-white flex flex-col items-center justify-center p-8">
-                <i className="fas fa-exclamation-triangle text-4xl text-[#4a90d9] mb-4"></i>
-                <h1 className="text-2xl font-serif italic mb-2 text-center">Enlace no disponible</h1>
+                <i className="fas fa-exclamation-triangle text-4xl text-[#f2b33d] mb-4"></i>
+                <h1 className="text-2xl font-serif mb-2 text-center">Enlace no disponible</h1>
                 <p className="text-white/50 text-xs mb-8 text-center">{errorMsg}</p>
-                <button onClick={() => navigate('/')} className="bg-[#4a90d9] text-black px-6 py-2 rounded-full text-[10px] font-black uppercase tracking-widest hover:bg-white transition-all">
+                <button onClick={() => navigate('/')} className="bg-[#f2b33d] text-black px-6 py-2 rounded-full text-[10px] font-black uppercase tracking-widest hover:bg-white transition-all">
                     Volver al Inicio
                 </button>
             </div>
@@ -1193,28 +1193,28 @@ const SmartLinkView: React.FC = () => {
 
     // === DISEÑO UNIFICADO: un solo layout para Diosmasgym y Juan 614; cada artista aporta su tema ===
     const T = isJuan ? {
-        bg: '#07111d', accent: '#4a90d9',
+        bg: '#07111d', accent: '#f2b33d',
         mono: 'font-mono', titleColor: 'text-[#f2ebd9]', text: 'text-[#f1f5f9]',
-        card: 'bg-[#0b1f36]/55 border-[#4a90d9]/15',
-        chip: 'bg-[#0b1f36]/60 border-[#4a90d9]/20 hover:border-[#4a90d9]/50',
-        round: 'bg-[#0b1f36]/60 border-[#4a90d9]/20 hover:bg-[#4a90d9] hover:text-black',
+        card: 'bg-[#1a150e]/55 border-[#f2b33d]/15',
+        chip: 'bg-[#1a150e]/60 border-[#f2b33d]/20 hover:border-[#f2b33d]/50',
+        round: 'bg-[#1a150e]/60 border-[#f2b33d]/20 hover:bg-[#f2b33d] hover:text-black',
         logo: '/logo-juan614-v2-sm.webp', brand: 'Juan 614', home: 'https://www.diosmasgym.com/bio/juan614', siteLabel: 'Sitio Web Oficial',
-        verseTitle: 'Palabra de esperanza', verseIcon: 'fa-book-bible', verseRef: 'text-[#4a90d9]/70',
+        verseTitle: 'Palabra de esperanza', verseIcon: 'fa-book-bible', verseRef: 'text-[#f2b33d]/70',
         shareTitle: 'Compartir', shareText: `Escucha esto: "${song.name}" de ${song.artist}: `,
         showX: false, dedicate: false, temple: false,
         subTitle: 'Próximos estrenos', subLabel: 'Avísame', subDone: '¡Suscrito!', subHint: '',
         otherTitle: `Más de ${song.artist}`, showType: false,
         followTitle: 'Sígueme', copyright: 'Juan 614.',
         socials: [
-            { href: 'https://instagram.com/juan614oficial', icon: 'fab fa-instagram', hover: 'hover:bg-[#4a90d9]/30' },
-            { href: 'https://tiktok.com/@juan614oficial', icon: 'fab fa-tiktok', hover: 'hover:bg-[#4a90d9]/30' },
+            { href: 'https://instagram.com/juan614oficial', icon: 'fab fa-instagram', hover: 'hover:bg-[#f2b33d]/30' },
+            { href: 'https://tiktok.com/@juan614oficial', icon: 'fab fa-tiktok', hover: 'hover:bg-[#f2b33d]/30' },
         ],
     } : {
-        bg: '#060810', accent: '#4a90d9',
+        bg: '#060810', accent: '#f2b33d',
         mono: '', titleColor: 'text-white', text: 'text-white',
         card: 'bg-white/[0.05] border-white/10',
         chip: 'bg-white/[0.05] border-white/10 hover:border-white/30',
-        round: 'bg-white/5 border-white/10 hover:bg-[#4a90d9] hover:text-black',
+        round: 'bg-white/5 border-white/10 hover:bg-[#f2b33d] hover:text-black',
         logo: '/logo-diosmasgym-sm.webp', brand: 'Diosmasgym', home: 'https://diosmasgym.com/', siteLabel: 'Sitio Oficial',
         verseTitle: 'Escudo de fe / aliento diario', verseIcon: 'fa-shield-halved', verseRef: 'text-white/40',
         shareTitle: 'Compartir con el mundo', shareText: `¡Tienes que escuchar esto! 🔥 "${song.name}" de ${song.artist}: `,
@@ -1256,7 +1256,7 @@ const SmartLinkView: React.FC = () => {
               .sl-disc-inner {
                 width: 100%; height: 100%; border-radius: 9999px; border: 1px solid rgba(255,255,255,0.12);
                 background:
-                  radial-gradient(circle at center, #05070a 0 4%, var(--accent, #4a90d9) 4.5% 22%, #05070a 22.5% 24%, transparent 24.5%),
+                  radial-gradient(circle at center, #0a0908 0 4%, var(--accent, #f2b33d) 4.5% 22%, #0a0908 22.5% 24%, transparent 24.5%),
                   repeating-radial-gradient(circle at center, #171b27 0 3px, #2a3042 3px 4px);
                 box-shadow: 0 10px 40px rgba(0,0,0,0.6);
                 animation: sl-spin 14s linear infinite;
@@ -1335,7 +1335,7 @@ const SmartLinkView: React.FC = () => {
                             <PlatformButton platform="Tidal" icon="fas fa-water" color="#ffffff" url={getPlatformUrl('Tidal')} isJuan={isJuan} variant="compact" />
                             <PlatformButton platform="Deezer" icon="fab fa-deezer" color="#FEAA2D" url={getPlatformUrl('Deezer')} isJuan={isJuan} variant="compact" />
                             <PlatformButton platform="Audiomack" icon="fas fa-music" color="#FFA500" url={getPlatformUrl('Audiomack')} isJuan={isJuan} variant="compact" />
-                            <PlatformButton platform={T.siteLabel} icon="fas fa-globe" color="#4a90d9" url={T.home} isJuan={isJuan} variant="compact" />
+                            <PlatformButton platform={T.siteLabel} icon="fas fa-globe" color="#f2b33d" url={T.home} isJuan={isJuan} variant="compact" />
                         </div>
                     </section>
 
@@ -1364,7 +1364,7 @@ const SmartLinkView: React.FC = () => {
                                 {loadingVerse ? (
                                     <div className="py-8 flex justify-center"><div className="w-6 h-6 border-2 border-t-transparent animate-spin rounded-full" style={{ borderColor: T.accent, borderTopColor: 'transparent' }}></div></div>
                                 ) : (
-                                    <p className="text-[15px] md:text-base font-serif italic leading-relaxed text-white/90 mb-5">
+                                    <p className="text-[15px] md:text-base font-serif leading-relaxed text-white/90 mb-5">
                                         “{devotional?.verse || (isJuan ? 'Buscando palabra...' : 'Cargando palabra de fe...')}”
                                     </p>
                                 )}

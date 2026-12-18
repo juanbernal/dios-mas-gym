@@ -19,7 +19,7 @@ export const OracionCard: React.FC<{ o: Oracion; compact?: boolean }> = ({ o, co
 
   return (
     <figure className="relative flex flex-col rounded-3xl border border-white/10 bg-gradient-to-br from-white/[0.05] to-white/[0.01] p-5 md:p-6 break-inside-avoid mb-4">
-      <i className="fas fa-hands-praying absolute top-5 right-5 text-2xl text-[#4a90d9]/15" aria-hidden="true"></i>
+      <i className="fas fa-hands-praying absolute top-5 right-5 text-2xl text-[#f2b33d]/15" aria-hidden="true"></i>
       <blockquote className={`text-white/85 leading-relaxed pr-6 ${compact ? 'text-sm line-clamp-4' : 'text-[15px]'}`}>{o.text}</blockquote>
       <figcaption className="mt-4 flex items-center justify-between gap-3">
         <span className="min-w-0">
@@ -30,7 +30,7 @@ export const OracionCard: React.FC<{ o: Oracion; compact?: boolean }> = ({ o, co
           onClick={onPray}
           disabled={prayed}
           aria-pressed={prayed}
-          className={`relative flex-shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-[10px] font-black uppercase tracking-[0.1em] transition-all ${prayed ? 'bg-[#4a90d9]/20 text-[#9cc8f5] border border-[#4a90d9]/40' : 'bg-white text-black hover:bg-[#4a90d9]'}`}
+          className={`relative flex-shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-[10px] font-black uppercase tracking-[0.1em] transition-all ${prayed ? 'bg-[#f2b33d]/20 text-[#ffe2a3] border border-[#f2b33d]/40' : 'bg-white text-black hover:bg-[#f2b33d]'}`}
         >
           <span className={pop ? 'animate-bounce' : ''}>🙏</span>
           {prayed ? 'Orando' : 'Oraré por ti'}
@@ -63,16 +63,16 @@ export const OracionForm: React.FC<{ onSent?: () => void }> = ({ onSent }) => {
     return (
       <div className="rounded-3xl p-6 border border-emerald-400/40 bg-emerald-500/10 text-center">
         <p className="text-3xl mb-2">🙏</p>
-        <p className="font-serif italic text-2xl text-white">Recibimos tu petición</p>
+        <p className="font-serif text-2xl text-white">Recibimos tu petición</p>
         <p className="text-sm text-white/60 mt-2">La revisamos y en cuanto se publique, la comunidad orará por ti. No estás solo.</p>
-        <button onClick={() => setState('idle')} className="mt-4 text-[10px] font-black uppercase tracking-[0.2em] text-[#7eb8f7]">Enviar otra</button>
+        <button onClick={() => setState('idle')} className="mt-4 text-[10px] font-black uppercase tracking-[0.2em] text-[#ffd27a]">Enviar otra</button>
       </div>
     );
   }
 
   return (
-    <form onSubmit={submit} className="rounded-3xl p-5 md:p-6 border border-[#4a90d9]/30 bg-gradient-to-br from-[#4a90d9]/[0.12] to-transparent">
-      <p className="font-serif italic text-2xl text-white mb-1">Deja tu petición</p>
+    <form onSubmit={submit} className="rounded-3xl p-5 md:p-6 border border-[#f2b33d]/30 bg-gradient-to-br from-[#f2b33d]/[0.12] to-transparent">
+      <p className="font-serif text-2xl text-white mb-1">Deja tu petición</p>
       <p className="text-xs text-white/50 mb-4">Cuéntanos por qué quieres que oremos. Se publica después de revisarla.</p>
       <textarea
         value={text}
@@ -83,7 +83,7 @@ export const OracionForm: React.FC<{ onSent?: () => void }> = ({ onSent }) => {
         rows={4}
         placeholder="Oren por mi familia, por mi salud, por mi trabajo…"
         aria-label="Tu petición de oración"
-        className="w-full rounded-2xl bg-black/30 border border-white/10 focus:border-[#4a90d9] outline-none p-4 text-sm text-white placeholder:text-white/30 resize-none"
+        className="w-full rounded-2xl bg-black/30 border border-white/10 focus:border-[#f2b33d] outline-none p-4 text-sm text-white placeholder:text-white/30 resize-none"
       />
       <div className="text-right text-[10px] text-white/30 mt-1">{text.length}/500</div>
       {!anon && (
@@ -93,20 +93,20 @@ export const OracionForm: React.FC<{ onSent?: () => void }> = ({ onSent }) => {
           maxLength={40}
           placeholder="Tu nombre (o solo tu inicial)"
           aria-label="Tu nombre"
-          className="w-full mt-2 rounded-xl bg-black/30 border border-white/10 focus:border-[#4a90d9] outline-none px-4 py-3 text-sm text-white placeholder:text-white/30"
+          className="w-full mt-2 rounded-xl bg-black/30 border border-white/10 focus:border-[#f2b33d] outline-none px-4 py-3 text-sm text-white placeholder:text-white/30"
         />
       )}
       {/* Campo trampa para bots */}
       <input value={website} onChange={e => setWebsite(e.target.value)} tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" name="website" />
       <label className="flex items-center gap-2 mt-3 text-xs text-white/60 cursor-pointer select-none">
-        <input type="checkbox" checked={anon} onChange={e => setAnon(e.target.checked)} className="accent-[#4a90d9] w-4 h-4" />
+        <input type="checkbox" checked={anon} onChange={e => setAnon(e.target.checked)} className="accent-[#f2b33d] w-4 h-4" />
         Publicar como anónimo
       </label>
       {error && <p role="alert" className="mt-3 text-xs text-red-400">{error}</p>}
       <button
         type="submit"
         disabled={state === 'sending'}
-        className="mt-4 w-full py-3.5 rounded-xl bg-[#4a90d9] text-black text-[11px] font-black uppercase tracking-[0.2em] hover:bg-white transition-colors disabled:opacity-60"
+        className="mt-4 w-full py-3.5 rounded-xl bg-[#f2b33d] text-black text-[11px] font-black uppercase tracking-[0.2em] hover:bg-white transition-colors disabled:opacity-60"
       >
         {state === 'sending' ? <><i className="fas fa-spinner fa-spin mr-2"></i>Enviando…</> : <><i className="fas fa-paper-plane mr-2"></i>Enviar petición</>}
       </button>
@@ -126,13 +126,13 @@ const OracionView: React.FC = () => {
   const totalOrando = items.reduce((a, o) => a + (o.count || 0), 0);
 
   return (
-    <div className="min-h-screen bg-[#05070a]">
-      <header className="relative overflow-hidden pt-10 pb-8 md:pt-16 md:pb-12" style={{ background: 'linear-gradient(160deg, #020d1a 0%, #071325 55%, #0b1929 100%)' }}>
-        <div className="absolute left-1/2 -translate-x-1/2 -top-40 w-[700px] h-[700px] rounded-full bg-[#4a90d9]/10 blur-3xl pointer-events-none"></div>
+    <div className="min-h-screen bg-[#0a0908]">
+      <header className="relative overflow-hidden pt-10 pb-8 md:pt-16 md:pb-12" style={{ background: 'linear-gradient(160deg, #0b0a08 0%, #12100c 55%, #17130d 100%)' }}>
+        <div className="absolute left-1/2 -translate-x-1/2 -top-40 w-[700px] h-[700px] rounded-full bg-[#f2b33d]/10 blur-3xl pointer-events-none"></div>
         <div className="relative max-w-[1200px] mx-auto px-5 md:px-10 text-center">
-          <p className="text-[10px] font-black uppercase tracking-[0.35em] text-[#7eb8f7] mb-3"><i className="fas fa-hands-praying mr-2"></i>Comunidad</p>
-          <h1 className="font-serif italic text-5xl md:text-8xl text-white leading-none">
-            Muro de <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#4a90d9] via-[#9cc8f5] to-white">Oración</span>
+          <p className="text-[10px] font-black uppercase tracking-[0.35em] text-[#ffd27a] mb-3"><i className="fas fa-hands-praying mr-2"></i>Comunidad</p>
+          <h1 className="font-serif text-5xl md:text-8xl text-white leading-none">
+            Muro de <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#f2b33d] via-[#ffe2a3] to-white">Oración</span>
           </h1>
           <p className="text-sm md:text-base text-white/55 mt-4 max-w-xl mx-auto">
             "Orad unos por otros." — Santiago 5:16. Deja tu petición y levanta en oración a tu hermano.
@@ -157,7 +157,7 @@ const OracionView: React.FC = () => {
           ) : items.length === 0 ? (
             <div className="rounded-3xl border border-white/10 p-10 text-center">
               <p className="text-4xl mb-3">🙏</p>
-              <p className="font-serif italic text-2xl text-white">Sé el primero</p>
+              <p className="font-serif text-2xl text-white">Sé el primero</p>
               <p className="text-sm text-white/50 mt-2">Aún no hay peticiones publicadas. Deja la tuya y la comunidad orará por ti.</p>
             </div>
           ) : (

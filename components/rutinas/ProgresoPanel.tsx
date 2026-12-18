@@ -36,11 +36,11 @@ const ProgresoPanel: React.FC<Props> = ({ hist, meta, onMeta }) => {
   return (
     <div className="rounded-3xl p-5 border border-white/10 bg-white/[0.02]">
       <div className="flex items-center justify-between gap-3 mb-4">
-        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/50"><i className="fas fa-chart-line text-[#4a90d9] mr-2"></i>Tu progreso</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/50"><i className="fas fa-chart-line text-[#f2b33d] mr-2"></i>Tu progreso</p>
         <label className="flex items-center gap-1.5 text-[10px] text-white/50">
           Meta
           <select value={meta} onChange={ev => onMeta(Number(ev.target.value))} className="bg-white/5 border border-white/10 rounded-lg px-1.5 py-1 text-white text-[11px] font-bold" aria-label="Días a entrenar por semana">
-            {[2, 3, 4, 5, 6, 7].map(n => <option key={n} value={n} className="bg-[#0a1322]">{n} días/sem</option>)}
+            {[2, 3, 4, 5, 6, 7].map(n => <option key={n} value={n} className="bg-[#14110d]">{n} días/sem</option>)}
           </select>
         </label>
       </div>
@@ -53,7 +53,7 @@ const ProgresoPanel: React.FC<Props> = ({ hist, meta, onMeta }) => {
         <div className="grid grid-rows-7 grid-flow-col gap-[3px] flex-1">
           {celdas.map(c => {
             const n = porDia.get(c.fecha) || 0;
-            const color = c.futuro ? 'bg-transparent' : n >= 2 ? 'bg-[#9cc8f5]' : n === 1 ? 'bg-[#4a90d9]' : 'bg-white/[0.07]';
+            const color = c.futuro ? 'bg-transparent' : n >= 2 ? 'bg-[#ffe2a3]' : n === 1 ? 'bg-[#f2b33d]' : 'bg-white/[0.07]';
             return <span key={c.fecha} title={`${c.fecha.split('-').reverse().join('/')}${n ? ` · ${n} ${n === 1 ? 'entreno' : 'entrenos'}` : ''}`} className={`h-[11px] rounded-[3px] ${color} ${c.fecha === hoy ? 'ring-1 ring-white/70' : ''}`}></span>;
           })}
         </div>
@@ -73,14 +73,14 @@ const ProgresoPanel: React.FC<Props> = ({ hist, meta, onMeta }) => {
           </div>
         ))}
       </div>
-      {volumen > 0 && <p className="text-[10px] text-white/45 mt-2 text-center"><i className="fas fa-weight-hanging text-[#4a90d9] mr-1"></i>{volumen.toLocaleString('es')} kg levantados en total</p>}
+      {volumen > 0 && <p className="text-[10px] text-white/45 mt-2 text-center"><i className="fas fa-weight-hanging text-[#f2b33d] mr-1"></i>{volumen.toLocaleString('es')} kg levantados en total</p>}
 
       {/* Medallas */}
       <button onClick={() => setVerLogros(v => !v)} aria-expanded={verLogros} className="w-full mt-4 flex items-center justify-between p-3 rounded-xl bg-amber-500/[0.07] border border-amber-400/20 text-left">
         <span className="text-xs font-bold text-white"><i className="fas fa-trophy text-amber-400 mr-2"></i>Medallas <span className="text-white/50 font-normal">{ganadas}/{medallas.length}</span></span>
         <span className="flex -space-x-1.5">
           {medallas.filter(m => m.ok).slice(0, 4).map(m => (
-            <span key={m.id} className="w-6 h-6 rounded-full bg-amber-400 text-black text-[9px] flex items-center justify-center border-2 border-[#05070a]"><i className={`fas ${m.icono}`}></i></span>
+            <span key={m.id} className="w-6 h-6 rounded-full bg-amber-400 text-black text-[9px] flex items-center justify-center border-2 border-[#0a0908]"><i className={`fas ${m.icono}`}></i></span>
           ))}
           <i className={`fas fa-chevron-down text-white/40 text-[10px] ml-3 self-center transition-transform ${verLogros ? 'rotate-180' : ''}`}></i>
         </span>

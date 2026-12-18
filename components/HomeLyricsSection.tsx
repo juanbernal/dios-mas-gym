@@ -179,24 +179,24 @@ export const HomeLyricsSection: React.FC<HomeLyricsSectionProps> = ({ catalog, o
   }, [allLyricsData, activeTab]);
 
   return (
-    <section id="seccion-letras" className="relative py-12 md:py-20 overflow-hidden bg-[#030711] border-y border-white/5">
+    <section id="seccion-letras" className="relative py-12 md:py-20 overflow-hidden bg-[#090807] border-y border-white/5">
       {/* Dynamic background glow and grid */}
-      <div className="absolute top-0 left-1/4 w-[600px] h-[600px] bg-[#2563a8]/10 rounded-full blur-[140px] pointer-events-none" />
-      <div className="absolute bottom-0 right-10 w-[500px] h-[500px] bg-[#4a90d9]/10 rounded-full blur-[120px] pointer-events-none" />
+      <div className="absolute top-0 left-1/4 w-[600px] h-[600px] bg-[#c98a1e]/10 rounded-full blur-[140px] pointer-events-none" />
+      <div className="absolute bottom-0 right-10 w-[500px] h-[500px] bg-[#f2b33d]/10 rounded-full blur-[120px] pointer-events-none" />
 
       {/* Decorative lateral bar */}
-      <div className="absolute left-0 top-0 w-2 h-full bg-gradient-to-b from-blue-500 via-[#4a90d9]/40 to-transparent" />
+      <div className="absolute left-0 top-0 w-2 h-full bg-gradient-to-b from-amber-500 via-[#f2b33d]/40 to-transparent" />
 
-      <div className="max-w-[1400px] mx-auto px-6 md:px-16 relative z-10">
+      <div className="max-w-[1400px] mx-auto px-5 md:px-8 relative z-10">
 
         {/* Section Header */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8 md:mb-10">
           <div>
-            <div className="text-[10px] font-black uppercase tracking-[0.35em] text-[#7eb8f7] mb-3">
+            <div className="text-[10px] font-black uppercase tracking-[0.35em] text-[#ffd27a] mb-3">
               <i className="fas fa-microphone-lines mr-2" />Letras oficiales
             </div>
-            <h2 className="font-serif italic text-5xl md:text-7xl text-white leading-none">
-              Barras de <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#4a90d9] via-blue-300 to-cyan-300">Fe & Guerra</span>
+            <h2 className="font-serif text-5xl md:text-7xl text-white leading-none">
+              Barras de <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#f2b33d] via-amber-300 to-amber-300">Fe & Guerra</span>
             </h2>
           </div>
           <div className="flex items-center gap-2 overflow-x-auto scrollbar-none -mx-6 px-6 md:mx-0 md:px-0">
@@ -238,7 +238,7 @@ export const HomeLyricsSection: React.FC<HomeLyricsSectionProps> = ({ catalog, o
                 <article
                   key={item.id || idx}
                   onClick={() => navigate(`/letra/${item.slug}`)}
-                  className={`group relative flex-shrink-0 w-[85%] sm:w-[60%] md:w-auto snap-center cursor-pointer overflow-hidden rounded-3xl border border-white/10 hover:border-[#4a90d9]/50 transition-colors ${featured ? 'md:row-span-2 min-h-[340px] md:min-h-[520px]' : 'min-h-[340px] md:min-h-[250px]'}`}
+                  className={`group relative flex-shrink-0 w-[85%] sm:w-[60%] md:w-auto snap-center cursor-pointer overflow-hidden rounded-3xl border border-white/10 hover:border-[#f2b33d]/50 transition-colors ${featured ? 'md:row-span-2 min-h-[340px] md:min-h-[520px]' : 'min-h-[340px] md:min-h-[250px]'}`}
                 >
                   <img
                     loading="lazy"
@@ -250,16 +250,16 @@ export const HomeLyricsSection: React.FC<HomeLyricsSectionProps> = ({ catalog, o
                       e.currentTarget.src = isJuan ? '/logo-juan614-v2.png' : '/logo-diosmasgym.png';
                     }}
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#030711] via-[#030711]/85 to-[#030711]/30" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#090807] via-[#090807]/85 to-[#090807]/30" />
 
                   <div className="relative h-full flex flex-col justify-end p-6 md:p-7">
-                    <i className="fas fa-quote-left text-[#4a90d9] text-2xl mb-3" aria-hidden="true" />
+                    <i className="fas fa-quote-left text-[#f2b33d] text-2xl mb-3" aria-hidden="true" />
                     <p className={`font-serif text-white leading-[1.15] mb-5 drop-shadow-[0_4px_20px_rgba(0,0,0,0.8)] ${featured ? 'text-3xl md:text-5xl line-clamp-5' : 'text-2xl md:text-[1.6rem] line-clamp-3'}`}>
                       {item.excerpt.split(' / ').map((l, i) => <span key={i} className="block">{l}</span>)}
                     </p>
                     <div className="flex items-center gap-3">
                       <div className="min-w-0 flex-1">
-                        <h3 className="font-bold text-white text-sm md:text-base truncate group-hover:text-[#7eb8f7] transition-colors">{item.title}</h3>
+                        <h3 className="font-bold text-white text-sm md:text-base truncate group-hover:text-[#ffd27a] transition-colors">{item.title}</h3>
                         <p className="text-[9px] font-black uppercase tracking-[0.25em] text-white/45 mt-0.5">
                           {item.isReflection ? 'Reflexión' : item.artist}
                         </p>
@@ -268,7 +268,7 @@ export const HomeLyricsSection: React.FC<HomeLyricsSectionProps> = ({ catalog, o
                         <button
                           onClick={(e) => { e.stopPropagation(); onPlaySong(item.songMatch!); }}
                           aria-label={`Escuchar ${item.title}`}
-                          className="w-11 h-11 flex-shrink-0 rounded-full bg-[#4a90d9] text-black flex items-center justify-center hover:scale-110 transition-transform shadow-[0_0_20px_rgba(74,144,217,0.5)]"
+                          className="w-11 h-11 flex-shrink-0 rounded-full bg-[#f2b33d] text-black flex items-center justify-center hover:scale-110 transition-transform shadow-[0_0_20px_rgba(242,179,61,0.5)]"
                         >
                           <i className="fas fa-play text-xs ml-0.5" />
                         </button>

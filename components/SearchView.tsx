@@ -117,18 +117,18 @@ const SearchView: React.FC<SearchViewProps> = ({ catalog, onPlaySong }) => {
   return (
     <section
       className="min-h-screen relative"
-      style={{ background: 'linear-gradient(160deg, #020d1a 0%, #071325 60%, #0b1929 100%)' }}
+      style={{ background: 'linear-gradient(160deg, #0b0a08 0%, #12100c 60%, #17130d 100%)' }}
     >
       {/* Top accent */}
       <div className="absolute top-0 left-0 right-0 h-[2px]"
-        style={{ background: 'linear-gradient(90deg, transparent, #2563a8 30%, #4a90d9 50%, #2563a8 70%, transparent)' }} />
+        style={{ background: 'linear-gradient(90deg, transparent, #c98a1e 30%, #f2b33d 50%, #c98a1e 70%, transparent)' }} />
 
       {/* BG glow */}
       <div className="absolute pointer-events-none"
         style={{
           top: '-10%', right: '-10%',
           width: '700px', height: '700px',
-          background: 'radial-gradient(circle, rgba(37,99,168,0.1) 0%, transparent 70%)',
+          background: 'radial-gradient(circle, rgba(201,138,30,0.1) 0%, transparent 70%)',
           filter: 'blur(120px)',
         }}
       />
@@ -140,21 +140,21 @@ const SearchView: React.FC<SearchViewProps> = ({ catalog, onPlaySong }) => {
           <button
             onClick={() => navigate(-1)}
             className="label-tag mb-6 flex items-center gap-2 hover:opacity-70 transition-opacity"
-            style={{ color: 'rgba(200,205,212,0.4)', background: 'none', border: 'none', cursor: 'pointer' }}
+            style={{ color: 'rgba(232,224,210,0.4)', background: 'none', border: 'none', cursor: 'pointer' }}
           >
             <i className="fas fa-arrow-left" />
             Volver
           </button>
 
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-8 h-[2px]" style={{ background: '#2563a8' }} />
-            <span className="label-tag" style={{ color: '#4a90d9' }}>✝ Arsenal Musical ✝</span>
+            <div className="w-8 h-[2px]" style={{ background: '#c98a1e' }} />
+            <span className="label-tag" style={{ color: '#f2b33d' }}>✝ Arsenal Musical ✝</span>
           </div>
 
           <h1 className="h2-display text-white" style={{ fontSize: 'clamp(2.5rem, 7vw, 5rem)', marginBottom: '0.5rem' }}>
             Buscar Música
           </h1>
-          <p className="label-tag" style={{ color: 'rgba(200,205,212,0.35)', letterSpacing: '0.25em' }}>
+          <p className="label-tag" style={{ color: 'rgba(232,224,210,0.35)', letterSpacing: '0.25em' }}>
             {isCatalogLoading ? 'Cargando catálogo…' : `${catalog.length} canciones disponibles`}
           </p>
         </div>
@@ -164,13 +164,13 @@ const SearchView: React.FC<SearchViewProps> = ({ catalog, onPlaySong }) => {
           <div
             className="flex items-center gap-4 px-6 py-4"
             style={{
-              background: 'rgba(8,24,48,0.8)',
-              border: '1px solid rgba(37,99,168,0.25)',
+              background: 'rgba(22,19,15,0.8)',
+              border: '1px solid rgba(201,138,30,0.25)',
               borderRadius: '3px',
               backdropFilter: 'blur(16px)',
             }}
           >
-            <i className="fas fa-search text-lg flex-shrink-0" style={{ color: '#4a90d9' }} />
+            <i className="fas fa-search text-lg flex-shrink-0" style={{ color: '#f2b33d' }} />
             <input
               type="text"
               value={query}
@@ -192,7 +192,7 @@ const SearchView: React.FC<SearchViewProps> = ({ catalog, onPlaySong }) => {
             {query && (
               <button
                 onClick={() => setQuery('')}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(200,205,212,0.4)' }}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(232,224,210,0.4)' }}
               >
                 <i className="fas fa-times" />
               </button>
@@ -204,7 +204,7 @@ const SearchView: React.FC<SearchViewProps> = ({ catalog, onPlaySong }) => {
         <div className="flex flex-wrap gap-3 mb-10">
           {/* Artist filter */}
           <div className="flex items-center gap-2">
-            <span className="label-tag" style={{ color: 'rgba(200,205,212,0.3)', fontSize: '0.5rem' }}>ARTISTA:</span>
+            <span className="label-tag" style={{ color: 'rgba(232,224,210,0.3)', fontSize: '0.5rem' }}>ARTISTA:</span>
             {([
               { val: 'all', label: 'Todos' },
               { val: 'diosmasgym', label: 'Diosmasgym' },
@@ -215,9 +215,9 @@ const SearchView: React.FC<SearchViewProps> = ({ catalog, onPlaySong }) => {
                 onClick={() => setArtistFilter(opt.val)}
                 className="label-tag px-3 py-1.5 transition-all"
                 style={{
-                  background: artistFilter === opt.val ? 'rgba(37,99,168,0.3)' : 'rgba(8,24,48,0.6)',
-                  border: `1px solid ${artistFilter === opt.val ? '#4a90d9' : 'rgba(37,99,168,0.2)'}`,
-                  color: artistFilter === opt.val ? '#7eb8f7' : 'rgba(200,205,212,0.4)',
+                  background: artistFilter === opt.val ? 'rgba(201,138,30,0.3)' : 'rgba(22,19,15,0.6)',
+                  border: `1px solid ${artistFilter === opt.val ? '#f2b33d' : 'rgba(201,138,30,0.2)'}`,
+                  color: artistFilter === opt.val ? '#ffd27a' : 'rgba(232,224,210,0.4)',
                   borderRadius: '2px',
                   cursor: 'pointer',
                   fontSize: '0.5rem',
@@ -231,14 +231,14 @@ const SearchView: React.FC<SearchViewProps> = ({ catalog, onPlaySong }) => {
           {/* Type filter */}
           {availableTypes.length > 0 && (
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="label-tag" style={{ color: 'rgba(200,205,212,0.3)', fontSize: '0.5rem' }}>TIPO:</span>
+              <span className="label-tag" style={{ color: 'rgba(232,224,210,0.3)', fontSize: '0.5rem' }}>TIPO:</span>
               <button
                 onClick={() => setTypeFilter('all')}
                 className="label-tag px-3 py-1.5 transition-all"
                 style={{
-                  background: typeFilter === 'all' ? 'rgba(37,99,168,0.3)' : 'rgba(8,24,48,0.6)',
-                  border: `1px solid ${typeFilter === 'all' ? '#4a90d9' : 'rgba(37,99,168,0.2)'}`,
-                  color: typeFilter === 'all' ? '#7eb8f7' : 'rgba(200,205,212,0.4)',
+                  background: typeFilter === 'all' ? 'rgba(201,138,30,0.3)' : 'rgba(22,19,15,0.6)',
+                  border: `1px solid ${typeFilter === 'all' ? '#f2b33d' : 'rgba(201,138,30,0.2)'}`,
+                  color: typeFilter === 'all' ? '#ffd27a' : 'rgba(232,224,210,0.4)',
                   borderRadius: '2px', cursor: 'pointer', fontSize: '0.5rem',
                 }}
               >
@@ -250,9 +250,9 @@ const SearchView: React.FC<SearchViewProps> = ({ catalog, onPlaySong }) => {
                   onClick={() => setTypeFilter(type)}
                   className="label-tag px-3 py-1.5 transition-all"
                   style={{
-                    background: typeFilter === type ? 'rgba(37,99,168,0.3)' : 'rgba(8,24,48,0.6)',
-                    border: `1px solid ${typeFilter === type ? '#4a90d9' : 'rgba(37,99,168,0.2)'}`,
-                    color: typeFilter === type ? '#7eb8f7' : 'rgba(200,205,212,0.4)',
+                    background: typeFilter === type ? 'rgba(201,138,30,0.3)' : 'rgba(22,19,15,0.6)',
+                    border: `1px solid ${typeFilter === type ? '#f2b33d' : 'rgba(201,138,30,0.2)'}`,
+                    color: typeFilter === type ? '#ffd27a' : 'rgba(232,224,210,0.4)',
                     borderRadius: '2px', cursor: 'pointer', fontSize: '0.5rem',
                   }}
                 >
@@ -285,9 +285,9 @@ const SearchView: React.FC<SearchViewProps> = ({ catalog, onPlaySong }) => {
 
         {/* === RESULTS COUNT === */}
         <div className="flex items-center gap-3 mb-8 pb-4"
-          style={{ borderBottom: '1px solid rgba(37,99,168,0.1)' }}>
-          <div className="w-4 h-[2px]" style={{ background: '#2563a8' }} />
-          <span className="label-tag" style={{ color: 'rgba(200,205,212,0.4)' }}>
+          style={{ borderBottom: '1px solid rgba(201,138,30,0.1)' }}>
+          <div className="w-4 h-[2px]" style={{ background: '#c98a1e' }} />
+          <span className="label-tag" style={{ color: 'rgba(232,224,210,0.4)' }}>
             {results.length} resultado{results.length !== 1 ? 's' : ''}
             {query && ` para "${query}"`}
           </span>
@@ -315,14 +315,14 @@ const SearchView: React.FC<SearchViewProps> = ({ catalog, onPlaySong }) => {
                   {lyricMatchSnippet && (
                     <div 
                       onClick={() => navigate(`/letra/${song.id}`)}
-                      className="cursor-pointer px-3.5 py-2 rounded-xl bg-[#4a90d9]/10 hover:bg-[#4a90d9]/20 border border-[#4a90d9]/30 text-xs text-[#7eb8f7] transition-all flex items-center justify-between gap-3 group shadow-sm"
+                      className="cursor-pointer px-3.5 py-2 rounded-xl bg-[#f2b33d]/10 hover:bg-[#f2b33d]/20 border border-[#f2b33d]/30 text-xs text-[#ffd27a] transition-all flex items-center justify-between gap-3 group shadow-sm"
                       title="Ver letra completa"
                     >
                       <span className="truncate italic">
-                        <i className="fas fa-quote-left text-[9px] text-[#4a90d9] mr-1.5 opacity-70"></i>
+                        <i className="fas fa-quote-left text-[9px] text-[#f2b33d] mr-1.5 opacity-70"></i>
                         "{lyricMatchSnippet}"
                       </span>
-                      <span className="not-italic text-[9px] font-black uppercase text-[#4a90d9] tracking-wider shrink-0 group-hover:translate-x-0.5 transition-transform flex items-center gap-1">
+                      <span className="not-italic text-[9px] font-black uppercase text-[#f2b33d] tracking-wider shrink-0 group-hover:translate-x-0.5 transition-transform flex items-center gap-1">
                         Ver Letra <i className="fas fa-arrow-right text-[8px]"></i>
                       </span>
                     </div>
@@ -347,14 +347,14 @@ const SearchView: React.FC<SearchViewProps> = ({ catalog, onPlaySong }) => {
           <div className="flex flex-col items-center py-24 text-center">
             <div
               className="w-20 h-20 flex items-center justify-center mb-6"
-              style={{ background: 'rgba(37,99,168,0.08)', border: '1px solid rgba(37,99,168,0.2)', borderRadius: '4px' }}
+              style={{ background: 'rgba(201,138,30,0.08)', border: '1px solid rgba(201,138,30,0.2)', borderRadius: '4px' }}
             >
-              <i className="fas fa-music text-3xl" style={{ color: 'rgba(74,144,217,0.4)' }} />
+              <i className="fas fa-music text-3xl" style={{ color: 'rgba(242,179,61,0.4)' }} />
             </div>
             <h3 className="h2-display text-white mb-3" style={{ fontSize: 'clamp(1.5rem, 4vw, 2.5rem)' }}>
               Sin resultados
             </h3>
-            <p style={{ color: 'rgba(200,205,212,0.4)', fontSize: '0.9rem' }}>
+            <p style={{ color: 'rgba(232,224,210,0.4)', fontSize: '0.9rem' }}>
               No hay canciones que coincidan con tu búsqueda.
             </p>
             <button onClick={clearAll} className="btn-secondary mt-6"

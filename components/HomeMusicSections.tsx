@@ -321,22 +321,15 @@ export const HomeMusicSections: React.FC<HomeMusicSectionsProps> = ({ catalog, o
   return (
     <div className="home-sections flex flex-col gap-0 mb-0 overflow-hidden">
       {/* TOP DE LA SEMANA — estilo ranking con scroll horizontal */}
-      <section className="relative py-16 md:py-24 overflow-hidden bg-[#05070a]">
-        <div className="absolute left-0 top-0 w-2 h-full bg-gradient-to-b from-[#4a90d9] via-[#4a90d9]/40 to-transparent"></div>
-        <div className="absolute -left-40 top-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-[#4a90d9]/5 rounded-full blur-3xl pointer-events-none"></div>
+      <section className="relative py-16 md:py-24 overflow-hidden bg-[#0a0908]">
+        <div className="absolute -left-40 top-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-[#f2b33d]/5 rounded-full blur-3xl pointer-events-none"></div>
 
-        <div className="max-w-[1400px] mx-auto px-8 md:px-16">
-          <div className="flex items-end gap-6 mb-12">
-            <div className="relative">
-              <div className="absolute -inset-2 bg-[#4a90d9]/10 rounded-lg -skew-x-6"></div>
-              <h2 className="relative font-serif italic text-5xl md:text-7xl text-white leading-none">
-                Top <span className="text-[#4a90d9]">Semana</span>
-              </h2>
-            </div>
-            <div className="pb-3 flex items-center gap-2 text-[9px] font-black uppercase tracking-[0.4em] text-white/30">
-              <span className="w-8 h-px bg-white/20"></span>
-              Lo más escuchado
-            </div>
+        <div className="max-w-[1400px] mx-auto px-5 md:px-8">
+          <div className="mb-10 md:mb-12">
+            <span className="kicker">Lo más escuchado</span>
+            <h2 className="font-serif text-5xl md:text-7xl text-white leading-none mt-4">
+              Top de la <span className="text-blue-gradient">semana</span>
+            </h2>
           </div>
 
           <div className="flex gap-4 md:gap-6 overflow-x-auto pb-4 scrollbar-none snap-x snap-mandatory">
@@ -347,22 +340,22 @@ export const HomeMusicSections: React.FC<HomeMusicSectionsProps> = ({ catalog, o
                 className="group snap-start flex-shrink-0 w-[200px] md:w-[220px] cursor-pointer"
               >
                 <div className="relative mb-3">
-                  <div className="absolute -left-3 -top-4 font-serif italic text-[100px] leading-none font-black text-white/5 select-none z-0 group-hover:text-[#4a90d9]/10 transition-colors">
+                  <div className="absolute -left-3 -top-4 font-serif text-[100px] leading-none font-black text-white/5 select-none z-0 group-hover:text-[#f2b33d]/10 transition-colors">
                     {i + 1}
                   </div>
-                  <div className="relative z-10 aspect-square rounded-2xl overflow-hidden border border-white/5 group-hover:border-[#4a90d9]/40 transition-colors shadow-[0_10px_40px_rgba(0,0,0,0.4)]">
+                  <div className="relative z-10 aspect-square rounded-2xl overflow-hidden border border-white/5 group-hover:border-[#f2b33d]/40 transition-colors shadow-[0_10px_40px_rgba(0,0,0,0.4)]">
                     <img loading="lazy" src={song.cover} alt={song.name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700 opacity-70 group-hover:opacity-100" />
                     <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/30">
-                      <div className="w-10 h-10 rounded-full bg-[#4a90d9] flex items-center justify-center shadow-[0_0_20px_rgba(37,99,168,0.8)]">
+                      <div className="w-10 h-10 rounded-full bg-[#f2b33d] flex items-center justify-center shadow-[0_0_20px_rgba(201,138,30,0.8)]">
                         <i className="fas fa-play text-black text-sm ml-0.5"></i>
                       </div>
                     </div>
-                    <div className="absolute top-3 right-3 w-7 h-7 rounded-full bg-[#4a90d9] text-black font-black text-[10px] flex items-center justify-center shadow-lg">
+                    <div className="absolute top-3 right-3 w-7 h-7 rounded-full bg-[#f2b33d] text-black font-black text-[10px] flex items-center justify-center shadow-lg">
                       {i + 1}
                     </div>
                   </div>
                 </div>
-                <h4 className="font-serif italic text-lg text-white truncate group-hover:text-[#4a90d9] transition-colors leading-tight">{song.name}</h4>
+                <h4 className="font-serif text-lg text-white truncate group-hover:text-[#f2b33d] transition-colors leading-tight">{song.name}</h4>
                 <p className="text-[9px] font-black uppercase tracking-widest text-white/30 truncate mt-0.5">{song.artist}</p>
               </div>
             ))}
@@ -388,7 +381,7 @@ export const HomeMusicSections: React.FC<HomeMusicSectionsProps> = ({ catalog, o
                 <div className="flex items-center gap-2 text-[9px] md:text-[10px] font-black uppercase tracking-[0.3em] text-amber-400 mb-1.5">
                   <i className="fas fa-gem"></i>Joya del día
                 </div>
-                <h3 className="font-serif italic text-xl md:text-3xl text-white leading-tight truncate">{gemOfTheDay.title}</h3>
+                <h3 className="font-serif text-xl md:text-3xl text-white leading-tight truncate">{gemOfTheDay.title}</h3>
                 <p className="text-[10px] md:text-xs font-black uppercase tracking-[0.25em] text-white/40 mt-1 truncate">{gemOfTheDay.channel}</p>
                 <p className="hidden sm:block text-xs text-white/50 mt-2">Una canción de nuestro catálogo que merece más oídos. Cambia cada día.</p>
               </div>
@@ -408,7 +401,7 @@ export const HomeMusicSections: React.FC<HomeMusicSectionsProps> = ({ catalog, o
               role="tab"
               aria-selected={rankTab === 'top'}
               onClick={() => setRankTab('top')}
-              className={`px-5 md:px-8 py-2.5 rounded-full text-[10px] md:text-xs font-black uppercase tracking-[0.2em] transition-colors ${rankTab === 'top' ? 'bg-[#4a90d9] text-white' : 'text-white/50 hover:text-white'}`}
+              className={`px-5 md:px-8 py-2.5 rounded-full text-[10px] md:text-xs font-black uppercase tracking-[0.2em] transition-colors ${rankTab === 'top' ? 'bg-[#f2b33d] text-black' : 'text-white/50 hover:text-white'}`}
             >
               <i className="fas fa-fire mr-2"></i>Más escuchadas
             </button>
@@ -426,20 +419,20 @@ export const HomeMusicSections: React.FC<HomeMusicSectionsProps> = ({ catalog, o
 
       {rankTab === 'top' && (
       <section className="relative py-16 md:py-24 overflow-hidden bg-[#04060a] border-t border-b border-white/5">
-        <div className="absolute left-0 top-0 w-2 h-full bg-gradient-to-b from-[#4a90d9] via-[#4a90d9]/40 to-transparent"></div>
-        <div className="absolute -left-60 top-1/3 w-[600px] h-[600px] bg-[#4a90d9]/8 rounded-full blur-3xl pointer-events-none"></div>
+        <div className="absolute left-0 top-0 w-2 h-full bg-gradient-to-b from-[#f2b33d] via-[#f2b33d]/40 to-transparent"></div>
+        <div className="absolute -left-60 top-1/3 w-[600px] h-[600px] bg-[#f2b33d]/8 rounded-full blur-3xl pointer-events-none"></div>
 
-        <div className="max-w-[1400px] mx-auto px-6 md:px-16 relative z-10">
+        <div className="max-w-[1400px] mx-auto px-5 md:px-8 relative z-10">
           
           {/* Header */}
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-10">
             <div>
-              <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.35em] text-[#7eb8f7] mb-3">
+              <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.35em] text-[#ffd27a] mb-3">
                 <i className="fab fa-youtube text-red-500 text-sm"></i>
                 <span>Catálogo Musical Oficial</span>
               </div>
-              <h2 className="font-serif italic text-4xl sm:text-5xl md:text-6xl text-white leading-tight">
-                Top 50 <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#4a90d9] via-[#7eb8f7] to-[#bfdcff]">Más Escuchadas</span>
+              <h2 className="font-serif text-4xl sm:text-5xl md:text-6xl text-white leading-tight">
+                Top 50 <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#f2b33d] via-[#ffd27a] to-[#fff1d0]">Más Escuchadas</span>
               </h2>
               <p className="text-xs md:text-sm text-white/50 mt-2 max-w-xl">
                 Las canciones con más reproducciones en YouTube. Haz clic en cualquiera para escucharla al instante.
@@ -475,7 +468,7 @@ export const HomeMusicSections: React.FC<HomeMusicSectionsProps> = ({ catalog, o
           {topVideos.length > 0 && (
             <div ref={chartRef} className="grid grid-cols-3 gap-2 md:gap-4 mb-8">
               {[
-                { label: 'Reproducciones', value: totalViews, icon: 'fa-play', color: 'from-[#4a90d9] to-[#9cc8f5]' },
+                { label: 'Reproducciones', value: totalViews, icon: 'fa-play', color: 'from-[#f2b33d] to-[#ffe2a3]' },
                 { label: 'La #1 tiene', value: filteredTopList[0]?.views || 0, icon: 'fa-crown', color: 'from-amber-400 to-yellow-200' },
                 { label: 'Canciones', value: filteredTopList.length, icon: 'fa-music', color: 'from-red-500 to-orange-300' },
               ].map(st => (
@@ -525,7 +518,7 @@ export const HomeMusicSections: React.FC<HomeMusicSectionsProps> = ({ catalog, o
                       {/* Barra de la grafica: largo segun reproducciones */}
                       <div
                         aria-hidden="true"
-                        className={`absolute -z-10 left-0 top-1 bottom-1 rounded-xl pointer-events-none bg-gradient-to-r ${isTop3 ? 'from-amber-400/25 via-amber-400/10' : 'from-[#4a90d9]/20 via-[#4a90d9]/[0.07]'} to-transparent`}
+                        className={`absolute -z-10 left-0 top-1 bottom-1 rounded-xl pointer-events-none bg-gradient-to-r ${isTop3 ? 'from-amber-400/25 via-amber-400/10' : 'from-[#f2b33d]/20 via-[#f2b33d]/[0.07]'} to-transparent`}
                         style={{ width: chartVisible ? `${Math.max(6, (item.views / maxViews) * 100)}%` : '0%', transition: `width 1.1s cubic-bezier(.2,.8,.2,1) ${Math.min(idx, 12) * 70}ms` }}
                       ></div>
                       <div className="flex items-center justify-center relative">
@@ -561,7 +554,7 @@ export const HomeMusicSections: React.FC<HomeMusicSectionsProps> = ({ catalog, o
                             {item.title}
                           </h4>
                           <div className="flex md:hidden items-center gap-2 text-[10px] text-white/50 mt-1 truncate">
-                            <span className="font-bold text-[#7eb8f7]">{item.viewsFormatted?.replace(' reproducciones', '')}</span>
+                            <span className="font-bold text-[#ffd27a]">{item.viewsFormatted?.replace(' reproducciones', '')}</span>
                             <span>•</span>
                             <span className="font-semibold text-white/70">{item.channel}</span>
                             {item.album && (
@@ -588,7 +581,7 @@ export const HomeMusicSections: React.FC<HomeMusicSectionsProps> = ({ catalog, o
                         <span className="truncate hover:text-white/70 transition-colors">
                           {item.album || 'Single'}
                         </span>
-                        {item.views > 0 && <span className="ml-2 flex-shrink-0 font-bold text-[#7eb8f7]">{item.viewsFormatted?.replace(' reproducciones', '')}</span>}
+                        {item.views > 0 && <span className="ml-2 flex-shrink-0 font-bold text-[#ffd27a]">{item.viewsFormatted?.replace(' reproducciones', '')}</span>}
                       </div>
 
                       <div className="flex items-center justify-center">
@@ -645,7 +638,7 @@ export const HomeMusicSections: React.FC<HomeMusicSectionsProps> = ({ catalog, o
         <div className="absolute right-0 top-0 w-2 h-full bg-gradient-to-b from-amber-500 via-amber-600/30 to-transparent"></div>
         <div className="absolute -right-60 top-1/3 w-[600px] h-[600px] bg-amber-600/5 rounded-full blur-3xl pointer-events-none"></div>
 
-        <div className="max-w-[1400px] mx-auto px-6 md:px-16 relative z-10">
+        <div className="max-w-[1400px] mx-auto px-5 md:px-8 relative z-10">
           
           {/* Header */}
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8 mb-10">
@@ -654,7 +647,7 @@ export const HomeMusicSections: React.FC<HomeMusicSectionsProps> = ({ catalog, o
                 <i className="fas fa-gem text-amber-400 text-sm"></i>
                 <span>Descubrimiento Musical</span>
               </div>
-              <h2 className="font-serif italic text-4xl sm:text-5xl md:text-6xl text-white leading-tight">
+              <h2 className="font-serif text-4xl sm:text-5xl md:text-6xl text-white leading-tight">
                 Joyas <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-500">Ocultas</span>
               </h2>
               <p className="text-xs md:text-sm text-white/50 mt-2 max-w-xl">
@@ -836,14 +829,14 @@ export const HomeMusicSections: React.FC<HomeMusicSectionsProps> = ({ catalog, o
       )}
 
       {/* LISTAS DE ENTRENAMIENTO — corrido tumbado: fila horizontal full-bleed con skew en bordes */}
-      <section className="relative py-16 md:py-24 overflow-hidden bg-[#070911]">
-        <div className="absolute right-0 top-0 w-2 h-full bg-gradient-to-b from-transparent via-[#4a90d9]/30 to-transparent"></div>
-        <div className="absolute -right-60 top-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#4a90d9]/4 rounded-full blur-3xl pointer-events-none"></div>
+      <section className="relative py-16 md:py-24 overflow-hidden bg-[#0d0b09]">
+        <div className="absolute -right-60 top-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#f2b33d]/4 rounded-full blur-3xl pointer-events-none"></div>
 
-        <div className="max-w-[1400px] mx-auto px-8 md:px-16">
-          <div className="flex items-end gap-6 mb-12">
-            <h2 className="font-serif italic text-5xl md:text-7xl text-white leading-none">
-              Listas de <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#4a90d9] to-blue-300">Entrenamiento</span>
+        <div className="max-w-[1400px] mx-auto px-5 md:px-8">
+          <div className="mb-10 md:mb-12">
+            <span className="kicker">Para cada momento</span>
+            <h2 className="font-serif text-5xl md:text-7xl text-white leading-none mt-4">
+              Listas para <span className="text-blue-gradient">entrenar</span>
             </h2>
           </div>
 
@@ -860,13 +853,13 @@ export const HomeMusicSections: React.FC<HomeMusicSectionsProps> = ({ catalog, o
               >
                 <img loading="lazy" src={pl.image} alt={pl.title} className="absolute inset-0 w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110 grayscale-[50%] group-hover:grayscale-0" />
                 <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent"></div>
-                <div className={`absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-gradient-to-t from-[#4a90d9]/40 to-transparent`}></div>
+                <div className={`absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 bg-gradient-to-t from-[#f2b33d]/40 to-transparent`}></div>
 
                 <div className="absolute bottom-0 left-0 right-0 p-8 md:p-10">
-                  <div className="w-10 h-10 rounded-full bg-[#4a90d9] text-black flex items-center justify-center mb-4 shadow-[0_0_20px_rgba(37,99,168,0.7)] translate-y-4 group-hover:translate-y-0 opacity-0 group-hover:opacity-100 transition-all duration-500">
+                  <div className="w-10 h-10 rounded-full bg-[#f2b33d] text-black flex items-center justify-center mb-4 shadow-[0_0_20px_rgba(201,138,30,0.7)] translate-y-4 group-hover:translate-y-0 opacity-0 group-hover:opacity-100 transition-all duration-500">
                     <i className="fas fa-play ml-0.5 text-sm"></i>
                   </div>
-                  <h3 className="font-serif italic text-3xl md:text-4xl font-bold text-white mb-2 drop-shadow-lg">{pl.title}</h3>
+                  <h3 className="font-serif text-3xl md:text-4xl font-bold text-white mb-2 drop-shadow-lg">{pl.title}</h3>
                   <p className="text-[10px] font-bold uppercase tracking-widest text-white/50">{pl.description}</p>
                 </div>
               </div>

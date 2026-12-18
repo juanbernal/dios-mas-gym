@@ -12,7 +12,7 @@ const generateSlug = (text: string) =>
 
 const MusicCard: React.FC<MusicCardProps> = ({ item, onPlay }) => {
   const isJuan = item.artist.toLowerCase().includes('juan');
-  const accentColor = isJuan ? '#1e3a5f' : '#2563a8';
+  const accentColor = isJuan ? '#3a2a12' : '#c98a1e';
   const [copied, setCopied] = useState(false);
   const navigate = useNavigate();
 
@@ -45,15 +45,15 @@ const MusicCard: React.FC<MusicCardProps> = ({ item, onPlay }) => {
   return (
     <div className="group relative overflow-hidden transition-all duration-400 hover:-translate-y-1"
       style={{
-        background: 'linear-gradient(135deg, rgba(8,24,48,0.9) 0%, rgba(5,15,30,0.95) 100%)',
-        border: '1px solid rgba(37,99,168,0.15)',
+        background: 'linear-gradient(135deg, rgba(22,19,15,0.9) 0%, rgba(12,10,8,0.95) 100%)',
+        border: '1px solid rgba(201,138,30,0.15)',
         borderRadius: '3px',
         borderLeft: `3px solid ${accentColor}`,
       }}
     >
       {/* Hover top glow line */}
       <div className="absolute top-0 left-0 right-0 h-px opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-        style={{ background: 'linear-gradient(90deg, transparent, #4a90d9, transparent)' }} />
+        style={{ background: 'linear-gradient(90deg, transparent, #f2b33d, transparent)' }} />
 
       <div className="flex gap-4 p-4">
         {/* Cover art */}
@@ -64,7 +64,7 @@ const MusicCard: React.FC<MusicCardProps> = ({ item, onPlay }) => {
           <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300"
             style={{ background: 'rgba(0,0,0,0.4)' }}>
             <div className="w-10 h-10 flex items-center justify-center"
-              style={{ background: '#2563a8', borderRadius: '2px', boxShadow: '0 0 20px rgba(37,99,168,0.6)' }}>
+              style={{ background: '#c98a1e', borderRadius: '2px', boxShadow: '0 0 20px rgba(201,138,30,0.6)' }}>
               <i className="fas fa-play text-white text-xs ml-0.5" />
             </div>
           </div>
@@ -76,9 +76,9 @@ const MusicCard: React.FC<MusicCardProps> = ({ item, onPlay }) => {
             {/* Type badge + year */}
             <div className="flex items-center gap-2 mb-1.5">
               <span className="label-tag px-2 py-0.5" style={{
-                background: 'rgba(37,99,168,0.12)',
-                border: '1px solid rgba(37,99,168,0.2)',
-                color: '#4a90d9',
+                background: 'rgba(201,138,30,0.12)',
+                border: '1px solid rgba(201,138,30,0.2)',
+                color: '#f2b33d',
                 borderRadius: '2px',
                 fontSize: '0.5rem'
               }}>
@@ -104,13 +104,13 @@ const MusicCard: React.FC<MusicCardProps> = ({ item, onPlay }) => {
             </div>
 
             {/* Title */}
-            <h4 className="text-white font-bold truncate mb-1 transition-colors group-hover:text-blue-300"
+            <h4 className="text-white font-bold truncate mb-1 transition-colors group-hover:text-amber-300"
               style={{ fontFamily: 'var(--font-gothic)', fontSize: '1.15rem', lineHeight: 1.2 }}>
               {item.name}
             </h4>
 
             {/* Artist */}
-            <p className="label-tag" style={{ color: 'rgba(200,205,212,0.35)', fontSize: '0.5rem' }}>{item.artist}</p>
+            <p className="label-tag" style={{ color: 'rgba(232,224,210,0.35)', fontSize: '0.5rem' }}>{item.artist}</p>
           </div>
 
           {/* Buttons */}
@@ -133,11 +133,11 @@ const MusicCard: React.FC<MusicCardProps> = ({ item, onPlay }) => {
               className="transition-all hover:opacity-80"
               style={{
                 padding: '0.45rem 0.7rem',
-                background: 'rgba(37,99,168,0.1)',
-                border: '1px solid rgba(37,99,168,0.2)',
+                background: 'rgba(201,138,30,0.1)',
+                border: '1px solid rgba(201,138,30,0.2)',
                 borderRadius: '2px',
                 cursor: 'pointer',
-                color: copied ? '#4ade80' : '#4a90d9',
+                color: copied ? '#4ade80' : '#f2b33d',
                 fontSize: '0.7rem',
               }}
             >

@@ -24,15 +24,15 @@ const VideoSpotlight: React.FC<{ catalog: any[] }> = ({ catalog }) => {
   const main = videos[Math.min(current, videos.length - 1)];
 
   return (
-    <section className="relative py-12 md:py-20 overflow-hidden bg-[#05070a] border-t border-white/5">
+    <section className="relative py-12 md:py-20 overflow-hidden bg-[#0a0908] border-t border-white/5">
       <div className="absolute -right-40 top-0 w-[500px] h-[500px] bg-red-600/10 rounded-full blur-3xl pointer-events-none"></div>
-      <div className="max-w-[1400px] mx-auto px-6 md:px-16 relative z-10">
+      <div className="max-w-[1400px] mx-auto px-5 md:px-8 relative z-10">
         <div className="flex items-end justify-between gap-4 mb-6 md:mb-10">
           <div>
             <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-[0.35em] text-red-400 mb-2">
               <i className="fab fa-youtube text-sm"></i>Videos
             </div>
-            <h2 className="font-serif italic text-4xl md:text-6xl text-white leading-none">
+            <h2 className="font-serif text-4xl md:text-6xl text-white leading-none">
               Míralo <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-500 to-orange-300">ahora</span>
             </h2>
           </div>
