@@ -505,7 +505,7 @@ const App: React.FC = () => {
 
   return (
     <ErrorBoundary>
-    <div className="min-h-screen bg-[#0a0908] text-[#f8fafc] font-sans selection:bg-[#f2b33d] selection:text-black cinematic-grain relative">
+    <div className="min-h-screen overflow-x-clip bg-[#0a0908] text-[#f8fafc] font-sans selection:bg-[#f2b33d] selection:text-black cinematic-grain relative">
       <div className="stripe-accent"></div>
       {!hideGlobalUI && <SocialPopup />}
       {/* Primer elemento enfocable: permite saltarse el menu con el teclado */}
