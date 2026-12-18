@@ -47,22 +47,22 @@ const KaraokePanel: React.FC<Props> = ({ song, onPlay }) => {
   const ver = (i: number) => (i >= 0 && i < lineas.length ? lineas[i].texto : '');
 
   return (
-    <div className="mb-6 rounded-[1.5rem] border border-[#4a90d9]/30 overflow-hidden" style={{ background: 'linear-gradient(160deg, rgba(37,99,168,0.18), rgba(5,10,20,0.9) 70%)' }}>
+    <div className="mb-6 rounded-[1.5rem] border border-[#f2b33d]/30 overflow-hidden" style={{ background: 'linear-gradient(160deg, rgba(201,138,30,0.18), rgba(10,9,8,0.9) 70%)' }}>
       <div className="flex items-center justify-between gap-3 px-5 pt-4">
-        <span className="text-[10px] font-black uppercase tracking-[0.25em] text-[#7eb8f7]"><i className="fas fa-microphone-lines mr-2"></i>Letra en vivo</span>
-        {sonando && <span className="flex items-end gap-[3px] h-3" aria-hidden="true">{[0, 1, 2].map(i => <span key={i} className="w-[3px] bg-[#4a90d9] rounded-full animate-pulse" style={{ height: `${6 + i * 3}px`, animationDelay: `${i * 0.15}s` }}></span>)}</span>}
+        <span className="text-[10px] font-black uppercase tracking-[0.25em] text-[#ffd27a]"><i className="fas fa-microphone-lines mr-2"></i>Letra en vivo</span>
+        {sonando && <span className="flex items-end gap-[3px] h-3" aria-hidden="true">{[0, 1, 2].map(i => <span key={i} className="w-[3px] bg-[#f2b33d] rounded-full animate-pulse" style={{ height: `${6 + i * 3}px`, animationDelay: `${i * 0.15}s` }}></span>)}</span>}
       </div>
       {sonando ? (
         <div className="px-5 pb-6 pt-4 text-center min-h-[180px] flex flex-col justify-center" aria-live="polite">
           <p className="text-white/30 text-sm md:text-base min-h-[1.5em] truncate">{ver(idx - 1)}</p>
-          <p key={idx} className="font-serif italic text-2xl md:text-4xl text-white leading-snug my-3 min-h-[1.4em] animate-[karaokeIn_.35s_ease-out]">{idx >= 0 ? ver(idx) || '♪' : '♪'}</p>
+          <p key={idx} className="font-serif text-2xl md:text-4xl text-white leading-snug my-3 min-h-[1.4em] animate-[karaokeIn_.35s_ease-out]">{idx >= 0 ? ver(idx) || '♪' : '♪'}</p>
           <p className="text-white/45 text-sm md:text-base min-h-[1.5em] truncate">{ver(idx + 1)}</p>
           <p className="text-white/25 text-xs md:text-sm min-h-[1.5em] truncate">{ver(idx + 2)}</p>
         </div>
       ) : (
         <div className="px-5 pb-5 pt-3 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-white/60">Dale play y la letra avanza con la canción, verso por verso.</p>
-          <button onClick={onPlay} className="px-5 py-3 rounded-xl bg-[#4a90d9] text-black text-[11px] font-black uppercase tracking-[0.2em] hover:bg-white transition-colors">
+          <button onClick={onPlay} className="px-5 py-3 rounded-xl bg-[#f2b33d] text-black text-[11px] font-black uppercase tracking-[0.2em] hover:bg-white transition-colors">
             <i className="fas fa-play mr-2"></i>Cantar con la letra
           </button>
         </div>

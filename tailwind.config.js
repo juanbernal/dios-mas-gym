@@ -12,7 +12,8 @@ export default {
     extend: {
       fontFamily: {
         sans: ['Inter', 'sans-serif'],
-        serif: ['"Pirata One"', 'system-ui'],
+        serif: ['Anton', 'Oswald', 'sans-serif'],
+        pirata: ['"Pirata One"', 'system-ui'],
         mono: ['Oswald', 'sans-serif'],
       },
     },

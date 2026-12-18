@@ -16,7 +16,7 @@ const BottomNav: React.FC<BottomNavProps> = ({ currentView, changeView }) => {
       label: 'Inicio',
       icon: 'fa-house',
       action: () => changeView('inicio'),
-      isActive: location.pathname === '/' || currentView === 'inicio',
+      isActive: location.pathname === '/',
     },
     {
       label: 'Letras',
@@ -48,20 +48,21 @@ const BottomNav: React.FC<BottomNavProps> = ({ currentView, changeView }) => {
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-[5000] md:hidden bg-[#0a0f1a]/96 backdrop-blur-2xl border-t border-white/10">
-      <div className="flex items-center justify-around py-2 pb-safe">
+    <nav className="fixed bottom-0 left-0 right-0 z-[5000] md:hidden bg-[#0e0c0a]/95 backdrop-blur-2xl border-t border-[#ffecc8]/10">
+      <div className="flex items-center justify-around px-2 pt-1.5 pb-safe">
         {navItems.map(item => (
           <button
             key={item.label}
             onClick={item.action}
-            className={`flex flex-col items-center gap-1 px-5 py-2 rounded-xl transition-all ${
-              item.isActive
-                ? 'text-[#4a90d9]'
-                : 'text-white/35 hover:text-white/60'
+            aria-current={item.isActive ? 'page' : undefined}
+            className={`flex flex-col items-center gap-1 px-4 py-1.5 transition-colors ${
+              item.isActive ? 'text-[#f2b33d]' : 'text-white/45 hover:text-white/70'
             }`}
           >
-            <i className={`fas ${item.icon} text-lg`} />
-            <span className="text-[7px] font-black uppercase tracking-widest">{item.label}</span>
+            <span className={`w-12 h-7 rounded-full flex items-center justify-center transition-colors ${item.isActive ? 'bg-[#f2b33d]/15' : ''}`}>
+              <i className={`fas ${item.icon} text-[17px]`} />
+            </span>
+            <span className="text-[10px] font-semibold uppercase tracking-[0.1em]" style={{ fontFamily: 'var(--font-bold)' }}>{item.label}</span>
           </button>
         ))}
       </div>

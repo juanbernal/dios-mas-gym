@@ -15,7 +15,7 @@ const mxn = (n: number) => `$${n.toLocaleString('es-MX', { minimumFractionDigits
 const leer = <T,>(k: string, def: T): T => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch { return def; } };
 const guardar = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento */ } };
 
-const inp = 'w-full rounded-xl bg-white/5 border border-white/10 px-3.5 py-3 text-sm text-white placeholder-white/30 focus:border-[#4a90d9] focus:outline-none';
+const inp = 'w-full rounded-xl bg-white/5 border border-white/10 px-3.5 py-3 text-sm text-white placeholder-white/30 focus:border-[#f2b33d] focus:outline-none';
 
 const CartIcon: React.FC<{ className?: string }> = ({ className }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
@@ -59,7 +59,7 @@ const ProductoModal: React.FC<{ p: Producto; onClose: () => void; onAdd: (item: 
           {imagenes.length > 1 && (
             <div className="flex gap-2 p-3 overflow-x-auto">
               {imagenes.map((u, i) => (
-                <button key={u} onClick={() => setImgIdx(i)} className={`w-14 h-14 flex-shrink-0 rounded-lg overflow-hidden border-2 ${i === imgIdx ? 'border-[#4a90d9]' : 'border-transparent'}`}>
+                <button key={u} onClick={() => setImgIdx(i)} className={`w-14 h-14 flex-shrink-0 rounded-lg overflow-hidden border-2 ${i === imgIdx ? 'border-[#f2b33d]' : 'border-transparent'}`}>
                   <img src={u} alt="" className="w-full h-full object-cover" />
                 </button>
               ))}
@@ -71,7 +71,7 @@ const ProductoModal: React.FC<{ p: Producto; onClose: () => void; onAdd: (item: 
           <div className="flex items-start justify-between gap-4">
             <div>
               <h2 className="text-2xl font-black text-white leading-tight">{p.nombre}</h2>
-              <p className="text-xl font-black text-[#4a90d9] mt-1">{mxn(p.precio)}</p>
+              <p className="text-xl font-black text-[#f2b33d] mt-1">{mxn(p.precio)}</p>
             </div>
             <button onClick={onClose} aria-label="Cerrar" className="hidden md:flex w-10 h-10 rounded-full bg-white/5 hover:bg-white/10 text-white items-center justify-center flex-shrink-0"><i className="fas fa-xmark"></i></button>
           </div>
@@ -107,7 +107,7 @@ const ProductoModal: React.FC<{ p: Producto; onClose: () => void; onAdd: (item: 
             <button
               disabled={!variante}
               onClick={() => variante && onAdd({ productoId: p.id, varianteId: variante.id, cantidad })}
-              className="flex-1 h-11 rounded-xl bg-[#4a90d9] hover:bg-[#5ea0e6] disabled:opacity-40 disabled:cursor-not-allowed text-black font-black text-xs uppercase tracking-[0.15em] inline-flex items-center justify-center gap-2"
+              className="flex-1 h-11 rounded-xl bg-[#f2b33d] hover:bg-[#ffd27a] disabled:opacity-40 disabled:cursor-not-allowed text-black font-black text-xs uppercase tracking-[0.15em] inline-flex items-center justify-center gap-2"
             >
               <CartIcon className="w-4 h-4" />{variante ? 'Agregar al carrito' : 'Elige tu talla'}
             </button>
@@ -148,7 +148,7 @@ const EstadoPedido: React.FC<{ id: string; fallo: boolean; paymentId: string; on
       {error ? (
         <><i className="fas fa-triangle-exclamation text-4xl text-amber-400 mb-4 block"></i><h1 className="text-2xl font-black text-white mb-2">{error}</h1></>
       ) : !pedido ? (
-        <i className="fas fa-spinner fa-spin text-3xl text-[#4a90d9]"></i>
+        <i className="fas fa-spinner fa-spin text-3xl text-[#f2b33d]"></i>
       ) : pagado ? (
         <>
           <i className="fas fa-circle-check text-5xl text-emerald-400 mb-4 block"></i>
@@ -163,7 +163,7 @@ const EstadoPedido: React.FC<{ id: string; fallo: boolean; paymentId: string; on
         </>
       ) : (
         <>
-          <i className="fas fa-spinner fa-spin text-4xl text-[#4a90d9] mb-4 block"></i>
+          <i className="fas fa-spinner fa-spin text-4xl text-[#f2b33d] mb-4 block"></i>
           <h1 className="text-2xl font-black text-white mb-2">Esperando tu pago</h1>
           <p className="text-white/60 text-sm mb-6">Si pagaste con tarjeta, se confirma en unos segundos. Si elegiste OXXO, tu pedido se procesa en cuanto pagues en tienda (puede tardar hasta 48 horas en reflejarse).</p>
         </>
@@ -262,7 +262,7 @@ const TiendaView: React.FC = () => {
 
   if (pedidoId) {
     return (
-      <div className="min-h-screen bg-[#05070a]">
+      <div className="min-h-screen bg-[#0a0908]">
         <EstadoPedido
           id={pedidoId}
           fallo={params.get('fallo') === '1'}
@@ -277,28 +277,28 @@ const TiendaView: React.FC = () => {
   const set = (k: keyof typeof datos) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setDatos(d => ({ ...d, [k]: e.target.value }));
 
   return (
-    <div className="min-h-screen bg-[#05070a]">
-      <header className="max-w-[1400px] mx-auto px-5 md:px-16 pt-10 md:pt-16 pb-8 flex flex-col md:flex-row md:items-end justify-between gap-6">
+    <div className="min-h-screen bg-[#0a0908]">
+      <header className="max-w-[1400px] mx-auto px-5 md:px-8 pt-10 md:pt-16 pb-8 flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div>
-          <p className="text-[10px] font-black uppercase tracking-[0.35em] text-[#4a90d9] mb-3">Merch oficial</p>
-          <h1 className="text-4xl md:text-6xl font-black text-white leading-[0.95] tracking-tight">Vístete con<br className="hidden md:block" /> propósito</h1>
+          <span className="kicker">Merch oficial · La Armadura</span>
+          <h1 className="font-serif uppercase text-5xl md:text-7xl text-white leading-[0.95] mt-4">Vístete con<br className="hidden md:block" /> <span className="text-blue-gradient">propósito</span></h1>
           <p className="text-white/55 text-sm md:text-base mt-4 max-w-lg">Gorras y ropa oficial de Diosmasgym. Cada pieza se hace bajo pedido y se envía a todo México.</p>
         </div>
         <button onClick={() => setPanel('carrito')} className="self-start md:self-auto inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 text-white text-sm font-bold">
           <CartIcon className="w-5 h-5" />Carrito
-          <span className="min-w-[1.5rem] h-6 px-1.5 rounded-full bg-[#4a90d9] text-black text-xs font-black flex items-center justify-center tabular-nums">{piezas}</span>
+          <span className="min-w-[1.5rem] h-6 px-1.5 rounded-full bg-[#f2b33d] text-black text-xs font-black flex items-center justify-center tabular-nums">{piezas}</span>
         </button>
       </header>
 
-      <section className="max-w-[1400px] mx-auto px-5 md:px-16 pb-24">
+      <section className="max-w-[1400px] mx-auto px-5 md:px-8 pb-24">
         {productos === null ? (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
             {[0, 1, 2, 3].map(i => <div key={i} className="aspect-[4/5] rounded-3xl bg-white/[0.04] animate-pulse" />)}
           </div>
         ) : productos.length === 0 ? (
-          <div className="rounded-[2rem] border border-white/10 bg-gradient-to-br from-[#4a90d9]/10 to-transparent p-10 md:p-16 text-center">
-            <i className="fas fa-shirt text-5xl text-[#4a90d9]/40 mb-5 block"></i>
-            <h2 className="text-2xl md:text-3xl font-black text-white mb-2">{errorCarga ? 'Tienda no disponible' : 'Muy pronto'}</h2>
+          <div className="rounded-[2rem] border border-white/10 bg-gradient-to-br from-[#f2b33d]/10 to-transparent p-10 md:p-16 text-center">
+            <i className="fas fa-shirt text-5xl text-[#f2b33d]/40 mb-5 block"></i>
+            <h2 className="font-serif uppercase text-3xl md:text-5xl text-white mb-3">{errorCarga ? 'Tienda no disponible' : 'Muy pronto'}</h2>
             <p className="text-white/55 text-sm max-w-md mx-auto mb-6">{errorCarga || 'Estamos preparando la primera colección de gorras y playeras oficiales. Síguenos en redes para enterarte del lanzamiento.'}</p>
             <button onClick={() => navigate('/')} className="px-6 py-3 rounded-xl bg-white text-black font-black text-xs uppercase tracking-[0.15em]">Escuchar la música</button>
           </div>
@@ -308,14 +308,14 @@ const TiendaView: React.FC = () => {
               const img = p.imagenes[0] || p.variantes[0]?.imagen;
               const colores = unicos(p.variantes.map(v => v.color)).length;
               return (
-                <button key={p.id} onClick={() => setAbierto(p)} aria-label={`${p.nombre}, ${mxn(p.precio)}`} className="group text-left rounded-3xl border border-white/10 bg-white/[0.03] hover:border-[#4a90d9]/50 overflow-hidden transition-colors">
+                <button key={p.id} onClick={() => setAbierto(p)} aria-label={`${p.nombre}, ${mxn(p.precio)}`} className="group text-left rounded-3xl border border-white/10 bg-white/[0.03] hover:border-[#f2b33d]/50 overflow-hidden transition-colors">
                   <div className="aspect-square bg-white/[0.04] overflow-hidden">
                     {img ? <img src={img} alt={p.nombre} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" /> : <div className="w-full h-full flex items-center justify-center"><i className="fas fa-shirt text-5xl text-white/10"></i></div>}
                   </div>
                   <div className="p-4">
                     <h3 className="text-sm md:text-base font-bold text-white leading-snug line-clamp-2">{p.nombre}</h3>
                     <div className="flex items-center justify-between gap-2 mt-2">
-                      <span className="text-sm md:text-base font-black text-[#4a90d9]">{mxn(p.precio)}</span>
+                      <span className="text-sm md:text-base font-black text-[#f2b33d]">{mxn(p.precio)}</span>
                       {colores > 1 && <span className="text-[10px] text-white/40">{colores} colores</span>}
                     </div>
                   </div>
@@ -337,7 +337,7 @@ const TiendaView: React.FC = () => {
 
       {/* Boton flotante del carrito en movil */}
       {piezas > 0 && panel === 'cerrado' && (
-        <button onClick={() => setPanel('carrito')} aria-label={`Carrito, ${piezas} piezas`} className="md:hidden fixed right-5 bottom-28 z-[1500] w-14 h-14 rounded-full bg-[#4a90d9] text-black shadow-2xl flex items-center justify-center">
+        <button onClick={() => setPanel('carrito')} aria-label={`Carrito, ${piezas} piezas`} className="md:hidden fixed right-5 bottom-28 z-[1500] w-14 h-14 rounded-full bg-[#f2b33d] text-black shadow-2xl flex items-center justify-center">
           <CartIcon className="w-6 h-6" />
           <span className="absolute -top-1 -right-1 min-w-[1.4rem] h-[1.4rem] px-1 rounded-full bg-white text-black text-[11px] font-black flex items-center justify-center">{piezas}</span>
         </button>
@@ -383,7 +383,7 @@ const TiendaView: React.FC = () => {
                     <div className="flex justify-between text-sm text-white/60"><span>Envío</span><span>{envio === 0 ? 'Gratis' : mxn(envio)}</span></div>
                     {envioGratisDesde > 0 && envio > 0 && <p className="text-[11px] text-emerald-300/80">Te faltan {mxn(envioGratisDesde - subtotal)} para envío gratis.</p>}
                     <div className="flex justify-between text-lg font-black text-white pt-2"><span>Total</span><span>{mxn(subtotal + envio)}</span></div>
-                    <button onClick={() => setPanel('datos')} className="w-full mt-2 h-12 rounded-xl bg-[#4a90d9] hover:bg-[#5ea0e6] text-black font-black text-xs uppercase tracking-[0.15em]">Continuar</button>
+                    <button onClick={() => setPanel('datos')} className="w-full mt-2 h-12 rounded-xl bg-[#f2b33d] hover:bg-[#ffd27a] text-black font-black text-xs uppercase tracking-[0.15em]">Continuar</button>
                   </div>
                 )}
               </>

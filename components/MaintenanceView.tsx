@@ -6,7 +6,7 @@ interface MaintenanceViewProps {
 
 const MaintenanceView: React.FC<MaintenanceViewProps> = ({ videoUrl }) => {
   return (
-    <div className="fixed inset-0 w-full h-full overflow-hidden bg-[#05070a] z-[9999] flex flex-col items-center justify-between p-6 select-none font-['Poppins']">
+    <div className="fixed inset-0 w-full h-full overflow-hidden bg-[#0a0908] z-[9999] flex flex-col items-center justify-between p-6 select-none font-['Poppins']">
       {/* Background Video */}
       <div className="absolute inset-0 w-full h-full pointer-events-none">
         <video
@@ -18,8 +18,8 @@ const MaintenanceView: React.FC<MaintenanceViewProps> = ({ videoUrl }) => {
           className="w-full h-full object-cover opacity-35 scale-105"
         />
         {/* Dark radial glow and gradient overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-[#05070a] via-[#05070a]/75 to-[#05070a]/90" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_20%,#05070a_80%)]" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0a0908] via-[#0a0908]/75 to-[#0a0908]/90" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_20%,#0a0908_80%)]" />
       </div>
 
       {/* Top Section - Brand Identity */}
@@ -27,12 +27,12 @@ const MaintenanceView: React.FC<MaintenanceViewProps> = ({ videoUrl }) => {
         <div className="flex items-center gap-4">
           <img 
             src="/logo-diosmasgym-sm.webp"
-            className="w-12 h-12 grayscale opacity-70 drop-shadow-[0_0_15px_rgba(37,99,168,0.3)] animate-pulse" 
+            className="w-12 h-12 grayscale opacity-70 drop-shadow-[0_0_15px_rgba(201,138,30,0.3)] animate-pulse" 
             alt="Logo Diosmasgym" 
           />
           <div>
             <p className="text-white text-xs font-black uppercase tracking-[0.2em]">Diosmasgym</p>
-            <p className="text-[#4a90d9] text-[8px] font-black uppercase tracking-widest">El Arsenal de Fe</p>
+            <p className="text-[#f2b33d] text-[8px] font-black uppercase tracking-widest">El Arsenal de Fe</p>
           </div>
         </div>
       </div>
@@ -40,19 +40,19 @@ const MaintenanceView: React.FC<MaintenanceViewProps> = ({ videoUrl }) => {
       {/* Middle Section - Core Content (Cinematic Presentation) */}
       <div className="relative z-10 text-center max-w-3xl px-4 my-auto flex flex-col items-center justify-center animate-scale-up">
         {/* Decorative Glowing Shield/Dumbbell Icon */}
-        <div className="w-20 h-20 bg-gradient-to-br from-[#4a90d9] to-[#1e4a7a] rounded-3xl flex items-center justify-center shadow-[0_0_50px_rgba(37,99,168,0.3)] rotate-3 mb-8 animate-bounce" style={{ animationDuration: '3s' }}>
+        <div className="w-20 h-20 bg-gradient-to-br from-[#f2b33d] to-[#7a5212] rounded-3xl flex items-center justify-center shadow-[0_0_50px_rgba(201,138,30,0.3)] rotate-3 mb-8 animate-bounce" style={{ animationDuration: '3s' }}>
           <i className="fas fa-dumbbell text-black text-3xl"></i>
         </div>
 
         {/* Tagline */}
-        <h1 className="text-[9px] md:text-[11px] font-black uppercase tracking-[0.5em] text-[#4a90d9] mb-4 flex items-center gap-4">
-          <span className="w-8 h-px bg-[#4a90d9]/30"></span> Mantenimiento del Templo <span className="w-8 h-px bg-[#4a90d9]/30"></span>
+        <h1 className="text-[9px] md:text-[11px] font-black uppercase tracking-[0.5em] text-[#f2b33d] mb-4 flex items-center gap-4">
+          <span className="w-8 h-px bg-[#f2b33d]/30"></span> Mantenimiento del Templo <span className="w-8 h-px bg-[#f2b33d]/30"></span>
         </h1>
 
         {/* Headings */}
-        <h2 className="font-serif italic text-4xl md:text-7xl text-white leading-tight mb-6">
+        <h2 className="font-serif text-4xl md:text-7xl text-white leading-tight mb-6">
           Esculpiendo una <br />
-          <span className="text-[#4a90d9] drop-shadow-[0_0_30px_rgba(37,99,168,0.25)]">Mejor Versión</span>
+          <span className="text-[#f2b33d] drop-shadow-[0_0_30px_rgba(201,138,30,0.25)]">Mejor Versión</span>
         </h2>
 
         {/* Narrative Description */}
@@ -62,13 +62,13 @@ const MaintenanceView: React.FC<MaintenanceViewProps> = ({ videoUrl }) => {
 
         {/* Glowing Loading Pulse indicator */}
         <div className="flex items-center gap-3 bg-white/[0.02] border border-white/5 px-6 py-3 rounded-full backdrop-blur-md mb-8">
-          <div className="w-2 h-2 rounded-full bg-[#4a90d9] animate-ping"></div>
+          <div className="w-2 h-2 rounded-full bg-[#f2b33d] animate-ping"></div>
           <span className="text-[9px] font-black uppercase tracking-[0.25em] text-white/50">Forjando el Templo en Silencio...</span>
         </div>
 
         {/* Social Networks & Music Channels */}
         <div className="flex flex-col items-center gap-3 w-full">
-          <p className="text-[8px] font-black uppercase tracking-[0.3em] text-[#4a90d9] mb-1">Únete a Nuestra Comunidad • Escucha la Música</p>
+          <p className="text-[8px] font-black uppercase tracking-[0.3em] text-[#f2b33d] mb-1">Únete a Nuestra Comunidad • Escucha la Música</p>
           <div className="flex items-center gap-4 flex-wrap justify-center">
             <a 
               href="https://open.spotify.com/artist/2mEoedcjDJ7x6SCVLMI4Do" 
@@ -112,10 +112,10 @@ const MaintenanceView: React.FC<MaintenanceViewProps> = ({ videoUrl }) => {
 
       {/* Bottom Section - Footer & Scripture */}
       <div className="relative z-10 w-full max-w-4xl text-center pb-6 opacity-60 hover:opacity-100 transition-opacity animate-fade-in">
-        <p className="font-serif italic text-xs md:text-sm text-white/70 mb-2">
+        <p className="font-serif text-xs md:text-sm text-white/70 mb-2">
           "Todo lo puedo en Cristo que me fortalece."
         </p>
-        <p className="text-[8px] font-black uppercase tracking-widest text-[#4a90d9]">
+        <p className="text-[8px] font-black uppercase tracking-widest text-[#f2b33d]">
           Filipenses 4:13 • © {new Date().getFullYear()} Diosmasgym
         </p>
       </div>

@@ -18,7 +18,7 @@ const MusicSection: React.FC<MusicSectionProps> = ({ artist, catalog, onPlay, ra
   const artistLogo = isDios ? '/logo-diosmasgym-md.webp' : '/logo-juan614-v2-md.webp';
   // Diosmasgym ya no tiene sitio aparte: su boton lleva al perfil de Spotify para ganar seguidores
   const artistUrl = isDios ? 'https://open.spotify.com/intl-es/artist/2mEoedcjDJ7x6SCVLMI4Do' : 'https://www.diosmasgym.com/bio/juan614';
-  const accentBlue = isDios ? '#2563a8' : '#1e3a5f';
+  const accentBlue = isDios ? '#c98a1e' : '#3a2a12';
 
   const [visibleCount, setVisibleCount] = useState(12);
 
@@ -28,7 +28,7 @@ const MusicSection: React.FC<MusicSectionProps> = ({ artist, catalog, onPlay, ra
 
   return (
     <section className="relative overflow-hidden py-12 md:py-20"
-      style={{ background: isDios ? 'linear-gradient(160deg,#020d1a,#071325)' : 'linear-gradient(160deg,#040a14,#0b1929)' }}>
+      style={{ background: isDios ? 'linear-gradient(160deg,#0b0a08,#12100c)' : 'linear-gradient(160deg,#0d0b09,#17130d)' }}>
 
       {/* Top border line */}
       <div className="absolute top-0 left-0 right-0 h-px" style={{ background: `linear-gradient(90deg,transparent,${accentBlue},transparent)` }}></div>
@@ -48,7 +48,7 @@ const MusicSection: React.FC<MusicSectionProps> = ({ artist, catalog, onPlay, ra
 
         {/* === HEADER === */}
         <div className="flex flex-col lg:flex-row items-start lg:items-end justify-between gap-8 mb-10 pb-8"
-          style={{ borderBottom: '1px solid rgba(37,99,168,0.12)' }}>
+          style={{ borderBottom: '1px solid rgba(201,138,30,0.12)' }}>
 
           {/* Artist info */}
           <div className="flex items-center gap-6">
@@ -66,12 +66,12 @@ const MusicSection: React.FC<MusicSectionProps> = ({ artist, catalog, onPlay, ra
             <div>
               <div className="flex items-center gap-3 mb-2">
                 <div className="w-5 h-px" style={{ background: accentBlue }}></div>
-                <span className="label-tag" style={{ color: '#4a90d9' }}>Catálogo Oficial &bull; {catalog.length} Temas</span>
+                <span className="label-tag" style={{ color: '#f2b33d' }}>Catálogo Oficial &bull; {catalog.length} Temas</span>
               </div>
               <h2 className="h2-display text-white capitalize" style={{ marginBottom: '0.5rem' }}>
                 {artist === 'diosmasgym' ? 'Diosmasgym' : 'Juan 614'}
               </h2>
-              <p className="label-tag" style={{ color: 'rgba(200,205,212,0.4)', letterSpacing: '0.2em' }}>
+              <p className="label-tag" style={{ color: 'rgba(232,224,210,0.4)', letterSpacing: '0.2em' }}>
                 {description}
               </p>
             </div>
@@ -82,12 +82,12 @@ const MusicSection: React.FC<MusicSectionProps> = ({ artist, catalog, onPlay, ra
             {randomSong && (
               <div className="p-4"
                 style={{
-                  background: 'rgba(37,99,168,0.07)',
-                  border: '1px solid rgba(37,99,168,0.2)',
+                  background: 'rgba(201,138,30,0.07)',
+                  border: '1px solid rgba(201,138,30,0.2)',
                   borderLeft: `3px solid ${accentBlue}`,
                   borderRadius: '2px'
                 }}>
-                <p className="label-tag mb-1" style={{ color: 'rgba(200,205,212,0.4)', fontSize: '0.5rem' }}>Sugerencia del día</p>
+                <p className="label-tag mb-1" style={{ color: 'rgba(232,224,210,0.4)', fontSize: '0.5rem' }}>Sugerencia del día</p>
                 <p className="text-white font-bold truncate mb-3" style={{ fontFamily: 'var(--font-gothic)', fontSize: '1rem' }}>
                   {randomSong.name}
                 </p>
@@ -111,7 +111,7 @@ const MusicSection: React.FC<MusicSectionProps> = ({ artist, catalog, onPlay, ra
               <button
                 type="button"
                 onClick={() => onPlay(item)}
-                className="relative block w-full aspect-square rounded-xl overflow-hidden border border-white/10 group-hover:border-[#4a90d9]/60 transition-colors shadow-[0_15px_35px_rgba(0,0,0,0.45)]"
+                className="relative block w-full aspect-square rounded-xl overflow-hidden border border-white/10 group-hover:border-[#f2b33d]/60 transition-colors shadow-[0_15px_35px_rgba(0,0,0,0.45)]"
                 aria-label={`Escuchar ${item.name}`}
               >
                 <img
@@ -122,13 +122,13 @@ const MusicSection: React.FC<MusicSectionProps> = ({ artist, catalog, onPlay, ra
                   onError={(e) => { e.currentTarget.src = artistLogo; }}
                 />
                 <span className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-60 group-hover:opacity-100 transition-opacity"></span>
-                <span className="absolute right-2.5 bottom-2.5 w-10 h-10 rounded-full bg-[#4a90d9] text-black flex items-center justify-center shadow-[0_0_20px_rgba(74,144,217,0.7)] md:opacity-0 md:translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
+                <span className="absolute right-2.5 bottom-2.5 w-10 h-10 rounded-full bg-[#f2b33d] text-black flex items-center justify-center shadow-[0_0_20px_rgba(242,179,61,0.7)] md:opacity-0 md:translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
                   <i className="fas fa-play text-xs ml-0.5"></i>
                 </span>
               </button>
               <div className="mt-2.5 flex items-start gap-2">
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-white leading-snug line-clamp-2 group-hover:text-[#7eb8f7] transition-colors">{item.name}</p>
+                  <p className="text-sm font-bold text-white leading-snug line-clamp-2 group-hover:text-[#ffd27a] transition-colors">{item.name}</p>
                   <p className="text-[9px] font-black uppercase tracking-[0.2em] text-white/35 mt-0.5">{item.date && !isNaN(new Date(item.date).getTime()) ? new Date(item.date).getFullYear() : item.artist}</p>
                 </div>
                 {item.id && (
@@ -147,7 +147,7 @@ const MusicSection: React.FC<MusicSectionProps> = ({ artist, catalog, onPlay, ra
             {hasMore ? (
               <button
                 onClick={() => setVisibleCount(prev => Math.min(prev + 12, listed.length))}
-                className="px-8 py-3.5 rounded-full bg-white/10 hover:bg-[#4a90d9] text-white hover:text-black border border-white/15 hover:border-transparent text-[10px] font-black uppercase tracking-widest transition-all duration-300 flex items-center gap-2 shadow-lg"
+                className="px-8 py-3.5 rounded-full bg-white/10 hover:bg-[#f2b33d] text-white hover:text-black border border-white/15 hover:border-transparent text-[10px] font-black uppercase tracking-widest transition-all duration-300 flex items-center gap-2 shadow-lg"
               >
                 <i className="fas fa-plus text-xs" />
                 Explorar Más Canciones ({listed.length - visibleCount} restantes)

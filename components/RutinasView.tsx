@@ -533,17 +533,17 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
   );
 
   return (
-    <div data-rutinas className="min-h-screen bg-[#05070a]">
+    <div data-rutinas className="min-h-screen bg-[#0a0908]">
       {/* Encabezado */}
-      <header className="relative overflow-hidden pt-10 pb-8 md:pt-16 md:pb-12" style={{ background: 'linear-gradient(160deg, #020d1a 0%, #071325 55%, #0b1929 100%)' }}>
-        <div className="absolute -right-32 -top-32 w-[500px] h-[500px] rounded-full bg-[#4a90d9]/15 blur-3xl pointer-events-none"></div>
-        <div className="absolute inset-0 opacity-[0.04] pointer-events-none" style={{ backgroundImage: 'linear-gradient(0deg,#4a90d9 1px,transparent 1px),linear-gradient(90deg,#4a90d9 1px,transparent 1px)', backgroundSize: '60px 60px' }}></div>
+      <header className="relative overflow-hidden pt-10 pb-8 md:pt-16 md:pb-12" style={{ background: 'linear-gradient(160deg, #0b0a08 0%, #12100c 55%, #17130d 100%)' }}>
+        <div className="absolute -right-32 -top-32 w-[500px] h-[500px] rounded-full bg-[#f2b33d]/15 blur-3xl pointer-events-none"></div>
+        <div className="absolute inset-0 opacity-[0.04] pointer-events-none" style={{ backgroundImage: 'linear-gradient(0deg,#f2b33d 1px,transparent 1px),linear-gradient(90deg,#f2b33d 1px,transparent 1px)', backgroundSize: '60px 60px' }}></div>
         <div className="relative max-w-[1200px] mx-auto px-5 md:px-10">
           <div className="flex flex-wrap items-end justify-between gap-5">
             <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.35em] text-[#7eb8f7] mb-3"><i className="fas fa-dumbbell mr-2"></i>Fe · Músculo · Disciplina</p>
-              <h1 className="font-serif italic text-5xl md:text-8xl text-white leading-none">
-                Rutinas <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#4a90d9] via-[#9cc8f5] to-white">Fe + Gym</span>
+              <p className="text-[10px] font-black uppercase tracking-[0.35em] text-[#ffd27a] mb-3"><i className="fas fa-dumbbell mr-2"></i>Fe · Músculo · Disciplina</p>
+              <h1 className="font-serif text-5xl md:text-8xl text-white leading-none">
+                Rutinas <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#f2b33d] via-[#ffe2a3] to-white">Fe + Gym</span>
               </h1>
               <p className="text-sm md:text-base text-white/55 mt-4 max-w-xl">{dataSitio.rutinas.filter(r => !r.oculta).length} rutinas para entrenar el cuerpo y el espíritu. Elige dónde entrenas, la parte y tu nivel; anota tus pesos, marca cada serie y el descanso corre solo.</p>
               <Link to="/reto" className="inline-flex items-center gap-2 mt-4 px-4 py-2 rounded-full border border-[#c5a059]/50 text-[#e6c88a] text-[10px] font-black uppercase tracking-[0.2em] hover:bg-[#c5a059]/10">
@@ -560,7 +560,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
                 <div className="relative w-11 h-11 flex-shrink-0">
                   <svg viewBox="0 0 36 36" className="w-11 h-11 -rotate-90">
                     <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="4" />
-                    <circle cx="18" cy="18" r="15" fill="none" stroke={metaPct >= 1 ? '#10b981' : '#4a90d9'} strokeWidth="4" strokeLinecap="round" strokeDasharray={`${metaPct * 94.2} 94.2`} style={{ transition: 'stroke-dasharray .6s' }} />
+                    <circle cx="18" cy="18" r="15" fill="none" stroke={metaPct >= 1 ? '#10b981' : '#f2b33d'} strokeWidth="4" strokeLinecap="round" strokeDasharray={`${metaPct * 94.2} 94.2`} style={{ transition: 'stroke-dasharray .6s' }} />
                   </svg>
                   <span className="absolute inset-0 flex items-center justify-center text-[11px] font-black text-white">{metaPct >= 1 ? <i className="fas fa-check text-emerald-400"></i> : `${semana}/${meta}`}</span>
                 </div>
@@ -575,17 +575,17 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
           <div className="mt-7 max-w-2xl">
           {/* Plan semanal: cuál toca esta semana */}
           {turno ? (
-            <div className="mb-5 rounded-2xl border border-[#4a90d9]/40 bg-gradient-to-br from-[#4a90d9]/[0.14] to-transparent p-4">
+            <div className="mb-5 rounded-2xl border border-[#f2b33d]/40 bg-gradient-to-br from-[#f2b33d]/[0.14] to-transparent p-4">
               <div className="flex items-center justify-between gap-3">
-                <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#7eb8f7]"><i className="fas fa-calendar-week mr-2"></i>Esta semana toca</p>
+                <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#ffd27a]"><i className="fas fa-calendar-week mr-2"></i>Esta semana toca</p>
                 <button onClick={() => setEditandoPlan(true)} className="text-[10px] font-black uppercase tracking-[0.15em] text-white/50 hover:text-white"><i className="fas fa-pen mr-1"></i>Editar plan</button>
               </div>
               <button onClick={() => abrirRutina(turno.rutina)} className="mt-2 w-full flex items-center gap-3 text-left">
                 <span className="min-w-0 flex-1">
-                  <span className="block font-serif italic text-2xl text-white leading-tight truncate">{turno.rutina.titulo}</span>
+                  <span className="block font-serif text-2xl text-white leading-tight truncate">{turno.rutina.titulo}</span>
                   <span className="block text-[11px] text-white/55 mt-0.5">Semana {turno.indice + 1} de {turno.total} · {data.partes.find(p => p.id === turno.rutina.parte)?.nombre} · {turno.rutina.lugar === 'casa' ? 'Casa' : 'Gym'} · {turno.rutina.minutos} min</span>
                 </span>
-                <span className={`flex-shrink-0 px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-[0.15em] ${rutina?.id === turno.rutina.id ? 'bg-white/10 text-white/60' : 'bg-[#4a90d9] text-black'}`}>
+                <span className={`flex-shrink-0 px-4 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-[0.15em] ${rutina?.id === turno.rutina.id ? 'bg-white/10 text-white/60' : 'bg-[#f2b33d] text-black'}`}>
                   {rutina?.id === turno.rutina.id ? 'Abierta' : <><i className="fas fa-play mr-1.5"></i>Abrir</>}
                 </span>
               </button>
@@ -597,7 +597,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
             </div>
           ) : mias.length + misFavs.length > 1 ? (
             <button onClick={() => setEditandoPlan(true)} className="w-full mb-5 flex items-center gap-3 p-4 rounded-2xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.06] text-left transition-colors">
-              <span className="w-10 h-10 rounded-xl bg-white/10 text-[#7eb8f7] flex items-center justify-center"><i className="fas fa-calendar-week"></i></span>
+              <span className="w-10 h-10 rounded-xl bg-white/10 text-[#ffd27a] flex items-center justify-center"><i className="fas fa-calendar-week"></i></span>
               <span className="flex-1 min-w-0">
                 <span className="block text-sm font-black text-white">Arma tu plan semanal</span>
                 <span className="block text-[11px] text-white/50">Turna tus rutinas, una por semana, y te decimos cuál toca.</span>
@@ -609,11 +609,11 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
           {/* Tus rutinas guardadas: arriba para que se encuentren rápido */}
           {mias.length > 0 && (
             <div className="mb-5">
-              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/50 mb-2"><i className="fas fa-user text-[#7eb8f7] mr-2"></i>Tus rutinas guardadas ({mias.length})</p>
+              <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/50 mb-2"><i className="fas fa-user text-[#ffd27a] mr-2"></i>Tus rutinas guardadas ({mias.length})</p>
               <div className="flex gap-2 overflow-x-auto scrollbar-none -mx-5 px-5 md:mx-0 md:px-0 pb-1">
                 {mias.map(r => (
-                  <button key={r.id} onClick={() => abrirRutina(r)} className={`flex-shrink-0 max-w-[230px] flex items-center gap-2.5 p-2.5 pr-3.5 rounded-xl border text-left transition-colors ${rutina?.id === r.id ? 'border-[#4a90d9] bg-[#4a90d9]/10' : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]'}`}>
-                    <span className="w-8 h-8 rounded-lg bg-[#4a90d9]/15 text-[#7eb8f7] flex items-center justify-center flex-shrink-0"><i className={`fas ${data.partes.find(p => p.id === r.parte)?.icono || 'fa-dumbbell'} text-xs`}></i></span>
+                  <button key={r.id} onClick={() => abrirRutina(r)} className={`flex-shrink-0 max-w-[230px] flex items-center gap-2.5 p-2.5 pr-3.5 rounded-xl border text-left transition-colors ${rutina?.id === r.id ? 'border-[#f2b33d] bg-[#f2b33d]/10' : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.06]'}`}>
+                    <span className="w-8 h-8 rounded-lg bg-[#f2b33d]/15 text-[#ffd27a] flex items-center justify-center flex-shrink-0"><i className={`fas ${data.partes.find(p => p.id === r.parte)?.icono || 'fa-dumbbell'} text-xs`}></i></span>
                     <span className="min-w-0">
                       <span className="block text-xs font-bold text-white truncate">{r.titulo}</span>
                       <span className="block text-[10px] text-white/40">{r.lugar === 'casa' ? 'Casa' : 'Gym'} · {r.ejercicios.length} ejercicios{plan.ids.includes(r.id) ? ' · en plan' : ''}</span>
@@ -632,7 +632,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
                 key={id}
                 onClick={() => select({ lugar: id })}
                 aria-pressed={lugar === id}
-                className={`px-5 md:px-8 py-3 rounded-xl text-xs font-black uppercase tracking-[0.15em] transition-colors ${lugar === id ? 'bg-[#4a90d9] text-black shadow-[0_0_25px_rgba(74,144,217,0.5)]' : 'text-white/60 hover:text-white'}`}
+                className={`px-5 md:px-8 py-3 rounded-xl text-xs font-black uppercase tracking-[0.15em] transition-colors ${lugar === id ? 'bg-[#f2b33d] text-black shadow-[0_0_25px_rgba(242,179,61,0.5)]' : 'text-white/60 hover:text-white'}`}
               >
                 <i className={`fas ${icon} mr-2`}></i>{label}
               </button>
@@ -655,7 +655,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
           </div>
           {/* Mapa del cuerpo: se pinta la parte elegida y al tocar un musculo se abre su rutina */}
           <div className="mt-6 rounded-3xl border border-white/10 bg-black/30 p-4 max-w-md">
-            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#7eb8f7] mb-2"><i className="fas fa-person-running mr-2"></i>Mapa muscular · {parte.nombre}</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#ffd27a] mb-2"><i className="fas fa-person-running mr-2"></i>Mapa muscular · {parte.nombre}</p>
             <BodyMap
               alto={250}
               activos={new Set(zonasDeParte(parte))}
@@ -669,8 +669,8 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
       <main className="max-w-[1200px] mx-auto px-5 md:px-10 py-8 md:py-12 grid lg:grid-cols-[1fr_340px] gap-6 md:gap-8">
         <section className="min-w-0">
           <BuscadorRutinas data={data} onPick={abrirRutina} />
-          <button onClick={() => setArmando({ editar: null })} className="w-full mb-5 flex items-center gap-3 p-4 rounded-2xl border border-dashed border-[#4a90d9]/40 bg-[#4a90d9]/[0.06] hover:bg-[#4a90d9]/[0.12] text-left transition-colors">
-            <span className="w-10 h-10 rounded-xl bg-[#4a90d9] text-black flex items-center justify-center"><i className="fas fa-plus"></i></span>
+          <button onClick={() => setArmando({ editar: null })} className="w-full mb-5 flex items-center gap-3 p-4 rounded-2xl border border-dashed border-[#f2b33d]/40 bg-[#f2b33d]/[0.06] hover:bg-[#f2b33d]/[0.12] text-left transition-colors">
+            <span className="w-10 h-10 rounded-xl bg-[#f2b33d] text-black flex items-center justify-center"><i className="fas fa-plus"></i></span>
             <span className="flex-1 min-w-0">
               <span className="block text-sm font-black text-white">Arma tu rutina</span>
               <span className="block text-[11px] text-white/50">Elige tus ejercicios, series y descansos. Se guarda en tu teléfono.</span>
@@ -684,7 +684,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
             <div className="flex gap-1.5 overflow-x-auto scrollbar-none">
               {(['todos', ...NIVELES] as const).map(n => (
                 <button key={n} onClick={() => { setNivelFiltro(n); const f = n === 'todos' ? null : lista.find(r => r.nivel === n); if (f) select({ r: f.id }); }} aria-pressed={nivelFiltro === n}
-                  className={`flex-shrink-0 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-[0.1em] border transition-colors ${nivelFiltro === n ? 'bg-[#4a90d9] text-black border-[#4a90d9]' : 'text-white/60 border-white/10 hover:border-white/30'}`}>
+                  className={`flex-shrink-0 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-[0.1em] border transition-colors ${nivelFiltro === n ? 'bg-[#f2b33d] text-black border-[#f2b33d]' : 'text-white/60 border-white/10 hover:border-white/30'}`}>
                   {n === 'todos' ? 'Todos' : n}
                 </button>
               ))}
@@ -697,11 +697,11 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
                 const hecha = hist.some(h => h.id === r.id);
                 return (
                   <button key={r.id} onClick={() => select({ r: r.id })} aria-pressed={sel}
-                    className={`snap-start relative flex-shrink-0 w-[220px] h-[130px] rounded-2xl overflow-hidden border text-left transition-all ${sel ? 'border-[#4a90d9] ring-2 ring-[#4a90d9]/50' : 'border-white/10 hover:border-white/30 opacity-80 hover:opacity-100'}`}>
+                    className={`snap-start relative flex-shrink-0 w-[220px] h-[130px] rounded-2xl overflow-hidden border text-left transition-all ${sel ? 'border-[#f2b33d] ring-2 ring-[#f2b33d]/50' : 'border-white/10 hover:border-white/30 opacity-80 hover:opacity-100'}`}>
                     {r.imagen ? (
                       <img src={r.imagen} alt="" loading="lazy" referrerPolicy="no-referrer" className="absolute inset-0 w-full h-full object-cover" />
                     ) : (
-                      <div className="absolute inset-0" style={{ background: 'linear-gradient(140deg, rgba(37,99,168,0.55), #0a1322 70%)' }}>
+                      <div className="absolute inset-0" style={{ background: 'linear-gradient(140deg, rgba(201,138,30,0.55), #14110d 70%)' }}>
                         <i className={`fas ${parte.icono} absolute -right-3 -bottom-3 text-[90px] text-white/[0.07]`}></i>
                       </div>
                     )}
@@ -712,7 +712,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
                       <p className="text-[10px] text-white/60 mt-0.5">{r.minutos} min · {r.ejercicios.length} ejercicios{hecha && <span className="text-emerald-300"> · <i className="fas fa-check"></i> hecha</span>}</p>
                     </div>
                     <span className="absolute top-2 right-2 flex gap-1">
-                      {esMia(r) && <span className="px-2 h-6 rounded-full bg-[#4a90d9] text-black flex items-center justify-center text-[9px] font-black uppercase tracking-wider">Tuya</span>}
+                      {esMia(r) && <span className="px-2 h-6 rounded-full bg-[#f2b33d] text-black flex items-center justify-center text-[9px] font-black uppercase tracking-wider">Tuya</span>}
                       {favs.includes(r.id) && <span className="w-6 h-6 rounded-full bg-rose-500 text-white flex items-center justify-center text-[10px]"><i className="fas fa-heart"></i></span>}
                       {r.destacada && <span className="w-6 h-6 rounded-full bg-amber-400 text-black flex items-center justify-center text-[10px]"><i className="fas fa-star"></i></span>}
                     </span>
@@ -732,14 +732,14 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
           ) : (
             <>
               {/* Resumen */}
-              <div className="relative overflow-hidden rounded-3xl border border-[#4a90d9]/25 mb-5">
+              <div className="relative overflow-hidden rounded-3xl border border-[#f2b33d]/25 mb-5">
                 {cover && <img src={cover} alt="" referrerPolicy="no-referrer" className="absolute inset-0 w-full h-full object-cover" />}
-                <div className={`absolute inset-0 ${cover ? 'bg-gradient-to-br from-black/80 via-black/70 to-[#05070a]/95' : 'bg-gradient-to-br from-[#4a90d9]/[0.12] to-transparent'}`}></div>
+                <div className={`absolute inset-0 ${cover ? 'bg-gradient-to-br from-black/80 via-black/70 to-[#0a0908]/95' : 'bg-gradient-to-br from-[#f2b33d]/[0.12] to-transparent'}`}></div>
                 <div className="relative p-5 md:p-7">
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
-                      <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#7eb8f7]">{parte.nombre} · {lugar === 'casa' ? 'En casa' : 'En el gym'}{rutina.objetivo ? ` · ${rutina.objetivo}` : ''}</p>
-                      <h2 className="font-serif italic text-3xl md:text-5xl text-white mt-1">{rutina.titulo}</h2>
+                      <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#ffd27a]">{parte.nombre} · {lugar === 'casa' ? 'En casa' : 'En el gym'}{rutina.objetivo ? ` · ${rutina.objetivo}` : ''}</p>
+                      <h2 className="font-serif text-3xl md:text-5xl text-white mt-1">{rutina.titulo}</h2>
                       <p className="text-sm text-white/65 mt-2 max-w-xl">{rutina.descripcion || parte.frase}</p>
                     </div>
                     <div className="flex flex-shrink-0 gap-2">
@@ -750,7 +750,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
                       </button>
                     )}
                     <button onClick={() => togglePlan(rutina)} aria-pressed={enPlan} aria-label={enPlan ? 'Quitar de mi plan semanal' : 'Agregar a mi plan semanal'} title={enPlan ? 'En tu plan semanal' : 'Agregar a mi plan semanal'}
-                      className={`flex-shrink-0 w-11 h-11 rounded-full border flex items-center justify-center transition-colors ${enPlan ? 'bg-[#4a90d9] border-[#4a90d9] text-black' : 'border-white/20 text-white/70 hover:text-white bg-black/30'}`}>
+                      className={`flex-shrink-0 w-11 h-11 rounded-full border flex items-center justify-center transition-colors ${enPlan ? 'bg-[#f2b33d] border-[#f2b33d] text-black' : 'border-white/20 text-white/70 hover:text-white bg-black/30'}`}>
                       <i className={`fas ${enPlan ? 'fa-calendar-check' : 'fa-calendar-plus'}`}></i>
                     </button>
                     <button onClick={() => setFavs(toggleFavorita(rutina.id))} aria-pressed={esFav} aria-label={esFav ? 'Quitar de favoritas' : 'Guardar en favoritas'}
@@ -766,7 +766,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
                       ['fa-list-check', `${ejercicios.length} ejercicios`],
                       ['fa-layer-group', `${totalSets} series`],
                     ].map(([icon, t]) => (
-                      <span key={icon} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-[10px] font-bold text-white/75"><i className={`fas ${icon} text-[#4a90d9]`}></i>{t}</span>
+                      <span key={icon} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-[10px] font-bold text-white/75"><i className={`fas ${icon} text-[#f2b33d]`}></i>{t}</span>
                     ))}
                     {ses.inicio && !finished && (
                       <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-[10px] font-bold text-emerald-200 tabular-nums"><i className="fas fa-stopwatch"></i>{fmt(transcurrido)}</span>
@@ -783,15 +783,15 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
                       </span>
                     </div>
                     <div className="h-2.5 rounded-full bg-white/10 overflow-hidden">
-                      <div className="h-full rounded-full bg-gradient-to-r from-[#2563a8] via-[#4a90d9] to-[#9cc8f5] transition-all duration-500" style={{ width: `${progress * 100}%` }}></div>
+                      <div className="h-full rounded-full bg-gradient-to-r from-[#c98a1e] via-[#f2b33d] to-[#ffe2a3] transition-all duration-500" style={{ width: `${progress * 100}%` }}></div>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 mt-5">
-                    <button onClick={empezarModo} className="col-span-2 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white text-black text-[11px] font-black uppercase tracking-[0.15em] hover:bg-[#4a90d9] transition-colors shadow-[0_10px_30px_rgba(255,255,255,0.15)]">
+                    <button onClick={empezarModo} className="col-span-2 inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-white text-black text-[11px] font-black uppercase tracking-[0.15em] hover:bg-[#f2b33d] transition-colors shadow-[0_10px_30px_rgba(255,255,255,0.15)]">
                       <i className="fas fa-play"></i>{done.size > 0 && !finished ? 'Continuar entreno' : 'Modo entreno'}
                     </button>
-                    <button onClick={playMusic} className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#4a90d9] text-black text-[11px] font-black uppercase tracking-[0.15em] hover:bg-white transition-colors">
+                    <button onClick={playMusic} className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#f2b33d] text-black text-[11px] font-black uppercase tracking-[0.15em] hover:bg-white transition-colors">
                       <i className="fas fa-headphones"></i><span className="sm:hidden">Música</span><span className="hidden sm:inline">Ponle música</span>
                     </button>
                     <button onClick={share} className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-white/15 text-white/80 text-[11px] font-black uppercase tracking-[0.15em] hover:bg-white/10 transition-colors">
@@ -804,7 +804,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
               {finished && (
                 <div className="rounded-3xl p-6 mb-5 text-center border border-emerald-400/40 bg-emerald-500/10 animate-fade-in-up">
                   <p className="text-4xl mb-2">💪🙏</p>
-                  <p className="font-serif italic text-3xl text-white">¡Rutina terminada!</p>
+                  <p className="font-serif text-3xl text-white">¡Rutina terminada!</p>
                   <p className="text-sm text-white/60 mt-1">"Todo lo puedo en Cristo que me fortalece." — Filipenses 4:13</p>
                   {resumenFinal()}
                   <p className="text-xs text-emerald-200/80 mt-3 font-bold"><i className="fas fa-fire-flame-curved mr-1"></i>Racha: {diasRacha} {diasRacha === 1 ? 'día' : 'días'} · {semana} de {meta} días de tu meta semanal</p>
@@ -855,13 +855,13 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
                             <span className={`absolute top-1 left-1 w-6 h-6 rounded-md flex items-center justify-center text-[10px] font-black ${completo ? 'bg-emerald-500 text-black' : 'bg-black/70 text-white'}`}>{completo ? <i className="fas fa-check"></i> : ei + 1}</span>
                           </button>
                         ) : tieneFigura(ej.nombre) ? (
-                          <button onClick={() => setLightbox({ alt: ej.nombre, tip: ej.tip })} className="relative flex-shrink-0 w-24 h-20 md:w-32 md:h-24 rounded-xl overflow-hidden border border-white/10 bg-[#0a1322]" aria-label={`Ver cómo se hace ${ej.nombre}`}>
+                          <button onClick={() => setLightbox({ alt: ej.nombre, tip: ej.tip })} className="relative flex-shrink-0 w-24 h-20 md:w-32 md:h-24 rounded-xl overflow-hidden border border-white/10 bg-[#14110d]" aria-label={`Ver cómo se hace ${ej.nombre}`}>
                             <FiguraEjercicio nombre={ej.nombre} className="w-full h-full" />
                             <span className={`absolute top-1 left-1 w-6 h-6 rounded-md flex items-center justify-center text-[10px] font-black ${completo ? 'bg-emerald-500 text-black' : 'bg-black/70 text-white'}`}>{completo ? <i className="fas fa-check"></i> : ei + 1}</span>
                             <span className="absolute bottom-1 right-1 w-5 h-5 rounded-md bg-black/60 text-white/80 flex items-center justify-center text-[8px]"><i className="fas fa-magnifying-glass"></i></span>
                           </button>
                         ) : (
-                          <span className={`flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center font-black ${completo ? 'bg-emerald-500 text-black' : 'bg-[#4a90d9]/15 text-[#7eb8f7]'}`}>
+                          <span className={`flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center font-black ${completo ? 'bg-emerald-500 text-black' : 'bg-[#f2b33d]/15 text-[#ffd27a]'}`}>
                             {completo ? <i className="fas fa-check"></i> : ei + 1}
                           </span>
                         )}
@@ -875,7 +875,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
                             {ej.descanso > 0 && <> · descanso {fmtDescanso(ej.descanso)}</>}
                           </p>
                           {ultima && (
-                            <p className="text-[11px] text-[#9cc8f5]/80 mt-1.5">
+                            <p className="text-[11px] text-[#ffe2a3]/80 mt-1.5">
                               <i className="fas fa-history mr-1.5"></i>Última vez ({ultima.fecha.split('-').reverse().slice(0, 2).join('/')}): {ultima.sets.filter(x => x.kg || x.reps).map(x => `${x.kg ? `${String(x.kg).replace('.', ',')}kg` : ''}${x.kg && x.reps ? '×' : ''}${x.reps || ''}`).join(' · ')}
                               {record > 0 && <span className="text-amber-300/90"> · <i className="fas fa-star"></i> {fmtKg(record)}</span>}
                             </p>
@@ -891,7 +891,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
                                   onClick={() => toggleSet(ei, si)}
                                   aria-pressed={isDone}
                                   aria-label={`Serie ${si + 1} de ${ej.nombre}`}
-                                  className={`min-w-[44px] h-11 px-3 rounded-xl text-xs font-black transition-all ${isDone ? 'bg-emerald-500 text-black scale-95' : 'bg-white/5 text-white/70 border border-white/15 hover:border-[#4a90d9]'}`}
+                                  className={`min-w-[44px] h-11 px-3 rounded-xl text-xs font-black transition-all ${isDone ? 'bg-emerald-500 text-black scale-95' : 'bg-white/5 text-white/70 border border-white/15 hover:border-[#f2b33d]'}`}
                                 >
                                   {isDone ? (p?.kg ? <span className="text-[10px]"><i className="fas fa-check mr-1"></i>{String(p.kg).replace('.', ',')}</span> : <i className="fas fa-check"></i>) : `S${si + 1}`}
                                 </button>
@@ -903,7 +903,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
                               </button>
                             )}
                             {!seg && (
-                              <button onClick={() => setAnotar(s => { const n = new Set(s); n.has(ei) ? n.delete(ei) : n.add(ei); return n; })} aria-expanded={abierto} className={`h-11 px-3 rounded-xl text-[10px] font-black uppercase tracking-[0.1em] border transition-colors ${abierto ? 'bg-[#4a90d9] text-black border-[#4a90d9]' : 'text-[#9cc8f5] border-[#4a90d9]/30 hover:bg-[#4a90d9]/10'}`}>
+                              <button onClick={() => setAnotar(s => { const n = new Set(s); n.has(ei) ? n.delete(ei) : n.add(ei); return n; })} aria-expanded={abierto} className={`h-11 px-3 rounded-xl text-[10px] font-black uppercase tracking-[0.1em] border transition-colors ${abierto ? 'bg-[#f2b33d] text-black border-[#f2b33d]' : 'text-[#ffe2a3] border-[#f2b33d]/30 hover:bg-[#f2b33d]/10'}`}>
                                 <i className="fas fa-pen-to-square mr-1.5"></i>Pesos
                               </button>
                             )}
@@ -924,10 +924,10 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
                                     <span className={`text-xs font-black ${done.has(k) ? 'text-emerald-400' : 'text-white/60'}`}>S{si + 1}</span>
                                     <input type="number" inputMode="decimal" min={0} step={0.5} value={pesos[k]?.kg ?? ''} placeholder={sug.kg ? String(sug.kg) : '0'}
                                       onChange={ev => setPeso(ei, si, 'kg', ev.target.value === '' ? undefined : Number(ev.target.value))}
-                                      className="w-full min-w-0 h-10 rounded-lg bg-white/5 border border-white/10 px-3 text-sm text-white placeholder:text-white/25 outline-none focus:border-[#4a90d9]" aria-label={`Peso serie ${si + 1}`} />
+                                      className="w-full min-w-0 h-10 rounded-lg bg-white/5 border border-white/10 px-3 text-sm text-white placeholder:text-white/25 outline-none focus:border-[#f2b33d]" aria-label={`Peso serie ${si + 1}`} />
                                     <input type="number" inputMode="numeric" min={0} step={1} value={pesos[k]?.reps ?? ''} placeholder={sug.reps ? String(sug.reps) : ej.reps}
                                       onChange={ev => setPeso(ei, si, 'reps', ev.target.value === '' ? undefined : Number(ev.target.value))}
-                                      className="w-full min-w-0 h-10 rounded-lg bg-white/5 border border-white/10 px-3 text-sm text-white placeholder:text-white/25 outline-none focus:border-[#4a90d9]" aria-label={`Repeticiones serie ${si + 1}`} />
+                                      className="w-full min-w-0 h-10 rounded-lg bg-white/5 border border-white/10 px-3 text-sm text-white placeholder:text-white/25 outline-none focus:border-[#f2b33d]" aria-label={`Repeticiones serie ${si + 1}`} />
                                   </div>
                                 );
                               })}
@@ -950,15 +950,15 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
 
         {/* Lateral: versiculo, progreso y otras rutinas */}
         <aside className="flex flex-col gap-5">
-          <div className="rounded-3xl p-6 border-l-4 border-[#2563a8] bg-white/[0.03]">
-            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#4a90d9] mb-3"><i className="fas fa-bible mr-2"></i>Entrena el espíritu</p>
+          <div className="rounded-3xl p-6 border-l-4 border-[#c98a1e] bg-white/[0.03]">
+            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-[#f2b33d] mb-3"><i className="fas fa-bible mr-2"></i>Entrena el espíritu</p>
             <blockquote className="font-serif text-xl md:text-2xl text-white leading-snug">"{parte.versiculo.texto}"</blockquote>
-            <p className="mt-3 text-xs font-black uppercase tracking-[0.2em] text-[#7eb8f7]">{parte.versiculo.cita}</p>
+            <p className="mt-3 text-xs font-black uppercase tracking-[0.2em] text-[#ffd27a]">{parte.versiculo.cita}</p>
           </div>
           <ProgresoPanel hist={hist} meta={meta} onMeta={n => { setMeta(n); setMetaState(n); }} />
           {/* Respaldo: el progreso vive en el telefono; asi no se pierde al cambiarlo */}
           <div className="rounded-3xl p-5 border border-white/10 bg-white/[0.02]">
-            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/50 mb-2"><i className="fas fa-cloud-arrow-up text-[#7eb8f7] mr-2"></i>Respaldo de tu progreso</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/50 mb-2"><i className="fas fa-cloud-arrow-up text-[#ffd27a] mr-2"></i>Respaldo de tu progreso</p>
             <p className="text-xs text-white/45 mb-3">Tu historial, pesos, favoritas, tus rutinas y el reto se guardan solo en este teléfono. Guarda un respaldo para pasarlo a otro o no perderlo.</p>
             <div className="grid grid-cols-2 gap-2">
               <button onClick={async () => { const n = await descargarRespaldo(); if (n >= 0) setAvisoRespaldo(`Respaldo listo (${n} ${n === 1 ? 'entreno' : 'entrenos'})`); }} className="px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-white text-[10px] font-black uppercase tracking-[0.12em]">
@@ -1002,7 +1002,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
                 const n = rutinasVisibles(data, p.id, lugar).length;
                 return (
                   <button key={p.id} onClick={() => { select({ parte: p.id }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-white/5 text-left transition-colors">
-                    <span className="w-9 h-9 rounded-lg bg-[#4a90d9]/15 text-[#7eb8f7] flex items-center justify-center"><i className={`fas ${p.icono} text-sm`}></i></span>
+                    <span className="w-9 h-9 rounded-lg bg-[#f2b33d]/15 text-[#ffd27a] flex items-center justify-center"><i className={`fas ${p.icono} text-sm`}></i></span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-sm font-bold text-white">{p.nombre}</span>
                       <span className="block text-[10px] text-white/40">{n === 0 ? 'Próximamente' : `${n} ${n === 1 ? 'rutina' : 'rutinas'}`}</span>
@@ -1034,21 +1034,21 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
 
       {/* Cronometro de descanso o de trabajo (fuera del modo entreno) */}
       {rest && !modo && (
-        <div role="timer" aria-live="polite" className={`fixed left-3 right-3 bottom-[84px] md:left-auto md:right-6 md:bottom-6 md:w-[360px] z-[9500] rounded-3xl border bg-[#0a1322]/95 backdrop-blur-xl p-4 shadow-[0_20px_60px_rgba(0,0,0,0.6)] animate-fade-in-up ${rest.tipo === 'trabajo' ? 'border-orange-400/60' : 'border-[#4a90d9]/50'}`}>
+        <div role="timer" aria-live="polite" className={`fixed left-3 right-3 bottom-[84px] md:left-auto md:right-6 md:bottom-6 md:w-[360px] z-[9500] rounded-3xl border bg-[#14110d]/95 backdrop-blur-xl p-4 shadow-[0_20px_60px_rgba(0,0,0,0.6)] animate-fade-in-up ${rest.tipo === 'trabajo' ? 'border-orange-400/60' : 'border-[#f2b33d]/50'}`}>
           <div className="flex items-center gap-4">
             <div className="relative w-16 h-16 flex-shrink-0">
               <svg viewBox="0 0 36 36" className="w-16 h-16 -rotate-90">
                 <circle cx="18" cy="18" r="16" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="3" />
-                <circle cx="18" cy="18" r="16" fill="none" stroke={rest.left <= 0 ? '#10b981' : rest.tipo === 'trabajo' ? '#fb923c' : '#4a90d9'} strokeWidth="3" strokeLinecap="round" strokeDasharray={`${(rest.left / rest.total) * 100.5} 100.5`} style={{ transition: 'stroke-dasharray 1s linear' }} />
+                <circle cx="18" cy="18" r="16" fill="none" stroke={rest.left <= 0 ? '#10b981' : rest.tipo === 'trabajo' ? '#fb923c' : '#f2b33d'} strokeWidth="3" strokeLinecap="round" strokeDasharray={`${(rest.left / rest.total) * 100.5} 100.5`} style={{ transition: 'stroke-dasharray 1s linear' }} />
               </svg>
               <span className="absolute inset-0 flex items-center justify-center text-white font-black text-sm tabular-nums">{rest.left <= 0 ? '¡Ya!' : fmt(rest.left)}</span>
             </div>
             <div className="min-w-0 flex-1">
-              <p className={`text-[10px] font-black uppercase tracking-[0.25em] ${rest.tipo === 'trabajo' ? 'text-orange-300' : 'text-[#7eb8f7]'}`}>{rest.tipo === 'trabajo' ? `¡Dale! Serie ${rest.si + 1}` : rest.left <= 0 ? '¡A darle!' : 'Descansa'}</p>
+              <p className={`text-[10px] font-black uppercase tracking-[0.25em] ${rest.tipo === 'trabajo' ? 'text-orange-300' : 'text-[#ffd27a]'}`}>{rest.tipo === 'trabajo' ? `¡Dale! Serie ${rest.si + 1}` : rest.left <= 0 ? '¡A darle!' : 'Descansa'}</p>
               <p className="text-sm font-bold text-white truncate">{rest.label}</p>
               <div className="flex gap-2 mt-2">
                 {rest.tipo === 'descanso' && <button onClick={() => setRest(r => r ? { ...r, left: r.left + 15, total: r.total + 15, fin: Math.max(r.fin, Date.now()) + 15000 } : r)} className="px-3 py-1.5 rounded-lg bg-white/10 text-white text-[10px] font-black">+15 s</button>}
-                <button onClick={() => setRest(null)} className="px-3 py-1.5 rounded-lg bg-[#4a90d9] text-black text-[10px] font-black uppercase">{rest.tipo === 'trabajo' ? 'Cancelar' : 'Saltar'}</button>
+                <button onClick={() => setRest(null)} className="px-3 py-1.5 rounded-lg bg-[#f2b33d] text-black text-[10px] font-black uppercase">{rest.tipo === 'trabajo' ? 'Cancelar' : 'Saltar'}</button>
               </div>
             </div>
           </div>
@@ -1057,20 +1057,20 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
 
       {/* Modo entreno: un ejercicio a la vez, pantalla completa */}
       {modo && rutina && ejFocus && (
-        <div className="fixed inset-0 z-[9600] bg-[#05070a] flex flex-col" role="dialog" aria-modal="true" aria-label="Modo entreno">
+        <div className="fixed inset-0 z-[9600] bg-[#0a0908] flex flex-col" role="dialog" aria-modal="true" aria-label="Modo entreno">
           <div className="flex items-center gap-3 px-4 pt-4 pb-3 border-b border-white/5">
             <button onClick={() => setModo(false)} className="w-10 h-10 rounded-xl bg-white/5 text-white flex items-center justify-center" aria-label="Salir del modo entreno"><i className="fas fa-xmark"></i></button>
             <div className="flex-1 min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-[0.25em] text-[#7eb8f7] truncate">{rutina.titulo}</p>
+              <p className="text-[10px] font-black uppercase tracking-[0.25em] text-[#ffd27a] truncate">{rutina.titulo}</p>
               <div className="h-1.5 rounded-full bg-white/10 overflow-hidden mt-1.5">
-                <div className="h-full bg-[#4a90d9] transition-all duration-500" style={{ width: `${progress * 100}%` }}></div>
+                <div className="h-full bg-[#f2b33d] transition-all duration-500" style={{ width: `${progress * 100}%` }}></div>
               </div>
             </div>
             <div className="text-right">
               <p className="text-xs font-black text-white tabular-nums">{done.size}/{totalSets}</p>
               {ses.inicio && !finished && <p className="text-[10px] font-bold text-emerald-300 tabular-nums">{fmt(transcurrido)}</p>}
             </div>
-            <button onClick={cambiarVoz} aria-pressed={voz} className={`w-10 h-10 rounded-xl flex items-center justify-center ${voz ? 'bg-[#4a90d9]/20 text-[#9cc8f5]' : 'bg-white/5 text-white/40'}`} aria-label={voz ? 'Apagar guía de voz' : 'Encender guía de voz'}>
+            <button onClick={cambiarVoz} aria-pressed={voz} className={`w-10 h-10 rounded-xl flex items-center justify-center ${voz ? 'bg-[#f2b33d]/20 text-[#ffe2a3]' : 'bg-white/5 text-white/40'}`} aria-label={voz ? 'Apagar guía de voz' : 'Encender guía de voz'}>
               <i className={`fas ${voz ? 'fa-volume-high' : 'fa-volume-xmark'}`}></i>
             </button>
           </div>
@@ -1079,7 +1079,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
             {finished ? (
               <div className="my-auto w-full">
                 <p className="text-6xl mb-4">🏆</p>
-                <p className="font-serif italic text-4xl text-white">¡Terminaste!</p>
+                <p className="font-serif text-4xl text-white">¡Terminaste!</p>
                 <p className="text-sm text-white/60 mt-2">"Todo lo puedo en Cristo que me fortalece." — Filipenses 4:13</p>
                 {resumenFinal(true)}
                 <p className="text-sm text-orange-300 font-bold mt-4"><i className="fas fa-fire-flame-curved mr-1"></i>{diasRacha} {diasRacha === 1 ? 'día' : 'días'} de racha · {semana}/{meta} esta semana</p>
@@ -1090,11 +1090,11 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
               </div>
             ) : rest ? (
               <div className="my-auto w-full">
-                <p className={`text-[11px] font-black uppercase tracking-[0.3em] mb-4 ${rest.tipo === 'trabajo' ? 'text-orange-300' : 'text-[#7eb8f7]'}`}>{rest.tipo === 'trabajo' ? `¡Dale! ${rest.label}` : rest.left <= 0 ? '¡A darle!' : 'Descansa'}</p>
+                <p className={`text-[11px] font-black uppercase tracking-[0.3em] mb-4 ${rest.tipo === 'trabajo' ? 'text-orange-300' : 'text-[#ffd27a]'}`}>{rest.tipo === 'trabajo' ? `¡Dale! ${rest.label}` : rest.left <= 0 ? '¡A darle!' : 'Descansa'}</p>
                 <div className="relative w-56 h-56 mx-auto">
                   <svg viewBox="0 0 36 36" className="w-56 h-56 -rotate-90">
                     <circle cx="18" cy="18" r="16" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="2" />
-                    <circle cx="18" cy="18" r="16" fill="none" stroke={rest.left <= 0 ? '#10b981' : rest.tipo === 'trabajo' ? '#fb923c' : '#4a90d9'} strokeWidth="2" strokeLinecap="round" strokeDasharray={`${(rest.left / rest.total) * 100.5} 100.5`} style={{ transition: 'stroke-dasharray 1s linear' }} />
+                    <circle cx="18" cy="18" r="16" fill="none" stroke={rest.left <= 0 ? '#10b981' : rest.tipo === 'trabajo' ? '#fb923c' : '#f2b33d'} strokeWidth="2" strokeLinecap="round" strokeDasharray={`${(rest.left / rest.total) * 100.5} 100.5`} style={{ transition: 'stroke-dasharray 1s linear' }} />
                   </svg>
                   <span className={`absolute inset-0 flex items-center justify-center text-white font-black text-6xl tabular-nums ${rest.left <= 3 && rest.left > 0 ? 'animate-pulse' : ''}`}>{rest.left <= 0 ? '¡Ya!' : fmt(rest.left)}</span>
                 </div>
@@ -1105,7 +1105,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
                 )}
                 <div className="flex gap-2 justify-center mt-5">
                   {rest.tipo === 'descanso' && <button onClick={() => setRest(r => r ? { ...r, left: r.left + 15, total: r.total + 15, fin: Math.max(r.fin, Date.now()) + 15000 } : r)} className="px-5 py-3 rounded-xl bg-white/10 text-white text-xs font-black">+15 s</button>}
-                  <button onClick={() => setRest(null)} className="px-5 py-3 rounded-xl bg-[#4a90d9] text-black text-xs font-black uppercase tracking-[0.1em]">
+                  <button onClick={() => setRest(null)} className="px-5 py-3 rounded-xl bg-[#f2b33d] text-black text-xs font-black uppercase tracking-[0.1em]">
                     {rest.tipo === 'trabajo' ? <><i className="fas fa-xmark mr-2"></i>Cancelar</> : <><i className="fas fa-forward mr-2"></i>Saltar descanso</>}
                   </button>
                 </div>
@@ -1116,14 +1116,14 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
                 {ejFocus.imagen ? (
                   <img src={ejFocus.imagen} alt={ejFocus.nombre} referrerPolicy="no-referrer" className="mt-4 w-full max-h-[30vh] object-contain rounded-2xl bg-black border border-white/10" />
                 ) : tieneFigura(ejFocus.nombre) ? (
-                  <FiguraEjercicio nombre={ejFocus.nombre} className="mt-4 w-full max-w-md h-[30vh] max-h-[260px] rounded-2xl bg-[#0a1322] border border-white/10" />
+                  <FiguraEjercicio nombre={ejFocus.nombre} className="mt-4 w-full max-w-md h-[30vh] max-h-[260px] rounded-2xl bg-[#14110d] border border-white/10" />
                 ) : (
-                  <div className="mt-4 w-24 h-24 rounded-3xl bg-[#4a90d9]/15 text-[#7eb8f7] flex items-center justify-center text-4xl"><i className={`fas ${parte.icono}`}></i></div>
+                  <div className="mt-4 w-24 h-24 rounded-3xl bg-[#f2b33d]/15 text-[#ffd27a] flex items-center justify-center text-4xl"><i className={`fas ${parte.icono}`}></i></div>
                 )}
-                <h3 className="font-serif italic text-3xl md:text-4xl text-white mt-5 leading-tight">{ejFocus.nombre}</h3>
+                <h3 className="font-serif text-3xl md:text-4xl text-white mt-5 leading-tight">{ejFocus.nombre}</h3>
                 {ejFocus.musculo && <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/40 mt-2">{ejFocus.musculo}</p>}
                 <p className="text-5xl font-black text-white mt-4">{ejFocus.reps}</p>
-                <p className="text-sm text-[#7eb8f7] font-bold mt-1">Serie {Math.min(hechosDe(focus) + 1, ejFocus.series)} de {ejFocus.series}</p>
+                <p className="text-sm text-[#ffd27a] font-bold mt-1">Serie {Math.min(hechosDe(focus) + 1, ejFocus.series)} de {ejFocus.series}</p>
                 <div className="flex gap-1.5 mt-3">
                   {Array.from({ length: ejFocus.series }, (_, si) => (
                     <span key={si} className={`w-8 h-1.5 rounded-full ${done.has(`${focus}-${si}`) ? 'bg-emerald-400' : 'bg-white/15'}`}></span>
@@ -1174,7 +1174,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
           {lightbox.src ? (
             <img src={lightbox.src} alt={lightbox.alt} referrerPolicy="no-referrer" className="max-w-full max-h-[85vh] rounded-2xl object-contain" />
           ) : (
-            <div className="w-full max-w-2xl rounded-3xl border border-white/10 bg-[#0a1322] p-4" onClick={ev => ev.stopPropagation()}>
+            <div className="w-full max-w-2xl rounded-3xl border border-white/10 bg-[#14110d] p-4" onClick={ev => ev.stopPropagation()}>
               <p className="text-white font-bold text-lg px-1 pr-12">{lightbox.alt}</p>
               <FiguraEjercicio nombre={lightbox.alt} className="w-full aspect-[4/3] mt-2" />
               <p className="text-[10px] text-white/40 px-1"><span className="inline-block w-2 h-2 rounded-full bg-[#ff9a3c] mr-1.5"></span>En naranja, lo que trabaja</p>
@@ -1201,8 +1201,8 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
       )}
 
       {avisoPlan && (
-        <div role="status" className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[5500] px-4 py-2.5 rounded-xl bg-[#0a1322] border border-[#4a90d9]/40 text-xs text-white shadow-xl">
-          <i className="fas fa-calendar-week text-[#7eb8f7] mr-2"></i>{avisoPlan}
+        <div role="status" className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[5500] px-4 py-2.5 rounded-xl bg-[#14110d] border border-[#f2b33d]/40 text-xs text-white shadow-xl">
+          <i className="fas fa-calendar-week text-[#ffd27a] mr-2"></i>{avisoPlan}
         </div>
       )}
 

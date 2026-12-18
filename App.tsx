@@ -139,7 +139,7 @@ const DiagnosticConsole: React.FC<DiagnosticConsoleProps> = ({ appError }) => {
 
   if (loading) {
     return (
-      <div className="mt-8 p-6 bg-[#0f111a] border border-white/5 rounded-2xl text-center max-w-md mx-auto">
+      <div className="mt-8 p-6 bg-[#12100d] border border-white/5 rounded-2xl text-center max-w-md mx-auto">
         <p className="text-xs text-white/40 animate-pulse">Iniciando diagnóstico táctico...</p>
       </div>
     );
@@ -149,7 +149,7 @@ const DiagnosticConsole: React.FC<DiagnosticConsoleProps> = ({ appError }) => {
     <div className="mt-8 p-6 bg-red-950/20 border border-red-900/30 rounded-[2rem] text-left max-w-md mx-auto backdrop-blur-md">
       <div className="flex items-center gap-3 mb-4 text-red-400">
         <i className="fas fa-triangle-exclamation text-lg"></i>
-        <h4 className="font-serif italic text-lg">Consola de Diagnóstico</h4>
+        <h4 className="font-serif text-lg">Consola de Diagnóstico</h4>
       </div>
       <p className="text-[10px] text-white/40 uppercase tracking-widest mb-4">Información de conectividad con la Central de Datos</p>
       
@@ -453,16 +453,16 @@ const App: React.FC = () => {
 
   if (showSplash && !isBioRoute && !isSmartLinkRoute) {
     return (
-      <div className="splash-motion bg-[#05070a] fixed inset-0 z-[10000] flex flex-col items-center justify-center select-none overflow-hidden backdrop-blur-3xl px-4">
+      <div className="splash-motion bg-[#0a0908] fixed inset-0 z-[10000] flex flex-col items-center justify-center select-none overflow-hidden backdrop-blur-3xl px-4">
         {/* Ambient Glows */}
-        <div className="absolute w-96 h-96 bg-[#4a90d9]/10 rounded-full blur-[120px] pointer-events-none -translate-x-20"></div>
+        <div className="absolute w-96 h-96 bg-[#f2b33d]/10 rounded-full blur-[120px] pointer-events-none -translate-x-20"></div>
         <div className="absolute w-96 h-96 bg-[#c5a059]/10 rounded-full blur-[120px] pointer-events-none translate-x-20"></div>
 
         {/* Dual Logos Container */}
         <div className="relative flex flex-row items-center justify-center gap-4 sm:gap-8 animate-pulse">
           {/* Diosmasgym Emblem */}
           <div className="relative group flex flex-col items-center">
-            <div className="relative w-28 h-28 sm:w-36 sm:h-36 md:w-44 md:h-44 rounded-3xl overflow-hidden bg-black/60 shadow-[0_0_60px_rgba(74,144,217,0.25)] ring-1 ring-[#4a90d9]/40 flex items-center justify-center p-2">
+            <div className="relative w-28 h-28 sm:w-36 sm:h-36 md:w-44 md:h-44 rounded-3xl overflow-hidden bg-black/60 shadow-[0_0_60px_rgba(242,179,61,0.25)] ring-1 ring-[#f2b33d]/40 flex items-center justify-center p-2">
               <img src="/logo-diosmasgym-md.webp" alt="Diosmasgym" className="w-full h-full object-contain rounded-2xl" />
             </div>
             <span className="mt-3 text-[9px] sm:text-[10px] font-black uppercase tracking-[0.3em] text-white/50">Diosmasgym</span>
@@ -487,9 +487,9 @@ const App: React.FC = () => {
         {/* Progress & Text */}
         <div className="mt-12 flex flex-col items-center gap-5">
             <div className="w-64 sm:w-80 h-[2px] bg-white/5 rounded-full overflow-hidden">
-                <div className="h-full bg-gradient-to-r from-transparent via-[#4a90d9] to-[#c5a059] w-1/2 animate-[progress_2s_ease-in-out_infinite]"></div>
+                <div className="h-full bg-gradient-to-r from-transparent via-[#f2b33d] to-[#c5a059] w-1/2 animate-[progress_2s_ease-in-out_infinite]"></div>
             </div>
-            <div className="text-[10px] sm:text-[11px] font-black uppercase tracking-[0.8em] text-[#4a90d9] animate-pulse drop-shadow-[0_0_15px_rgba(74,144,217,0.8)] text-center pl-2">
+            <div className="text-[10px] sm:text-[11px] font-black uppercase tracking-[0.8em] text-[#f2b33d] animate-pulse drop-shadow-[0_0_15px_rgba(242,179,61,0.8)] text-center pl-2">
               Entrando al Templo
             </div>
         </div>
@@ -505,14 +505,14 @@ const App: React.FC = () => {
 
   return (
     <ErrorBoundary>
-    <div className="min-h-screen bg-[#05070a] text-[#f8fafc] font-sans selection:bg-[#4a90d9] selection:text-black cinematic-grain relative">
+    <div className="min-h-screen overflow-x-clip bg-[#0a0908] text-[#f8fafc] font-sans selection:bg-[#f2b33d] selection:text-black cinematic-grain relative">
       <div className="stripe-accent"></div>
       {!hideGlobalUI && <SocialPopup />}
       {/* Primer elemento enfocable: permite saltarse el menu con el teclado */}
       {!hideGlobalUI && <a href="#contenido" className="skip-link">Saltar al contenido</a>}
       {!hideGlobalUI && <Navbar currentView={state.currentView} changeView={changeView} />}
       {!hideGlobalUI && <PWAInstallPrompt />}
-      <main id="contenido" tabIndex={-1} className={!hideGlobalUI ? "pt-20 pb-24 md:pb-0" : ""}>
+      <main id="contenido" tabIndex={-1} className={!hideGlobalUI ? "pt-16 md:pt-[72px] pb-24 md:pb-0" : ""}>
         {/* Las paginas que no son la portada se descargan solo cuando se abren */}
         <React.Suspense fallback={<div className="min-h-screen" />}>
         <Routes>
@@ -526,9 +526,6 @@ const App: React.FC = () => {
                 const song = source[Math.floor(Math.random() * source.length)];
                 setState(p => ({ ...p, activeSong: song }));
               }} />
-
-              {/* TEMPLO DEL GUERRERO */}
-              <TemploGuerrero catalog={combinedCatalog} onPlaySong={(song) => setState(p => ({ ...p, activeSong: song }))} />
 
               
               <section id="arsenal-content"><UpcomingReleases /></section>
@@ -548,7 +545,8 @@ const App: React.FC = () => {
                 onPlaySong={(song) => setState((p: any) => ({ ...p, activeSong: song }))} 
               />
 
-              <HomeTestimonios />
+              {/* TEMPLO DEL GUERRERO: musica segun como te sientes */}
+              <TemploGuerrero catalog={combinedCatalog} onPlaySong={(song) => setState(p => ({ ...p, activeSong: song }))} />
 
               {/* LÍRICAS DE GUERRA & FE (LETRAS Y BARRAS PARA CANTAR) */}
               <HomeLyricsSection 
@@ -559,7 +557,7 @@ const App: React.FC = () => {
 
               {/* CATÁLOGO: un artista a la vez para no alargar la página */}
               {(state.musicDiosmasgym.length > 0 || state.musicJuan614.length > 0) && (
-                <div id="catalogo" className="bg-[#040a14]">
+                <div id="catalogo" className="bg-[#0d0b09] border-t border-[#ffecc8]/[0.06]">
                   <div className="pt-10 px-6 flex justify-center">
                     <div role="tablist" className="inline-flex p-1 rounded-full bg-white/5 border border-white/10">
                       {([['diosmasgym', 'Diosmasgym'], ['juan614', 'Juan 614']] as const).map(([id, label]) => (
@@ -568,7 +566,7 @@ const App: React.FC = () => {
                           role="tab"
                           aria-selected={catalogArtist === id}
                           onClick={() => setCatalogArtist(id)}
-                          className={`px-6 md:px-10 py-2.5 rounded-full text-[10px] md:text-xs font-black uppercase tracking-[0.2em] transition-colors ${catalogArtist === id ? 'bg-[#4a90d9] text-white' : 'text-white/50 hover:text-white'}`}
+                          className={`px-6 md:px-10 py-2.5 rounded-full text-[10px] md:text-xs font-black uppercase tracking-[0.2em] transition-colors ${catalogArtist === id ? 'bg-[#f2b33d] text-black' : 'text-white/50 hover:text-white'}`}
                         >
                           {label}
                         </button>
@@ -580,7 +578,9 @@ const App: React.FC = () => {
                 </div>
               )}
 
-              <section className="max-w-[1400px] mx-auto px-6 md:px-16 py-12 bg-[#05070a]"><InlineFollowNetworks /></section>
+              <HomeTestimonios />
+
+              <section className="max-w-[1400px] mx-auto px-5 md:px-8 py-12 bg-[#0a0908]"><InlineFollowNetworks /></section>
 
               <ArmaduraPromo />
 
@@ -590,7 +590,7 @@ const App: React.FC = () => {
 
           {/* Admin Routes with Lazy Loading and Suspense */}
           <Route path="/admin/*" element={
-            <React.Suspense fallback={<div className="min-h-screen bg-[#05070a] flex items-center justify-center text-[#4a90d9] font-serif italic text-4xl animate-pulse">Cargando Módulo...</div>}>
+            <React.Suspense fallback={<div className="min-h-screen bg-[#0a0908] flex items-center justify-center text-[#f2b33d] font-serif text-4xl animate-pulse">Cargando Módulo...</div>}>
               <Routes>
                 <Route path="" element={<AdminAuthWrapper><AdminDashboard/></AdminAuthWrapper>} />
                 <Route path="promo-image" element={<AdminAuthWrapper><PromoImageApp/></AdminAuthWrapper>} />

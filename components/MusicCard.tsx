@@ -12,7 +12,7 @@ const generateSlug = (text: string) =>
 
 const MusicCard: React.FC<MusicCardProps> = ({ item, onPlay }) => {
   const isJuan = item.artist.toLowerCase().includes('juan');
-  const accentColor = isJuan ? '#1e3a5f' : '#2563a8';
+  const accentColor = isJuan ? '#3a2a12' : '#c98a1e';
   const [copied, setCopied] = useState(false);
   const navigate = useNavigate();
 
@@ -45,15 +45,15 @@ const MusicCard: React.FC<MusicCardProps> = ({ item, onPlay }) => {
   return (
     <div className="group relative overflow-hidden transition-all duration-400 hover:-translate-y-1"
       style={{
-        background: 'linear-gradient(135deg, rgba(8,24,48,0.9) 0%, rgba(5,15,30,0.95) 100%)',
-        border: '1px solid rgba(37,99,168,0.15)',
+        background: 'linear-gradient(135deg, rgba(22,19,15,0.9) 0%, rgba(12,10,8,0.95) 100%)',
+        border: '1px solid rgba(201,138,30,0.15)',
         borderRadius: '3px',
         borderLeft: `3px solid ${accentColor}`,
       }}
     >
       {/* Hover top glow line */}
       <div className="absolute top-0 left-0 right-0 h-px opacity-0 group-hover:opacity-100 transition-opacity duration-300"
-        style={{ background: 'linear-gradient(90deg, transparent, #4a90d9, transparent)' }} />
+        style={{ background: 'linear-gradient(90deg, transparent, #f2b33d, transparent)' }} />
 
       <div className="flex gap-4 p-4">
         {/* Cover art */}
@@ -64,7 +64,7 @@ const MusicCard: React.FC<MusicCardProps> = ({ item, onPlay }) => {
           <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300"
             style={{ background: 'rgba(0,0,0,0.4)' }}>
             <div className="w-10 h-10 flex items-center justify-center"
-              style={{ background: '#2563a8', borderRadius: '2px', boxShadow: '0 0 20px rgba(37,99,168,0.6)' }}>
+              style={{ background: '#c98a1e', borderRadius: '2px', boxShadow: '0 0 20px rgba(201,138,30,0.6)' }}>
               <i className="fas fa-play text-white text-xs ml-0.5" />
             </div>
           </div>
@@ -76,9 +76,9 @@ const MusicCard: React.FC<MusicCardProps> = ({ item, onPlay }) => {
             {/* Type badge + year */}
             <div className="flex items-center gap-2 mb-1.5">
               <span className="label-tag px-2 py-0.5" style={{
-                background: 'rgba(37,99,168,0.12)',
-                border: '1px solid rgba(37,99,168,0.2)',
-                color: '#4a90d9',
+                background: 'rgba(201,138,30,0.12)',
+                border: '1px solid rgba(201,138,30,0.2)',
+                color: '#f2b33d',
                 borderRadius: '2px',
                 fontSize: '0.5rem'
               }}>
@@ -104,13 +104,13 @@ const MusicCard: React.FC<MusicCardProps> = ({ item, onPlay }) => {
             </div>
 
             {/* Title */}
-            <h4 className="text-white font-bold truncate mb-1 transition-colors group-hover:text-blue-300"
+            <h4 className="text-white font-bold truncate mb-1 transition-colors group-hover:text-amber-300"
               style={{ fontFamily: 'var(--font-gothic)', fontSize: '1.15rem', lineHeight: 1.2 }}>
               {item.name}
             </h4>
 
             {/* Artist */}
-            <p className="label-tag" style={{ color: 'rgba(200,205,212,0.35)', fontSize: '0.5rem' }}>{item.artist}</p>
+            <p className="label-tag" style={{ color: 'rgba(232,224,210,0.35)', fontSize: '0.5rem' }}>{item.artist}</p>
           </div>
 
           {/* Buttons */}
@@ -133,11 +133,11 @@ const MusicCard: React.FC<MusicCardProps> = ({ item, onPlay }) => {
               className="transition-all hover:opacity-80"
               style={{
                 padding: '0.45rem 0.7rem',
-                background: 'rgba(37,99,168,0.1)',
-                border: '1px solid rgba(37,99,168,0.2)',
+                background: 'rgba(201,138,30,0.1)',
+                border: '1px solid rgba(201,138,30,0.2)',
                 borderRadius: '2px',
                 cursor: 'pointer',
-                color: copied ? '#4ade80' : '#4a90d9',
+                color: copied ? '#4ade80' : '#f2b33d',
                 fontSize: '0.7rem',
               }}
             >
@@ -176,3 +176,69 @@ const MusicCard: React.FC<MusicCardProps> = ({ item, onPlay }) => {
 };
 
 export default MusicCard;
+
+// Fila compacta para listas largas (Buscar / Letras): portada, nombre y acciones en una sola linea
+export const CancionFila: React.FC<MusicCardProps & { numero?: number }> = ({ item, onPlay, numero }) => {
+  const [copied, setCopied] = useState(false);
+  const navigate = useNavigate();
+  const hasLyrics = !!(item.lyrics && item.lyrics.trim().length > 0);
+  const lyricsSlug = item.id || generateSlug(`${item.artist}-${item.name}`);
+  const year = item.date ? String(item.date).slice(0, 4) : '';
+
+  const handleShare = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const url = `${window.location.origin}/link/${item.id}`;
+    try {
+      if (navigator.share) await navigator.share({ title: `${item.name} - ${item.artist}`, text: `Escucha "${item.name}" de ${item.artist} 🙏`, url });
+      else { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); }
+    } catch (_) {}
+  };
+
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={onPlay}
+      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPlay(); } }}
+      className="group flex items-center gap-3 md:gap-4 p-2 md:p-2.5 pr-2 md:pr-4 rounded-2xl hover:bg-white/[0.05] transition-colors cursor-pointer"
+      aria-label={`Escuchar ${item.name} de ${item.artist}`}
+    >
+      {numero !== undefined && (
+        <span className="hidden sm:block w-6 text-right text-sm tabular-nums text-white/35 group-hover:text-[#f2b33d]" style={{ fontFamily: 'var(--font-bold)' }}>{numero}</span>
+      )}
+      <span className="relative shrink-0 w-14 h-14 md:w-16 md:h-16 rounded-xl overflow-hidden bg-white/5">
+        {item.cover && <img src={item.cover} alt="" loading="lazy" className="w-full h-full object-cover" />}
+        <span className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity">
+          <i className="fas fa-play text-white text-sm ml-0.5"></i>
+        </span>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] md:text-base font-semibold text-white truncate group-hover:text-[#ffd27a] transition-colors">{item.name}</span>
+        <span className="block mt-0.5 text-xs text-white/50 truncate">
+          {item.artist}{item.type ? ` · ${item.type}` : ''}{year ? ` · ${year}` : ''}
+        </span>
+      </span>
+      {hasLyrics && (
+        <button
+          type="button"
+          onClick={e => { e.stopPropagation(); navigate(`/letra/${lyricsSlug}`); }}
+          className="tap-compact shrink-0 hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#f2b33d]/35 text-[#ffd27a] text-[11px] font-semibold uppercase tracking-[0.12em] hover:bg-[#f2b33d] hover:text-[#120d05] transition-colors"
+          style={{ fontFamily: 'var(--font-bold)' }}
+        >
+          <i className="fas fa-file-lines text-[10px]"></i>Letra
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={handleShare}
+        aria-label={`Compartir ${item.name}`}
+        className="shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-white/45 hover:text-white hover:bg-white/10 transition-colors"
+      >
+        <i className={`fas ${copied ? 'fa-check text-[#4ade80]' : 'fa-share-nodes'} text-sm`}></i>
+      </button>
+      <span className="shrink-0 w-10 h-10 rounded-full bg-[#f2b33d] text-[#120d05] flex items-center justify-center shadow-[0_6px_20px_rgba(242,179,61,0.25)] group-hover:scale-105 transition-transform">
+        <i className="fas fa-play text-xs ml-0.5"></i>
+      </span>
+    </div>
+  );
+};

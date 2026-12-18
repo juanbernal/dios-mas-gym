@@ -360,7 +360,7 @@ const GlobalPlayer: React.FC<GlobalPlayerProps> = ({ activeSong, onClear }) => {
         style={{ animationPlayState: isPlaying ? 'running' : 'paused' }}
       />
       <div className="absolute inset-0 rounded-full pointer-events-none" style={{ background: 'repeating-radial-gradient(circle at center, transparent 0 3px, rgba(255,255,255,0.05) 3px 4px)' }}></div>
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[14%] h-[14%] rounded-full bg-[#05070a] border border-white/20"></div>
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[14%] h-[14%] rounded-full bg-[#0a0908] border border-white/20"></div>
     </div>
   );
 
@@ -385,9 +385,9 @@ const GlobalPlayer: React.FC<GlobalPlayerProps> = ({ activeSong, onClear }) => {
 
       {/* PANTALLA COMPLETA: escuchando ahora */}
       {expanded && (
-        <div className="fixed inset-0 z-[3600] bg-[#05070a] flex flex-col items-center justify-center px-6 py-10 overflow-y-auto" style={glow} role="dialog" aria-label="Escuchando ahora">
+        <div className="fixed inset-0 z-[3600] bg-[#0a0908] flex flex-col items-center justify-center px-6 py-10 overflow-y-auto" style={glow} role="dialog" aria-label="Escuchando ahora">
           <img src={activeSong.cover} alt="" className="absolute inset-0 w-full h-full object-cover blur-3xl scale-125 opacity-40" aria-hidden="true" />
-          <div className="absolute inset-0" style={{ background: `radial-gradient(circle at 50% 35%, color-mix(in srgb, ${accent} 25%, transparent), transparent 60%), linear-gradient(to bottom, rgba(5,7,10,0.65), #05070a 92%)` }}></div>
+          <div className="absolute inset-0" style={{ background: `radial-gradient(circle at 50% 35%, color-mix(in srgb, ${accent} 25%, transparent), transparent 60%), linear-gradient(to bottom, rgba(5,7,10,0.65), #0a0908 92%)` }}></div>
 
           <button
             onClick={() => setExpanded(false)}
@@ -400,7 +400,7 @@ const GlobalPlayer: React.FC<GlobalPlayerProps> = ({ activeSong, onClear }) => {
           <div className="relative z-10 flex flex-col items-center text-center max-w-md w-full">
             <p className="text-[9px] font-black uppercase tracking-[0.4em] text-white/40 mb-8">Escuchando ahora</p>
             {renderVinyl('w-60 h-60 md:w-72 md:h-72')}
-            <h3 className="font-serif italic text-3xl md:text-4xl text-white mt-9 leading-tight">{activeSong.name}</h3>
+            <h3 className="font-serif text-3xl md:text-4xl text-white mt-9 leading-tight">{activeSong.name}</h3>
             <p className="text-[11px] uppercase tracking-[0.35em] font-black mt-2" style={{ color: accent }}>{activeSong.artist}</p>
 
             <div className="mt-8 w-full">
@@ -451,7 +451,7 @@ const GlobalPlayer: React.FC<GlobalPlayerProps> = ({ activeSong, onClear }) => {
       )}
 
       <div className={`fixed bottom-[4.5rem] md:bottom-0 left-0 right-0 z-[3000] p-3 md:p-5 transition-transform duration-500 ${isMinimized ? 'translate-y-[calc(100%-10px)]' : 'translate-y-0'}`} style={glow}>
-        <div className="max-w-5xl mx-auto bg-[#0f111a]/95 backdrop-blur-2xl border rounded-[1.75rem] shadow-[0_-25px_80px_rgba(0,0,0,0.55)] overflow-hidden relative" style={{ borderColor: `color-mix(in srgb, ${accent} 30%, transparent)` }}>
+        <div className="max-w-5xl mx-auto bg-[#12100d]/95 backdrop-blur-2xl border rounded-[1.75rem] shadow-[0_-25px_80px_rgba(0,0,0,0.55)] overflow-hidden relative" style={{ borderColor: `color-mix(in srgb, ${accent} 30%, transparent)` }}>
           <div className="absolute inset-0 opacity-25 pointer-events-none" style={{ background: `linear-gradient(90deg, color-mix(in srgb, ${accent} 35%, transparent), transparent 55%)` }}></div>
 
           <div className="relative z-10 h-2 bg-white/5 cursor-pointer hover:bg-white/10 transition-colors" onClick={() => setIsMinimized(!isMinimized)} title={isMinimized ? 'Mostrar reproductor' : 'Minimizar'}></div>

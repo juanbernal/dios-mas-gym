@@ -82,14 +82,14 @@ const ArmaRutina: React.FC<Props> = ({ data, inicial, parteInicial, lugarInicial
     if (err) setError(err);
   };
 
-  const campo = 'bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:border-[#4a90d9] outline-none';
+  const campo = 'bg-black/40 border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:border-[#f2b33d] outline-none';
 
   return (
     <div className="fixed inset-0 z-[6000] flex items-end md:items-center justify-center" role="dialog" aria-modal="true" aria-label="Arma tu rutina">
       <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={onCerrar}></div>
-      <div className="relative w-full md:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-3xl md:rounded-3xl border border-white/10 bg-[#0a1322] p-5 md:p-7">
+      <div className="relative w-full md:max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-3xl md:rounded-3xl border border-white/10 bg-[#14110d] p-5 md:p-7">
         <div className="flex items-center justify-between gap-3 mb-5">
-          <h2 className="font-serif italic text-3xl text-white">{inicial ? 'Editar mi rutina' : 'Arma tu rutina'}</h2>
+          <h2 className="font-serif text-3xl text-white">{inicial ? 'Editar mi rutina' : 'Arma tu rutina'}</h2>
           <button onClick={onCerrar} className="w-10 h-10 rounded-full bg-white/10 text-white flex items-center justify-center" aria-label="Cerrar"><i className="fas fa-xmark"></i></button>
         </div>
 
@@ -97,14 +97,14 @@ const ArmaRutina: React.FC<Props> = ({ data, inicial, parteInicial, lugarInicial
           <input value={titulo} onChange={e => setTitulo(e.target.value)} maxLength={60} placeholder="Nombre (ej. Mi pierna del lunes)" className={campo} aria-label="Nombre de la rutina" />
           <div className="grid grid-cols-3 gap-2">
             <select value={lugar} onChange={e => setLugar(e.target.value as Lugar)} className={campo} aria-label="Lugar">
-              <option value="casa" className="bg-[#0a1322]">En casa</option>
-              <option value="gym" className="bg-[#0a1322]">En el gym</option>
+              <option value="casa" className="bg-[#14110d]">En casa</option>
+              <option value="gym" className="bg-[#14110d]">En el gym</option>
             </select>
             <select value={parte} onChange={e => setParte(e.target.value)} className={campo} aria-label="Parte del cuerpo">
-              {data.partes.map(p => <option key={p.id} value={p.id} className="bg-[#0a1322]">{p.nombre}</option>)}
+              {data.partes.map(p => <option key={p.id} value={p.id} className="bg-[#14110d]">{p.nombre}</option>)}
             </select>
             <select value={nivel} onChange={e => setNivel(e.target.value as Nivel)} className={campo} aria-label="Nivel">
-              {NIVELES.map(n => <option key={n} value={n} className="bg-[#0a1322]">{n}</option>)}
+              {NIVELES.map(n => <option key={n} value={n} className="bg-[#14110d]">{n}</option>)}
             </select>
           </div>
         </div>
@@ -116,7 +116,7 @@ const ArmaRutina: React.FC<Props> = ({ data, inicial, parteInicial, lugarInicial
           {ejs.map((e, i) => (
             <li key={`${e.nombre}-${i}`} className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
               <div className="flex items-center gap-2">
-                <span className="w-7 h-7 rounded-lg bg-[#4a90d9]/20 text-[#9cc8f5] text-xs font-black flex items-center justify-center flex-shrink-0">{i + 1}</span>
+                <span className="w-7 h-7 rounded-lg bg-[#f2b33d]/20 text-[#ffe2a3] text-xs font-black flex items-center justify-center flex-shrink-0">{i + 1}</span>
                 <span className="flex-1 text-sm font-bold text-white truncate">{e.nombre}</span>
                 <button onClick={() => mover(i, -1)} disabled={i === 0} className="w-8 h-8 rounded-lg bg-white/5 text-white/60 disabled:opacity-30" aria-label="Subir"><i className="fas fa-chevron-up text-xs"></i></button>
                 <button onClick={() => mover(i, 1)} disabled={i === ejs.length - 1} className="w-8 h-8 rounded-lg bg-white/5 text-white/60 disabled:opacity-30" aria-label="Bajar"><i className="fas fa-chevron-down text-xs"></i></button>
@@ -135,7 +135,7 @@ const ArmaRutina: React.FC<Props> = ({ data, inicial, parteInicial, lugarInicial
                 </label>
                 <label className="text-[9px] font-black uppercase tracking-[0.15em] text-white/40">Descanso
                   <select value={e.descanso} onChange={ev => cambiar(i, { descanso: Number(ev.target.value) })} className={`${campo} mt-1 w-full py-2`}>
-                    {(DESCANSOS.includes(e.descanso) ? DESCANSOS : [...DESCANSOS, e.descanso].sort((a, b) => a - b)).map(s => <option key={s} value={s} className="bg-[#0a1322]">{s === 0 ? 'Sin' : s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} min` : `${s} s`}</option>)}
+                    {(DESCANSOS.includes(e.descanso) ? DESCANSOS : [...DESCANSOS, e.descanso].sort((a, b) => a - b)).map(s => <option key={s} value={s} className="bg-[#14110d]">{s === 0 ? 'Sin' : s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} min` : `${s} s`}</option>)}
                   </select>
                 </label>
               </div>
@@ -168,8 +168,8 @@ const ArmaRutina: React.FC<Props> = ({ data, inicial, parteInicial, lugarInicial
         </div>
 
         {error && <p className="mt-4 text-sm text-red-300">{error}</p>}
-        <div className="sticky bottom-0 -mx-5 md:-mx-7 -mb-5 md:-mb-7 mt-6 p-4 md:px-7 bg-[#0a1322] border-t border-white/10 flex flex-wrap items-center gap-2">
-          <button onClick={guardar} className="flex-1 sm:flex-none px-7 py-3.5 rounded-xl bg-[#4a90d9] text-black text-[11px] font-black uppercase tracking-[0.2em] hover:bg-white transition-colors">
+        <div className="sticky bottom-0 -mx-5 md:-mx-7 -mb-5 md:-mb-7 mt-6 p-4 md:px-7 bg-[#14110d] border-t border-white/10 flex flex-wrap items-center gap-2">
+          <button onClick={guardar} className="flex-1 sm:flex-none px-7 py-3.5 rounded-xl bg-[#f2b33d] text-black text-[11px] font-black uppercase tracking-[0.2em] hover:bg-white transition-colors">
             <i className="fas fa-floppy-disk mr-2"></i>Guardar rutina
           </button>
           {inicial && onBorrar && (

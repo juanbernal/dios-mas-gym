@@ -64,27 +64,27 @@ const PWAInstallPrompt: React.FC = () => {
     >
       <div
         style={{
-          background: 'rgba(8,24,48,0.95)',
-          border: '1px solid rgba(37,99,168,0.35)',
-          borderTop: '2px solid #4a90d9',
+          background: 'rgba(22,19,15,0.95)',
+          border: '1px solid rgba(201,138,30,0.35)',
+          borderTop: '2px solid #f2b33d',
           borderRadius: '4px',
           backdropFilter: 'blur(20px)',
-          boxShadow: '0 20px 60px rgba(0,0,0,0.6), 0 0 40px rgba(37,99,168,0.1)',
+          boxShadow: '0 20px 60px rgba(0,0,0,0.6), 0 0 40px rgba(201,138,30,0.1)',
           overflow: 'hidden',
         }}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4"
-          style={{ borderBottom: '1px solid rgba(37,99,168,0.15)' }}>
+          style={{ borderBottom: '1px solid rgba(201,138,30,0.15)' }}>
           <div className="flex items-center gap-3">
             <img
               src="/logo-diosmasgym-sm.webp"
               alt="Diosmasgym"
               className="w-9 h-9 object-cover"
-              style={{ borderRadius: '6px', border: '1px solid rgba(37,99,168,0.3)' }}
+              style={{ borderRadius: '6px', border: '1px solid rgba(201,138,30,0.3)' }}
             />
             <div>
-              <p className="label-tag" style={{ color: '#4a90d9', fontSize: '0.45rem' }}>
+              <p className="label-tag" style={{ color: '#f2b33d', fontSize: '0.45rem' }}>
                 Instalar App
               </p>
               <p className="text-white font-bold" style={{ fontFamily: 'var(--font-gothic)', fontSize: '0.95rem' }}>
@@ -94,7 +94,7 @@ const PWAInstallPrompt: React.FC = () => {
           </div>
           <button
             onClick={handleDismiss}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(200,205,212,0.4)', padding: '4px' }}
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(232,224,210,0.4)', padding: '4px' }}
           >
             <i className="fas fa-times" />
           </button>
@@ -102,7 +102,7 @@ const PWAInstallPrompt: React.FC = () => {
 
         {/* Body */}
         <div className="px-5 py-4">
-          <p style={{ color: 'rgba(200,205,212,0.6)', fontSize: '0.82rem', lineHeight: 1.6, marginBottom: '1rem' }}>
+          <p style={{ color: 'rgba(232,224,210,0.6)', fontSize: '0.82rem', lineHeight: 1.6, marginBottom: '1rem' }}>
             Instala la app para acceder al arsenal completo de música sin abrir el navegador.
           </p>
 
@@ -114,8 +114,8 @@ const PWAInstallPrompt: React.FC = () => {
               { icon: 'fa-cross', text: 'Versículos diarios' },
             ].map(f => (
               <div key={f.text} className="flex items-center gap-2">
-                <i className={`fas ${f.icon} text-xs`} style={{ color: '#4a90d9', width: '14px' }} />
-                <span style={{ color: 'rgba(200,205,212,0.5)', fontSize: '0.75rem' }}>{f.text}</span>
+                <i className={`fas ${f.icon} text-xs`} style={{ color: '#f2b33d', width: '14px' }} />
+                <span style={{ color: 'rgba(232,224,210,0.5)', fontSize: '0.75rem' }}>{f.text}</span>
               </div>
             ))}
           </div>

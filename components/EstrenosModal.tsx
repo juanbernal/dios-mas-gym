@@ -110,8 +110,8 @@ const EstrenosModal: React.FC = () => {
         <div className="fixed inset-0 z-[5000] flex items-center justify-center p-4 md:p-8 font-['Poppins']" role="dialog" aria-modal="true" aria-label="Estrenos">
             <div className="absolute inset-0 bg-black/80 backdrop-blur-md" onClick={cerrar} />
 
-            <div className="relative w-full max-w-4xl max-h-full overflow-y-auto rounded-[2rem] border border-[#4a90d9]/20 bg-[#05070a] shadow-[0_0_80px_rgba(37,99,168,0.25)]">
-                <div className="absolute top-0 right-0 w-[500px] h-[500px] rounded-full -mr-64 -mt-64 pointer-events-none" style={{ background: 'radial-gradient(circle, rgba(74,144,217,0.15), transparent 70%)' }}></div>
+            <div className="relative w-full max-w-4xl max-h-full overflow-y-auto rounded-[2rem] border border-[#f2b33d]/20 bg-[#0a0908] shadow-[0_0_80px_rgba(201,138,30,0.25)]">
+                <div className="absolute top-0 right-0 w-[500px] h-[500px] rounded-full -mr-64 -mt-64 pointer-events-none" style={{ background: 'radial-gradient(circle, rgba(242,179,61,0.15), transparent 70%)' }}></div>
 
                 <button onClick={cerrar} aria-label="Cerrar" className="absolute top-4 right-4 z-20 w-11 h-11 rounded-full bg-white/10 hover:bg-white/20 border border-white/20 text-white/80 hover:text-white transition-colors">
                     <i className="fas fa-xmark text-lg"></i>
@@ -119,12 +119,12 @@ const EstrenosModal: React.FC = () => {
 
                 <div className="relative z-10 px-6 pt-10 pb-8 md:px-12 md:pt-12">
                     <div className="text-center mb-8 md:mb-10">
-                        <div className="inline-flex items-center gap-3 mb-5 px-6 py-2 rounded-full border border-[#4a90d9]/30 bg-[#4a90d9]/10">
-                            <i className="fas fa-satellite-dish text-[#4a90d9] text-xs"></i>
-                            <span className="text-[10px] font-black uppercase tracking-[0.4em] text-[#4a90d9]">{hayProximo ? 'Cuenta regresiva' : 'Recién salido'}</span>
+                        <div className="inline-flex items-center gap-3 mb-5 px-6 py-2 rounded-full border border-[#f2b33d]/30 bg-[#f2b33d]/10">
+                            <i className="fas fa-satellite-dish text-[#f2b33d] text-xs"></i>
+                            <span className="text-[10px] font-black uppercase tracking-[0.4em] text-[#f2b33d]">{hayProximo ? 'Cuenta regresiva' : 'Recién salido'}</span>
                         </div>
-                        <h2 className="font-serif italic text-4xl md:text-6xl text-white leading-none">
-                            {estrenos.length > 1 ? (hayProximo ? 'Próximos' : 'Nuevos') : (hayProximo ? 'Próximo' : 'Nuevo')} <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#4a90d9] via-[#9cc8f5] to-[#4a90d9]">{estrenos.length > 1 ? 'Estrenos' : 'Estreno'}</span>
+                        <h2 className="font-serif text-4xl md:text-6xl text-white leading-none">
+                            {estrenos.length > 1 ? (hayProximo ? 'Próximos' : 'Nuevos') : (hayProximo ? 'Próximo' : 'Nuevo')} <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#f2b33d] via-[#ffe2a3] to-[#f2b33d]">{estrenos.length > 1 ? 'Estrenos' : 'Estreno'}</span>
                         </h2>
                     </div>
 
@@ -133,36 +133,36 @@ const EstrenosModal: React.FC = () => {
                             const falta = faltante(e.fecha, ahora);
                             const d = parseFecha(e.fecha);
                             return (
-                                <div key={e.id || i} className="flex flex-col sm:flex-row gap-5 sm:gap-6 p-4 md:p-5 rounded-[1.5rem] bg-[#0a0c14] border border-[#4a90d9]/10 opacity-0 animate-fade-in-up" style={{ animationDelay: `${i * 120}ms`, animationFillMode: 'forwards' }}>
+                                <div key={e.id || i} className="flex flex-col sm:flex-row gap-5 sm:gap-6 p-4 md:p-5 rounded-[1.5rem] bg-[#0e0d0b] border border-[#f2b33d]/10 opacity-0 animate-fade-in-up" style={{ animationDelay: `${i * 120}ms`, animationFillMode: 'forwards' }}>
                                     <div className="relative w-full sm:w-44 md:w-52 shrink-0 aspect-square rounded-2xl overflow-hidden bg-white/5">
                                         {e.portada && <img src={e.portada} alt={e.nombre} className={`w-full h-full object-cover ${falta ? 'grayscale-[40%]' : ''}`} />}
-                                        <div className="absolute top-3 left-3 py-1 px-3 rounded-full bg-[#4a90d9]/90 text-[8px] font-black uppercase tracking-[0.2em] text-black">
+                                        <div className="absolute top-3 left-3 py-1 px-3 rounded-full bg-[#f2b33d]/90 text-[8px] font-black uppercase tracking-[0.2em] text-black">
                                             {!isNaN(d.getTime()) ? d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) : 'Pronto'}
                                         </div>
                                     </div>
 
                                     <div className="flex flex-col flex-1 min-w-0">
                                         <div className="text-[10px] font-black text-white/40 uppercase tracking-[0.25em] mb-1">{e.artista}</div>
-                                        <h3 className="font-serif italic text-3xl md:text-4xl text-white leading-tight mb-4 break-words">{e.nombre}</h3>
+                                        <h3 className="font-serif text-3xl md:text-4xl text-white leading-tight mb-4 break-words">{e.nombre}</h3>
 
                                         {falta ? (
                                             <div className="grid grid-cols-4 gap-2 md:gap-3 text-center mb-4">
                                                 {([['Días', falta.dias], ['Horas', falta.horas], ['Min', falta.min], ['Seg', falta.seg]] as const).map(([l, v]) => (
                                                     <div key={l} className="bg-white/[0.03] border border-white/10 py-2.5 rounded-xl">
                                                         <div className="font-serif text-2xl md:text-3xl text-white font-black" style={{ fontVariantNumeric: 'tabular-nums' }}>{String(v).padStart(2, '0')}</div>
-                                                        <div className="text-[7px] font-black uppercase tracking-[0.3em] text-[#4a90d9]">{l}</div>
+                                                        <div className="text-[7px] font-black uppercase tracking-[0.3em] text-[#f2b33d]">{l}</div>
                                                     </div>
                                                 ))}
                                             </div>
                                         ) : (
-                                            <div className="mb-4 py-3 rounded-xl bg-[#4a90d9]/15 border border-[#4a90d9]/30 text-center">
-                                                <span className="text-[10px] font-black uppercase tracking-[0.4em] text-[#4a90d9]">Ya disponible en todas las plataformas</span>
+                                            <div className="mb-4 py-3 rounded-xl bg-[#f2b33d]/15 border border-[#f2b33d]/30 text-center">
+                                                <span className="text-[10px] font-black uppercase tracking-[0.4em] text-[#f2b33d]">Ya disponible en todas las plataformas</span>
                                             </div>
                                         )}
 
                                         <div className="mt-auto flex flex-wrap items-center gap-3">
                                             {e.enlace && (
-                                                <a href={e.enlace} className="inline-flex items-center gap-2 min-h-[44px] px-6 rounded-full bg-[#4a90d9] hover:bg-white text-black text-[10px] font-black uppercase tracking-[0.2em] transition-colors">
+                                                <a href={e.enlace} className="inline-flex items-center gap-2 min-h-[44px] px-6 rounded-full bg-[#f2b33d] hover:bg-white text-black text-[10px] font-black uppercase tracking-[0.2em] transition-colors">
                                                     <i className={`fas ${falta ? 'fa-link' : 'fa-play'}`}></i>{falta ? 'Pre-Save' : 'Escuchar'}
                                                 </a>
                                             )}

@@ -41,11 +41,6 @@ const DAILY: DailyVerse[] = [
 // Índice estable por día (misma fecha local = mismo versículo para todos)
 const dayIndex = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000) % DAILY.length;
 
-const scrollToSection = (sectionId: string) => {
-  const el = document.querySelector(sectionId);
-  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-};
-
 const Hero: React.FC<HeroProps> = ({ verse: initialVerse, catalog = [], onPlaySong, onEntrenar, onAleatorio }) => {
   const navigate = useNavigate();
   const today = DAILY[dayIndex()];
@@ -90,229 +85,186 @@ const Hero: React.FC<HeroProps> = ({ verse: initialVerse, catalog = [], onPlaySo
     }
   };
 
-  // Barras del ecualizador de fondo (alturas y tiempos fijos para que no cambien en cada render)
-  const eqBars = React.useMemo(() => Array.from({ length: 72 }, (_, i) => ({
-    delay: `${((i * 37) % 17) * 0.09}s`,
-    duration: `${0.9 + ((i * 13) % 9) * 0.12}s`,
-    peak: 35 + ((i * 29) % 60),
-  })), []);
+  const playLatest = () => { if (latest && onPlaySong) onPlaySong(latest); else onAleatorio(); };
+
+  // Accesos a lo que es el sitio: música, entrenamiento, oración y letras
+  const pilares = [
+    { titulo: 'Música', texto: 'Corridos y rap con fe. Estrenos cada semana.', icon: 'fa-headphones', color: '#f2b33d', onClick: () => document.getElementById('catalogo')?.scrollIntoView({ behavior: 'smooth' }) },
+    { titulo: 'Entrena', texto: 'Rutinas para casa o gym, con tu plan semanal.', icon: 'fa-dumbbell', color: '#e5562b', onClick: () => navigate('/rutinas') },
+    { titulo: 'Ora', texto: 'Deja tu petición y ora por otros en el muro.', icon: 'fa-hands-praying', color: '#6fa8e6', onClick: () => navigate('/oracion') },
+    { titulo: 'Letras', texto: 'Canta cada barra con la letra en vivo.', icon: 'fa-microphone-lines', color: '#ffd27a', onClick: () => navigate('/buscar') },
+  ];
+
+  const cinta = ['Fe', 'Músculo', 'Corrido', 'Puro Señor Jesucristo compa', 'Diosmasgym', 'Juan 614', 'Todo lo puedo en Cristo'];
 
   return (
-    <header className="relative lg:min-h-screen overflow-hidden cinematic-grain" style={{ background: 'linear-gradient(160deg, #020d1a 0%, #071325 50%, #0b1929 100%)' }}>
+    <>
+    <header className="relative overflow-hidden polvo" style={{ background: 'radial-gradient(ellipse 90% 70% at 80% 0%, rgba(229,86,43,0.18), transparent 60%), radial-gradient(ellipse 60% 60% at 0% 100%, rgba(242,179,61,0.10), transparent 60%), #0a0908' }}>
+      {/* Sol del desierto detras de la portada */}
+      <div className="absolute pointer-events-none rounded-full hidden lg:block" style={{ width: 620, height: 620, right: '4%', top: '8%', background: 'radial-gradient(circle, rgba(242,179,61,0.22), rgba(229,86,43,0.08) 45%, transparent 70%)', filter: 'blur(10px)' }} aria-hidden="true"></div>
+      {/* Cruz gigante de fondo */}
+      <div className="absolute pointer-events-none select-none hidden md:block" style={{ left: '-3%', top: '-6%', fontFamily: 'var(--font-gothic)', fontSize: '42rem', lineHeight: 1, color: 'rgba(255,236,200,0.025)' }} aria-hidden="true">✝</div>
 
-      {/* Background elements */}
-      <div className="gradient-glow w-[600px] h-[600px] top-[-200px] right-[-100px]" style={{ background: 'radial-gradient(circle, rgba(37,99,168,0.18) 0%, transparent 70%)' }}></div>
-      <div className="gradient-glow w-[500px] h-[500px] bottom-[-100px] left-[-100px]" style={{ background: 'radial-gradient(circle, rgba(30,58,95,0.2) 0%, transparent 70%)' }}></div>
+      <div className="max-w-[1400px] mx-auto px-5 md:px-8 relative z-10">
+        <div className="grid lg:grid-cols-[1.15fr_0.85fr] gap-10 lg:gap-16 items-center pt-10 pb-14 md:pt-20 md:pb-24 lg:min-h-[calc(100vh-72px)]">
 
-      {/* Angled grid lines */}
-      <div className="absolute inset-0 pointer-events-none opacity-[0.04]"
-        style={{ backgroundImage: 'linear-gradient(0deg,rgba(74,144,217,1) 1px,transparent 1px),linear-gradient(90deg,rgba(74,144,217,1) 1px,transparent 1px)', backgroundSize: '60px 60px' }}>
-      </div>
+          {/* IZQUIERDA: mensaje */}
+          <div className="flex flex-col items-start animate-fade-in-up">
+            <span className="kicker mb-5 md:mb-7">Diosmasgym × Juan 614</span>
 
-      {/* Top accent line */}
-      <div className="absolute top-0 left-0 right-0 h-[2px]" style={{ background: 'linear-gradient(90deg, transparent, #2563a8 30%, #4a90d9 50%, #2563a8 70%, transparent)' }}></div>
+            {/* Un solo h1 para buscadores y lectores de pantalla */}
+            <h1 className="h1-gothic" aria-label="Puro Señor Jesucristo, compa" style={{ fontSize: 'clamp(3.4rem, 9.5vw, 8.6rem)', lineHeight: 0.88 }}>
+              <span aria-hidden="true" className="block text-white">Puro Señor</span>
+              <span aria-hidden="true" className="block text-white">Jesucristo,</span>
+              <span aria-hidden="true" className="block text-blue-gradient">compa.</span>
+            </h1>
 
-      {/* Ecualizador de fondo: da ritmo al hero sin quitar lectura al texto */}
-      <div
-        className="absolute bottom-0 left-0 right-0 h-40 md:h-56 flex items-end justify-center gap-[5px] md:gap-[8px] px-3 pointer-events-none z-0"
-        style={{ opacity: 0.22, WebkitMaskImage: 'linear-gradient(to top, #000 10%, transparent)', maskImage: 'linear-gradient(to top, #000 10%, transparent)' }}
-        aria-hidden="true"
-      >
-        {eqBars.map((b, i) => (
-          <div
-            key={i}
-            className="eq-bar flex-1 max-w-[14px] rounded-t-sm"
-            style={{ height: `${b.peak}%`, background: 'linear-gradient(to top, rgba(37,99,168,0.15), #4a90d9)', animationDelay: b.delay, animationDuration: b.duration }}
-          ></div>
-        ))}
-      </div>
+            <p className="mt-6 md:mt-8 max-w-xl text-[15px] md:text-lg leading-relaxed text-[#e8e0d2]/70">
+              Corridos y rap con fe, rutinas para el cuerpo y palabra para el alma.
+              Música nueva cada semana, desde Chihuahua para el mundo.
+            </p>
 
-      <div className="section-container relative z-10">
-        <div className="lg:min-h-screen flex flex-col">
-
-          {/* === MAIN CONTENT === */}
-          <div className="flex-1 flex flex-col lg:flex-row items-center justify-center gap-8 pt-8 pb-12 md:py-28">
-
-            {/* LEFT: Giant text block */}
-            <div className="w-full lg:w-[55%] flex flex-col items-start">
-
-              {/* Top label */}
-              <div className="flex items-center gap-3 mb-5 md:mb-8">
-                <div className="w-8 h-[2px]" style={{ background: '#2563a8' }}></div>
-                <span className="label-tag" style={{ color: '#4a90d9', letterSpacing: '0.4em' }}>✝ Diosmasgym · 614 ✝</span>
-                <div className="w-8 h-[2px]" style={{ background: '#2563a8' }}></div>
-              </div>
-
-              {/* Main title — split layout */}
-              <div className="mb-4">
-                {/* Un solo h1: antes eran cuatro y Google/lectores de pantalla
-                    veian cuatro titulos principales en la misma pagina. */}
-                <h1 className="h1-gothic leading-none" aria-label="Puro Señor Jesucristo compa">
-                  <span aria-hidden="true" className="block" style={{ fontSize: 'clamp(3.8rem, 12vw, 11rem)', color: 'rgba(255,255,255,0.2)', WebkitTextStroke: '1px rgba(126,184,247,0.55)' }}>
-                    PURO
-                  </span>
-                  <span aria-hidden="true" className="block text-blue-gradient" style={{ fontSize: 'clamp(3.8rem, 12vw, 11rem)', marginTop: '-0.35em', paddingTop: '0.2em' }}>
-                    SEÑOR
-                  </span>
-                  <span aria-hidden="true" className="block" style={{ fontSize: 'clamp(3rem, 9vw, 8rem)', color: '#fff', marginTop: '-0.1em' }}>
-                    JESUCRISTO
-                  </span>
-                  <span aria-hidden="true" className="block" style={{ fontSize: 'clamp(2.2rem, 5.5vw, 5rem)', color: '#7eb8f7', marginTop: '-0.05em', letterSpacing: '0.12em' }}>
-                    COMPA
-                  </span>
-                </h1>
-              </div>
-
-              {/* Tagline */}
-              <p className="text-sm mb-6 md:mb-8 max-w-md" style={{ color: 'rgba(200,205,212,0.55)', fontFamily: 'var(--font-bold)', letterSpacing: '0.1em', lineHeight: 1.8 }}>
-                FE · MÚSCULO · CORRIDO
-              </p>
-
-              {/* Ultimo estreno: lo primero que se ve, con portada y boton de escuchar */}
-              {latest && (
-                <div className="w-full max-w-xl mb-6 md:mb-8 rounded-2xl p-3 md:p-4 flex items-center gap-4 animate-fade-in-up relative overflow-hidden" style={{ background: 'linear-gradient(120deg, rgba(37,99,168,0.28), rgba(10,20,38,0.85) 60%)', border: '1px solid rgba(74,144,217,0.45)', boxShadow: '0 20px 60px rgba(37,99,168,0.25)' }}>
-                  <button type="button" onClick={() => onPlaySong && onPlaySong(latest)} className="relative flex-shrink-0 group" aria-label={`Escuchar ${latest.name}`}>
-                    <img src={latest.cover} alt={`Portada de ${latest.name}`} className="w-24 h-24 md:w-28 md:h-28 object-cover rounded-xl shadow-2xl group-hover:scale-105 transition-transform" />
-                    <span className="absolute inset-0 m-auto w-11 h-11 rounded-full bg-[#4a90d9] text-black flex items-center justify-center shadow-[0_0_25px_rgba(74,144,217,0.9)] group-hover:scale-110 transition-transform">
-                      <i className="fas fa-play text-sm ml-0.5"></i>
-                    </span>
-                  </button>
-                  <div className="min-w-0 flex-1">
-                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-500 text-white text-[9px] font-black uppercase tracking-[0.2em] mb-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>Nuevo estreno
-                    </span>
-                    <p className="text-white font-black text-lg md:text-xl leading-tight line-clamp-2">{latest.name}</p>
-                    <p className="label-tag truncate mt-1" style={{ color: 'rgba(200,205,212,0.6)' }}>{latest.artist}</p>
-                    <div className="flex items-center gap-3 mt-2">
-                      <button type="button" onClick={() => onPlaySong && onPlaySong(latest)} className="text-[10px] font-black uppercase tracking-[0.1em] text-[#7eb8f7] hover:text-white transition-colors">
-                        <i className="fas fa-headphones mr-1.5"></i>Escuchar
-                      </button>
-                      {latest.id && (
-                        <a href={`/link/${latest.id}`} className="text-[10px] font-black uppercase tracking-[0.1em] text-white/50 hover:text-white transition-colors">
-                          <i className="fas fa-share-nodes mr-1.5"></i>Plataformas
-                        </a>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* CTA Buttons */}
-              <div className="flex flex-wrap gap-3 md:gap-4">
-                <button
-                  onClick={() => { onEntrenar(); scrollToSection('#arsenal-content'); }}
-                  className="btn-primary"
-                >
-                  ▶ Explorar Arsenal
-                </button>
-                <button
-                  onClick={() => navigate('/buscar')}
-                  className="btn-secondary flex items-center gap-2"
-                >
-                  <i className="fas fa-search text-[#4a90d9]"></i>
-                  Buscar Música / Letras
-                </button>
-                <button
-                  onClick={onAleatorio}
-                  className="btn-secondary flex items-center gap-2"
-                >
-                  <i className="fas fa-shuffle text-[#4a90d9]"></i>
-                  Escuchar Música
-                </button>
-              </div>
-
-              {/* Artist logos row */}
-              <div className="hidden md:flex items-center gap-6 mt-12 pt-8" style={{ borderTop: '1px solid rgba(37,99,168,0.15)' }}>
-                <img src="/logo-diosmasgym-sm.webp" alt="Diosmasgym" loading="lazy" className="w-14 h-14 object-cover rounded-md" style={{ border: '1px solid rgba(37,99,168,0.3)', background: 'rgba(255,255,255,0.05)' }} />
-                <div style={{ width: '1px', height: '40px', background: 'rgba(37,99,168,0.3)' }}></div>
-                <img src="/logo-juan614-v2-sm.webp" alt="Juan 614" loading="lazy" className="w-14 h-14 object-cover rounded-md" style={{ border: '1px solid rgba(37,99,168,0.3)', background: 'rgba(255,255,255,0.05)' }} />
-                <div>
-                  <p className="label-tag" style={{ color: 'rgba(200,205,212,0.4)', fontSize: '0.5rem' }}>Artistas</p>
-                  <p className="label-tag" style={{ color: 'rgba(200,205,212,0.7)', fontSize: '0.55rem' }}>Diosmasgym × Juan 614</p>
-                </div>
-              </div>
+            <div className="flex flex-wrap gap-3 mt-7 md:mt-9">
+              <button onClick={playLatest} className="btn-primary">
+                <i className="fas fa-play text-[11px]"></i>
+                Escuchar lo nuevo
+              </button>
+              <button onClick={() => navigate('/rutinas')} className="btn-secondary">
+                <i className="fas fa-dumbbell text-[#f2b33d]"></i>
+                Entrenar hoy
+              </button>
+              <button onClick={onAleatorio} className="btn-secondary hidden sm:inline-flex">
+                <i className="fas fa-shuffle text-[#f2b33d]"></i>
+                Aleatorio
+              </button>
             </div>
 
-            {/* RIGHT: Verse card — new vertical design */}
-            <div className="w-full lg:w-[42%] flex flex-col gap-4">
-
-              {/* Verse card */}
-              <div
-                key={verse.r}
-                className="card-street animate-fade-in-up p-6 md:p-8"
-                style={{ borderRadius: '2px', borderLeft: '3px solid #2563a8' }}
-              >
-                {/* Header */}
-                <div className="flex items-center justify-between mb-6">
-                  <span className="label-tag" style={{ color: '#4a90d9' }}>
-                    <i className="fas fa-bible mr-2"></i>Motivación Diaria
-                  </span>
-                  <span className="label-tag px-3 py-1.5" style={{ color: 'rgba(200,205,212,0.35)', background: 'rgba(255,255,255,0.04)', borderRadius: '2px' }}>
-                    Puro Señor Jesucristo
-                  </span>
+            {/* Numeros del sitio */}
+            <dl className="flex items-center gap-6 md:gap-10 mt-9 md:mt-12 pt-7 border-t border-[#ffecc8]/10 w-full max-w-xl">
+              {[
+                { v: songCount > 0 ? songCount.toLocaleString('es-MX') : '—', l: 'Canciones' },
+                { v: '2', l: 'Artistas' },
+                { v: '360+', l: 'Rutinas' },
+              ].map(s => (
+                <div key={s.l}>
+                  <dt className="sr-only">{s.l}</dt>
+                  <dd className="font-serif text-3xl md:text-4xl text-white leading-none">{s.v}</dd>
+                  <span className="block mt-1.5 text-[10px] font-semibold uppercase tracking-[0.25em] text-white/45" style={{ fontFamily: 'var(--font-bold)' }}>{s.l}</span>
                 </div>
-
-                {/* Quote */}
-                <blockquote
-                  className="mb-6 leading-relaxed"
-                  style={{ fontFamily: 'var(--font-gothic)', fontSize: 'clamp(1.1rem, 2.5vw, 1.5rem)', color: 'rgba(255,255,255,0.9)', lineHeight: 1.5 }}
-                >
-                  "{verse.t}"
-                </blockquote>
-
-                {/* Motivation text */}
-                <p className="text-xs mb-6" style={{ color: 'rgba(200,205,212,0.5)', lineHeight: 1.7 }}>
-                  {verse.m}
-                </p>
-
-                {/* Reference */}
-                <div className="flex items-center justify-between">
-                  <span className="label-tag px-4 py-2" style={{ background: 'rgba(37,99,168,0.15)', color: '#7eb8f7', borderRadius: '2px', border: '1px solid rgba(37,99,168,0.3)' }}>
-                    {verse.r}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={onShareVerse}
-                    disabled={sharing === 'busy'}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#25d366]/15 border border-[#25d366]/40 text-[#25d366] text-[10px] font-black uppercase tracking-[0.15em] hover:bg-[#25d366] hover:text-black transition-colors disabled:opacity-60"
-                    aria-label="Compartir el versículo del día como imagen"
-                  >
-                    <i className={`fas ${sharing === 'busy' ? 'fa-spinner fa-spin' : sharing === 'done' ? 'fa-check' : 'fa-share-nodes'}`}></i>
-                    {sharing === 'done' ? 'Listo' : 'Compartir'}
-                  </button>
-                </div>
+              ))}
+              <div className="ml-auto hidden sm:flex items-center -space-x-3">
+                <img src="/logo-diosmasgym-sm.webp" alt="Diosmasgym" loading="lazy" className="w-12 h-12 rounded-full object-cover bg-[#17130d] ring-2 ring-[#0a0908]" />
+                <img src="/logo-juan614-v2-sm.webp" alt="Juan 614" loading="lazy" className="w-12 h-12 rounded-full object-cover bg-black ring-2 ring-[#0a0908]" />
               </div>
-
-
-              {/* Stats strip */}
-              <div className="hidden md:grid grid-cols-3 gap-3">
-                {[
-                  { icon: 'fa-music', label: 'Canciones', val: songCount > 0 ? songCount.toLocaleString('es-MX') : '—' },
-                  { icon: 'fa-users', label: 'Artistas', val: '2' },
-                  { icon: 'fa-cross', label: 'Fe', val: '∞' },
-                ].map((s) => (
-                  <div key={s.label} className="card-street p-4 text-center" style={{ borderRadius: '2px' }}>
-                    <i className={`fas ${s.icon} text-xl mb-2`} style={{ color: '#2563a8' }}></i>
-                    <div className="label-tag" style={{ color: '#fff', fontSize: '1.1rem', fontFamily: 'var(--font-gothic)' }}>{s.val}</div>
-                    <div className="label-tag" style={{ color: 'rgba(200,205,212,0.35)', fontSize: '0.5rem', marginTop: '4px' }}>{s.label}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            </dl>
           </div>
 
-          {/* === BOTTOM SCROLL INDICATOR === */}
-          <button
-            onClick={() => scrollToSection('#arsenal-content')}
-            className="hidden lg:flex flex-col items-center gap-2 mx-auto pb-10 opacity-30 hover:opacity-70 transition-all cursor-pointer"
-            style={{ background: 'none', border: 'none' }}
-          >
-            <span className="label-tag" style={{ color: '#fff' }}>Descubrir</span>
-            <div className="w-px h-10 mt-1" style={{ background: 'linear-gradient(to bottom, #4a90d9, transparent)' }}></div>
-          </button>
+          {/* DERECHA: ultimo estreno en grande */}
+          {latest ? (
+            <div className="relative w-full max-w-[460px] mx-auto lg:mr-0 animate-fade-in-up" style={{ animationDelay: '0.15s' }}>
+              <div className="vinyl-wrap relative">
+                <div className="vinyl-disc hidden md:block" style={{ ['--disc-accent' as any]: '#e5562b', transform: 'translateX(22%) rotate(30deg)' }} aria-hidden="true"></div>
+                <button type="button" onClick={() => onPlaySong && onPlaySong(latest)} className="relative z-10 block w-full aspect-square rounded-[1.75rem] overflow-hidden group shadow-[0_40px_100px_rgba(0,0,0,0.7)] ring-1 ring-[#ffecc8]/15" aria-label={`Escuchar ${latest.name}`}>
+                  <img src={latest.cover} alt={`Portada de ${latest.name}`} className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-700" fetchPriority="high" />
+                  <span className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent"></span>
+                  <span className="absolute top-4 left-4 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#e5562b] text-white text-[10px] font-bold uppercase tracking-[0.2em]" style={{ fontFamily: 'var(--font-bold)' }}>
+                    <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>Nuevo estreno
+                  </span>
+                  <span className="absolute left-5 right-5 bottom-5 flex items-end justify-between gap-4 text-left">
+                    <span className="min-w-0">
+                      <span className="block font-serif text-3xl md:text-[2.4rem] leading-[0.95] text-white uppercase line-clamp-2">{latest.name}</span>
+                      <span className="block mt-2 text-[11px] font-semibold uppercase tracking-[0.25em] text-[#ffd27a]" style={{ fontFamily: 'var(--font-bold)' }}>{latest.artist}</span>
+                    </span>
+                    <span className="shrink-0 w-14 h-14 md:w-16 md:h-16 rounded-full bg-[#f2b33d] text-[#120d05] flex items-center justify-center shadow-[0_10px_40px_rgba(242,179,61,0.5)] group-hover:scale-110 transition-transform">
+                      <i className="fas fa-play text-lg ml-1"></i>
+                    </span>
+                  </span>
+                </button>
+              </div>
+              <div className="relative z-10 flex items-center justify-between gap-3 mt-4 px-1">
+                <span className="text-[11px] uppercase tracking-[0.2em] text-white/45" style={{ fontFamily: 'var(--font-bold)' }}>Ya en todas las plataformas</span>
+                {latest.id && (
+                  <a href={`/link/${latest.id}`} className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#f2b33d] hover:text-white transition-colors" style={{ fontFamily: 'var(--font-bold)' }}>
+                    <i className="fas fa-share-nodes"></i>Plataformas
+                  </a>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="relative w-full max-w-[460px] mx-auto lg:mr-0 aspect-square rounded-[1.75rem] bg-white/[0.03] ring-1 ring-[#ffecc8]/10 flex items-center justify-center">
+              <img src="/logo-diosmasgym-md.webp" alt="" className="w-1/2 opacity-80" />
+            </div>
+          )}
         </div>
       </div>
     </header>
+
+    {/* CINTA CON EL LEMA */}
+    <div className="overflow-hidden py-3 -my-3">
+    <div className="cinta relative overflow-hidden bg-[#f2b33d] text-[#120d05] py-3 md:py-4 -rotate-[0.6deg] scale-[1.02] shadow-[0_10px_40px_rgba(242,179,61,0.15)]" aria-hidden="true">
+      <div className="cinta-track">
+        {[0, 1].map(k => (
+          <div key={k} className="flex items-center shrink-0">
+            {cinta.concat(cinta).map((t, i) => (
+              <span key={i} className="flex items-center font-serif uppercase text-xl md:text-2xl tracking-[0.02em] whitespace-nowrap">
+                <span className="px-5 md:px-7">{t}</span><span className="text-[#120d05]/50">✝</span>
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+    </div>
+
+    {/* VERSICULO DEL DIA + ACCESOS */}
+    <section className="relative max-w-[1400px] mx-auto px-5 md:px-8 pt-16 md:pt-24 pb-6">
+      <div key={verse.r} className="relative overflow-hidden rounded-[1.75rem] border border-[#ffecc8]/10 bg-gradient-to-br from-[#1c1710] via-[#120f0b] to-[#0d0b09] p-7 md:p-12 animate-fade-in-up">
+        <div className="absolute -right-6 -top-10 font-serif text-[14rem] leading-none text-[#f2b33d]/[0.06] select-none pointer-events-none" aria-hidden="true">“</div>
+        <div className="grid md:grid-cols-[1fr_auto] gap-8 items-end relative">
+          <div>
+            <span className="kicker"><i className="fas fa-bible"></i> Versículo del día</span>
+            <blockquote className="mt-5 text-2xl md:text-[2.4rem] leading-[1.2] text-white font-light" style={{ fontFamily: 'var(--font-bold)' }}>
+              “{verse.t.charAt(0) + verse.t.slice(1).toLowerCase()}”
+            </blockquote>
+            <p className="mt-5 text-sm md:text-base text-[#e8e0d2]/60 max-w-2xl">{verse.m}</p>
+          </div>
+          <div className="flex md:flex-col items-center md:items-end gap-3">
+            <span className="px-4 py-2 rounded-full border border-[#f2b33d]/40 text-[#ffd27a] text-xs font-semibold uppercase tracking-[0.2em]" style={{ fontFamily: 'var(--font-bold)' }}>{verse.r}</span>
+            <button
+              type="button"
+              onClick={onShareVerse}
+              disabled={sharing === 'busy'}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#25d366]/15 border border-[#25d366]/40 text-[#25d366] text-[11px] font-bold uppercase tracking-[0.15em] hover:bg-[#25d366] hover:text-black transition-colors disabled:opacity-60"
+              aria-label="Compartir el versículo del día como imagen"
+            >
+              <i className={`fas ${sharing === 'busy' ? 'fa-spinner fa-spin' : sharing === 'done' ? 'fa-check' : 'fa-share-nodes'}`}></i>
+              {sharing === 'done' ? 'Listo' : 'Compartir'}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-5 mt-5 md:mt-6">
+        {pilares.map(p => (
+          <button key={p.titulo} type="button" onClick={p.onClick} className="pilar group text-left aspect-[4/5] md:aspect-[4/4.4] ring-1 ring-[#ffecc8]/10 hover:ring-[#ffecc8]/30 transition-all">
+            <span className="absolute inset-0 -z-20 bg-[#14110d]"></span>
+            <span className="absolute inset-0 -z-10" style={{ background: `radial-gradient(circle at 85% 15%, ${p.color}40, transparent 55%), linear-gradient(160deg, ${p.color}1f, transparent 60%)` }}></span>
+            <i className={`fas ${p.icon} absolute -right-4 top-8 md:top-6 text-[7.5rem] md:text-[10rem] -z-10 opacity-[0.09] group-hover:opacity-[0.16] group-hover:-rotate-6 transition-all duration-700`} style={{ color: p.color }} aria-hidden="true"></i>
+            <span className="absolute top-4 left-4 md:top-5 md:left-5 w-11 h-11 md:w-12 md:h-12 rounded-2xl flex items-center justify-center text-[#120d05] text-base md:text-lg" style={{ background: p.color }}>
+              <i className={`fas ${p.icon}`}></i>
+            </span>
+            <span className="absolute left-4 right-4 bottom-4 md:left-6 md:right-6 md:bottom-6">
+              <span className="flex items-center justify-between">
+                <span className="font-serif uppercase text-3xl md:text-5xl text-white leading-none">{p.titulo}</span>
+                <i className="fas fa-arrow-right text-white/60 group-hover:text-white group-hover:translate-x-1 transition-all hidden md:block"></i>
+              </span>
+              <span className="block mt-2 text-xs md:text-sm text-white/65 leading-snug">{p.texto}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
+    </>
   );
 };
 

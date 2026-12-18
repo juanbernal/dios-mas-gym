@@ -30,7 +30,7 @@ class ErrorBoundary extends React.Component<Props, State> {
       return (
         <div
           className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden"
-          style={{ background: 'linear-gradient(160deg, #020d1a 0%, #071325 60%, #0b1929 100%)' }}
+          style={{ background: 'linear-gradient(160deg, #0b0a08 0%, #12100c 60%, #17130d 100%)' }}
         >
           {/* Background glow */}
           <div
@@ -65,7 +65,7 @@ class ErrorBoundary extends React.Component<Props, State> {
               Algo falló
             </h1>
 
-            <p className="mb-6" style={{ color: 'rgba(200,205,212,0.5)', fontSize: '0.9rem', lineHeight: 1.7 }}>
+            <p className="mb-6" style={{ color: 'rgba(232,224,210,0.5)', fontSize: '0.9rem', lineHeight: 1.7 }}>
               Ocurrió un error inesperado. Intenta recargar la página.
             </p>
 
@@ -78,7 +78,7 @@ class ErrorBoundary extends React.Component<Props, State> {
                   borderRadius: '2px',
                   fontFamily: 'monospace',
                   fontSize: '0.7rem',
-                  color: 'rgba(200,205,212,0.4)',
+                  color: 'rgba(232,224,210,0.4)',
                   wordBreak: 'break-word',
                 }}>
                 {this.state.error.message}
@@ -87,10 +87,10 @@ class ErrorBoundary extends React.Component<Props, State> {
 
             {/* Verse */}
             <blockquote className="mb-8 italic"
-              style={{ color: 'rgba(200,205,212,0.35)', fontSize: '0.8rem', borderLeft: '2px solid rgba(37,99,168,0.4)', paddingLeft: '1rem', textAlign: 'left' }}>
+              style={{ color: 'rgba(232,224,210,0.35)', fontSize: '0.8rem', borderLeft: '2px solid rgba(201,138,30,0.4)', paddingLeft: '1rem', textAlign: 'left' }}>
               "Todo lo puedo en Cristo que me fortalece."
               <br />
-              <span style={{ color: '#4a90d9' }}>— Filipenses 4:13</span>
+              <span style={{ color: '#f2b33d' }}>— Filipenses 4:13</span>
             </blockquote>
 
             {/* Buttons */}
@@ -114,7 +114,7 @@ class ErrorBoundary extends React.Component<Props, State> {
 
           {/* Bottom accent */}
           <div className="absolute bottom-0 left-0 right-0 h-[1px]"
-            style={{ background: 'linear-gradient(90deg, transparent, rgba(37,99,168,0.3), transparent)' }} />
+            style={{ background: 'linear-gradient(90deg, transparent, rgba(201,138,30,0.3), transparent)' }} />
         </div>
       );
     }

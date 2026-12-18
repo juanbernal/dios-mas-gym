@@ -35,28 +35,28 @@ const TestimoniosView: React.FC = () => {
   return (
     <section
       className="min-h-screen relative"
-      style={{ background: 'linear-gradient(160deg, #020d1a 0%, #071325 50%, #0b1929 100%)' }}
+      style={{ background: 'linear-gradient(160deg, #0b0a08 0%, #12100c 50%, #17130d 100%)' }}
     >
       {/* Top accent */}
       <div className="absolute top-0 left-0 right-0 h-[2px]"
-        style={{ background: 'linear-gradient(90deg, transparent, #2563a8 30%, #4a90d9 50%, #2563a8 70%, transparent)' }} />
+        style={{ background: 'linear-gradient(90deg, transparent, #c98a1e 30%, #f2b33d 50%, #c98a1e 70%, transparent)' }} />
 
       {/* BG Glow */}
       <div className="absolute pointer-events-none"
         style={{
           top: '-5%', left: '-10%',
           width: '600px', height: '600px',
-          background: 'radial-gradient(circle, rgba(37,99,168,0.1) 0%, transparent 70%)',
+          background: 'radial-gradient(circle, rgba(201,138,30,0.1) 0%, transparent 70%)',
           filter: 'blur(100px)',
         }}
       />
 
-      <div className="section-container relative z-10 py-20">
+      <div className="section-container relative z-10 py-10 md:py-16">
         {/* Back button */}
         <button
           onClick={() => navigate(-1)}
-          className="label-tag mb-10 flex items-center gap-2 hover:opacity-70 transition-opacity"
-          style={{ color: 'rgba(200,205,212,0.4)', background: 'none', border: 'none', cursor: 'pointer' }}
+          className="mb-6 flex w-fit items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-white/45 hover:text-white transition-colors"
+          style={{ fontFamily: 'var(--font-bold)' }}
         >
           <i className="fas fa-arrow-left" />
           Volver
@@ -64,14 +64,11 @@ const TestimoniosView: React.FC = () => {
 
         {/* Header */}
         <div className="mb-16 max-w-2xl">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-8 h-[2px]" style={{ background: '#2563a8' }} />
-            <span className="label-tag" style={{ color: '#4a90d9' }}>✝ Comunidad ✝</span>
-          </div>
-          <h1 className="h2-display text-white" style={{ fontSize: 'clamp(2.5rem, 7vw, 5rem)', marginBottom: '1rem' }}>
-            Testimonios
+          <span className="kicker">Comunidad</span>
+          <h1 className="font-serif uppercase text-5xl md:text-7xl text-white leading-none mt-4 mb-4">
+            Historias de <span className="text-blue-gradient">fe</span>
           </h1>
-          <p style={{ color: 'rgba(200,205,212,0.5)', lineHeight: 1.8, fontSize: '0.95rem' }}>
+          <p style={{ color: 'rgba(232,224,210,0.5)', lineHeight: 1.8, fontSize: '0.95rem' }}>
             Historias de personas cuya vida fue tocada por la música. Fe, músculo y propósito en movimiento.
           </p>
         </div>
@@ -91,7 +88,7 @@ const TestimoniosView: React.FC = () => {
               <i className="fas fa-check-circle text-green-400" />
               <div>
                 <p className="label-tag" style={{ color: '#4ade80' }}>¡Gracias por compartir!</p>
-                <p style={{ color: 'rgba(200,205,212,0.5)', fontSize: '0.85rem', marginTop: '4px' }}>
+                <p style={{ color: 'rgba(232,224,210,0.5)', fontSize: '0.85rem', marginTop: '4px' }}>
                   Tu testimonio fue enviado. Lo revisaremos y, si todo está bien, lo publicaremos aquí.
                 </p>
               </div>
@@ -100,9 +97,9 @@ const TestimoniosView: React.FC = () => {
         )}
 
         {!loading && items.length === 0 && (
-          <div className="mb-16 p-8 text-center" style={{ border: '1px dashed rgba(37,99,168,0.3)', borderRadius: '3px' }}>
-            <i className="fas fa-quote-left text-2xl mb-3" style={{ color: 'rgba(37,99,168,0.5)' }} />
-            <p style={{ color: 'rgba(200,205,212,0.55)', fontSize: '0.95rem' }}>
+          <div className="mb-16 p-8 text-center" style={{ border: '1px dashed rgba(201,138,30,0.3)', borderRadius: '3px' }}>
+            <i className="fas fa-quote-left text-2xl mb-3" style={{ color: 'rgba(201,138,30,0.5)' }} />
+            <p style={{ color: 'rgba(232,224,210,0.55)', fontSize: '0.95rem' }}>
               Aún no hay testimonios publicados. Sé el primero en compartir cómo la música impactó tu vida.
             </p>
           </div>
@@ -120,13 +117,13 @@ const TestimoniosView: React.FC = () => {
                 className="card-street h-full flex flex-col p-6"
                 style={{
                   borderRadius: '3px',
-                  borderLeft: '3px solid #2563a8',
-                  background: 'rgba(8,24,48,0.7)',
+                  borderLeft: '3px solid #c98a1e',
+                  background: 'rgba(22,19,15,0.7)',
                 }}
               >
                 {/* Quote icon */}
                 <div className="mb-4">
-                  <i className="fas fa-quote-left text-2xl" style={{ color: 'rgba(37,99,168,0.4)' }} />
+                  <i className="fas fa-quote-left text-2xl" style={{ color: 'rgba(201,138,30,0.4)' }} />
                 </div>
 
                 {/* Testimony text */}
@@ -142,11 +139,11 @@ const TestimoniosView: React.FC = () => {
                   <div
                     className="w-10 h-10 flex items-center justify-center flex-shrink-0"
                     style={{
-                      background: 'rgba(37,99,168,0.15)',
-                      border: '1px solid rgba(37,99,168,0.3)',
+                      background: 'rgba(201,138,30,0.15)',
+                      border: '1px solid rgba(201,138,30,0.3)',
                       borderRadius: '2px',
                       fontFamily: 'var(--font-gothic)',
-                      color: '#4a90d9',
+                      color: '#f2b33d',
                       fontSize: '1.1rem',
                     }}
                   >
@@ -156,7 +153,7 @@ const TestimoniosView: React.FC = () => {
                     <p className="label-tag" style={{ color: 'rgba(241,245,249,0.7)', fontSize: '0.55rem' }}>
                       {t.name}
                     </p>
-                    <p className="label-tag" style={{ color: 'rgba(200,205,212,0.3)', fontSize: '0.45rem', marginTop: '2px' }}>
+                    <p className="label-tag" style={{ color: 'rgba(232,224,210,0.3)', fontSize: '0.45rem', marginTop: '2px' }}>
                       <i className="fas fa-map-marker-alt mr-1" />
                       {t.location}
                     </p>
@@ -171,26 +168,26 @@ const TestimoniosView: React.FC = () => {
         <div
           className="p-8 text-center"
           style={{
-            background: 'rgba(8,24,48,0.6)',
-            border: '1px solid rgba(37,99,168,0.2)',
-            borderTop: '3px solid #2563a8',
+            background: 'rgba(22,19,15,0.6)',
+            border: '1px solid rgba(201,138,30,0.2)',
+            borderTop: '3px solid #c98a1e',
             borderRadius: '3px',
             backdropFilter: 'blur(16px)',
           }}
         >
           {!showForm ? (
             <>
-              <div className="label-tag mb-4" style={{ color: '#4a90d9' }}>
+              <div className="label-tag mb-4" style={{ color: '#f2b33d' }}>
                 <i className="fas fa-cross mr-2" />
                 ¿Tu vida fue impactada?
               </div>
               <h2
-                className="text-white font-bold mb-3"
-                style={{ fontFamily: 'var(--font-gothic)', fontSize: 'clamp(1.5rem, 3vw, 2.5rem)' }}
+                className="text-white mb-3 uppercase"
+                style={{ fontFamily: 'var(--font-gothic)', fontSize: 'clamp(1.8rem, 3.5vw, 3rem)' }}
               >
                 Comparte tu testimonio
               </h2>
-              <p className="mb-8" style={{ color: 'rgba(200,205,212,0.4)', fontSize: '0.9rem', maxWidth: '500px', margin: '0 auto 2rem' }}>
+              <p className="mb-8" style={{ color: 'rgba(232,224,210,0.4)', fontSize: '0.9rem', maxWidth: '500px', margin: '0 auto 2rem' }}>
                 Tu historia puede inspirar a otros. Cuéntanos cómo la música y la fe han transformado tu vida.
               </p>
               <button onClick={() => setShowForm(true)} className="btn-primary">
@@ -200,13 +197,13 @@ const TestimoniosView: React.FC = () => {
             </>
           ) : (
             <form onSubmit={handleSubmit} className="max-w-lg mx-auto text-left">
-              <div className="label-tag mb-6 text-center" style={{ color: '#4a90d9' }}>
+              <div className="label-tag mb-6 text-center" style={{ color: '#f2b33d' }}>
                 Comparte tu historia
               </div>
 
               <div className="grid grid-cols-2 gap-4 mb-4">
                 <div>
-                  <label className="label-tag block mb-2" style={{ color: 'rgba(200,205,212,0.4)', fontSize: '0.45rem' }}>
+                  <label className="label-tag block mb-2" style={{ color: 'rgba(232,224,210,0.4)', fontSize: '0.45rem' }}>
                     Tu nombre *
                   </label>
                   <input
@@ -217,14 +214,14 @@ const TestimoniosView: React.FC = () => {
                     placeholder="Tu nombre o solo tu nombre y inicial"
                     style={{
                       width: '100%', padding: '0.75rem 1rem',
-                      background: 'rgba(2,13,26,0.8)', border: '1px solid rgba(37,99,168,0.25)',
+                      background: 'rgba(11,10,8,0.8)', border: '1px solid rgba(201,138,30,0.25)',
                       borderRadius: '2px', color: '#f1f5f9', fontFamily: 'var(--font-body)',
                       fontSize: '0.9rem', outline: 'none',
                     }}
                   />
                 </div>
                 <div>
-                  <label className="label-tag block mb-2" style={{ color: 'rgba(200,205,212,0.4)', fontSize: '0.45rem' }}>
+                  <label className="label-tag block mb-2" style={{ color: 'rgba(232,224,210,0.4)', fontSize: '0.45rem' }}>
                     Ciudad / Estado
                   </label>
                   <input
@@ -234,7 +231,7 @@ const TestimoniosView: React.FC = () => {
                     placeholder="Tu ciudad o estado"
                     style={{
                       width: '100%', padding: '0.75rem 1rem',
-                      background: 'rgba(2,13,26,0.8)', border: '1px solid rgba(37,99,168,0.25)',
+                      background: 'rgba(11,10,8,0.8)', border: '1px solid rgba(201,138,30,0.25)',
                       borderRadius: '2px', color: '#f1f5f9', fontFamily: 'var(--font-body)',
                       fontSize: '0.9rem', outline: 'none',
                     }}
@@ -243,7 +240,7 @@ const TestimoniosView: React.FC = () => {
               </div>
 
               <div className="mb-6">
-                <label className="label-tag block mb-2" style={{ color: 'rgba(200,205,212,0.4)', fontSize: '0.45rem' }}>
+                <label className="label-tag block mb-2" style={{ color: 'rgba(232,224,210,0.4)', fontSize: '0.45rem' }}>
                   Tu testimonio * (mínimo 50 caracteres, sin enlaces)
                 </label>
                 <textarea
@@ -256,12 +253,12 @@ const TestimoniosView: React.FC = () => {
                   placeholder="Cuéntanos cómo la música y la fe han impactado tu vida..."
                   style={{
                     width: '100%', padding: '0.75rem 1rem',
-                    background: 'rgba(2,13,26,0.8)', border: '1px solid rgba(37,99,168,0.25)',
+                    background: 'rgba(11,10,8,0.8)', border: '1px solid rgba(201,138,30,0.25)',
                     borderRadius: '2px', color: '#f1f5f9', fontFamily: 'var(--font-body)',
                     fontSize: '0.9rem', outline: 'none', resize: 'vertical', lineHeight: 1.7,
                   }}
                 />
-                <p className="label-tag mt-1" style={{ color: 'rgba(200,205,212,0.25)', fontSize: '0.4rem' }}>
+                <p className="label-tag mt-1" style={{ color: 'rgba(232,224,210,0.25)', fontSize: '0.4rem' }}>
                   {form.text.length} caracteres
                 </p>
               </div>

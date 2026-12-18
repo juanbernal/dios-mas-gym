@@ -24,8 +24,8 @@ const CountdownUnit: React.FC<{ targetDate: string, currentTime: Date }> = ({ ta
     const diff = target.getTime() - currentTime.getTime();
     
     if (diff <= 0) return (
-        <div className="col-span-4 bg-[#4a90d9]/20 backdrop-blur-md border border-[#4a90d9]/30 p-4 rounded-xl text-center">
-            <span className="text-[10px] font-black uppercase tracking-[0.4em] text-[#4a90d9]">YA DISPONIBLE</span>
+        <div className="col-span-4 bg-[#f2b33d]/20 backdrop-blur-md border border-[#f2b33d]/30 p-4 rounded-xl text-center">
+            <span className="text-[10px] font-black uppercase tracking-[0.4em] text-[#f2b33d]">YA DISPONIBLE</span>
         </div>
     );
 
@@ -39,9 +39,9 @@ const CountdownUnit: React.FC<{ targetDate: string, currentTime: Date }> = ({ ta
     return (
         <div className="grid grid-cols-4 gap-4 text-center">
             {units.map((unit, i) => (
-                <div key={i} className="bg-[#05070a]/60 backdrop-blur-md border border-white/10 p-4 rounded-xl">
+                <div key={i} className="bg-[#0a0908]/60 backdrop-blur-md border border-white/10 p-4 rounded-xl">
                     <div className="font-serif text-2xl md:text-4xl text-white font-black mb-1">{unit.val.toString().padStart(2, '0')}</div>
-                    <div className="text-[7px] font-black uppercase tracking-[0.3em] text-[#4a90d9]">{unit.label}</div>
+                    <div className="text-[7px] font-black uppercase tracking-[0.3em] text-[#f2b33d]">{unit.label}</div>
                 </div>
             ))}
         </div>
@@ -241,40 +241,37 @@ const UpcomingReleases: React.FC = () => {
     ];
 
     return (
-        <section className="relative py-12 md:py-24 overflow-hidden bg-[#05070a] border-b border-white/5 font-['Poppins']">
-            <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-gradient-radial from-[#4a90d9]/10 to-transparent rounded-full blur-md -mr-96 -mt-96 animate-pulse"></div>
-            <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-gradient-radial from-[#4a90d9]/5 to-transparent rounded-full blur-sm -ml-64 -mb-64"></div>
+        <section className="relative py-12 md:py-24 overflow-hidden bg-[#0a0908] border-b border-white/5">
+            <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-gradient-radial from-[#f2b33d]/10 to-transparent rounded-full blur-md -mr-96 -mt-96 animate-pulse"></div>
+            <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-gradient-radial from-[#f2b33d]/5 to-transparent rounded-full blur-sm -ml-64 -mb-64"></div>
             
-            <div className="section-container relative z-10 max-w-7xl mx-auto px-6">
-                <div className="text-center mb-10 md:mb-16">
-                    <div className="inline-flex items-center gap-4 mb-6 px-8 py-3 rounded-full border border-[#4a90d9]/30 bg-[#4a90d9]/10 backdrop-blur-md shadow-[0_0_30px_rgba(37,99,168,0.15)]">
-                        <i className="fas fa-satellite-dish text-[#4a90d9]"></i>
-                        <span className="text-[11px] md:text-xs font-black uppercase tracking-[0.5em] text-[#4a90d9]">{hasUpcoming ? 'Próximos Estrenos Globales' : 'Recién Salidos'}</span>
+            <div className="section-container relative z-10">
+                <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8 md:mb-12">
+                    <div>
+                        <span className="kicker mb-4">{hasUpcoming ? 'Próximos estrenos' : 'Recién salidos'}</span>
+                        <h2 className="font-serif text-5xl md:text-7xl text-white leading-none mt-4">
+                            {hasUpcoming ? 'Próxima' : 'Nueva'} <span className="text-blue-gradient">artillería</span>
+                        </h2>
                     </div>
-                    <h2 className="font-serif italic text-5xl md:text-8xl text-white drop-shadow-[0_10px_30px_rgba(0,0,0,0.8)]">
-                        {hasUpcoming ? 'Próxima' : 'Nueva'} <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#4a90d9] via-[#9cc8f5] to-[#4a90d9] animate-gradient-x">Artillería</span>
-                    </h2>
-                    <div className="mt-8 flex justify-center items-center gap-4 text-white/30 text-[10px] md:text-xs uppercase tracking-[0.3em] font-black">
-                        <span className="w-16 h-px bg-white/20"></span>
-                        {hasUpcoming ? 'Radar de Inteligencia Activado' : 'Ya disponible en todas las plataformas'}
-                        <span className="w-16 h-px bg-white/20"></span>
-                    </div>
+                    <p className="text-sm text-white/50 md:text-right md:max-w-xs">
+                        {hasUpcoming ? 'Lo que viene: activa el aviso y escúchalo el día que salga.' : 'Ya disponible en todas las plataformas.'}
+                    </p>
                 </div>
 
                 <div className="flex md:grid md:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 overflow-x-auto snap-x snap-mandatory -mx-6 px-6 md:mx-0 md:px-0 pb-2 md:pb-0 md:overflow-visible">
                     {releases.map((release, index) => {
                         const released = releaseTime(release.releaseDate) <= currentTime.getTime();
                         return (
-                        <div key={index} className="flex flex-col shrink-0 w-[72%] snap-center md:w-auto bg-[#0a0c14] border border-[#4a90d9]/10 rounded-[2rem] overflow-hidden group hover:border-[#4a90d9]/40 transition-all duration-500 opacity-0 animate-fade-in-up" style={{ animationDelay: `${index * 150}ms`, animationFillMode: 'forwards' }}>
+                        <div key={index} className="flex flex-col shrink-0 w-[72%] snap-center md:w-auto bg-[#0e0d0b] border border-[#f2b33d]/10 rounded-[2rem] overflow-hidden group hover:border-[#f2b33d]/40 transition-all duration-500 opacity-0 animate-fade-in-up" style={{ animationDelay: `${index * 150}ms`, animationFillMode: 'forwards' }}>
                             <div className="relative aspect-square w-full overflow-hidden">
                                 <img loading="lazy" 
                                     src={release.coverImageUrl || 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=2070&auto=format&fit=crop'} 
                                     alt={release.name}
                                     className={`w-full h-full object-cover transition-all duration-1000 group-hover:scale-110 group-hover:grayscale-0 group-hover:opacity-100 ${released ? 'opacity-90' : 'grayscale opacity-60'}`}
                                 />
-                                <div className="absolute inset-0 bg-gradient-to-t from-[#05070a] via-transparent to-transparent"></div>
+                                <div className="absolute inset-0 bg-gradient-to-t from-[#0a0908] via-transparent to-transparent"></div>
                                 <div className="absolute top-4 left-4">
-                                    <div className="inline-block py-1.5 px-4 bg-[#4a90d9]/90 backdrop-blur-md rounded-full text-[8px] font-black uppercase tracking-[0.2em] text-black shadow-lg">
+                                    <div className="inline-block py-1.5 px-4 bg-[#f2b33d]/90 backdrop-blur-md rounded-full text-[8px] font-black uppercase tracking-[0.2em] text-black shadow-lg">
                                         {(() => {
                                             let d = new Date(release.releaseDate.includes('T') ? release.releaseDate : release.releaseDate + 'T00:00:00');
                                             if (isNaN(d.getTime())) d = new Date(release.releaseDate);
@@ -288,7 +285,7 @@ const UpcomingReleases: React.FC = () => {
                             </div>
 
                             <div className="p-6 flex flex-col flex-1">
-                                <h3 className="font-serif italic text-2xl text-white mb-1 line-clamp-1 group-hover:text-[#4a90d9] transition-colors">
+                                <h3 className="font-serif text-2xl text-white mb-1 line-clamp-1 group-hover:text-[#f2b33d] transition-colors">
                                     {release.name}
                                 </h3>
                                 <div className="text-[10px] font-black text-white/40 mb-4 uppercase tracking-[0.2em] line-clamp-1">
@@ -302,7 +299,7 @@ const UpcomingReleases: React.FC = () => {
                                             target="_blank"
                                             rel="noreferrer"
                                             aria-label={`${released ? 'Escuchar' : 'Pre-guardar'} ${release.name}`}
-                                            className="inline-flex items-center min-h-[44px] py-2 pr-3 text-[9px] font-black uppercase tracking-[0.2em] text-[#4a90d9] hover:text-white transition-colors"
+                                            className="inline-flex items-center min-h-[44px] py-2 pr-3 text-[9px] font-black uppercase tracking-[0.2em] text-[#f2b33d] hover:text-white transition-colors"
                                         >
                                             <i className={`fas ${released ? 'fa-play' : 'fa-link'} mr-1.5`}></i> {released ? 'Escuchar' : 'Pre-Save'}
                                         </a>
@@ -312,7 +309,7 @@ const UpcomingReleases: React.FC = () => {
                                             type="button"
                                             onClick={onNotify}
                                             disabled={push.busy}
-                                            className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-full text-[9px] font-black uppercase tracking-[0.15em] transition-colors ${push.isSubscribed ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/40' : 'bg-[#4a90d9] text-black hover:bg-white'}`}
+                                            className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-full text-[9px] font-black uppercase tracking-[0.15em] transition-colors ${push.isSubscribed ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/40' : 'bg-[#f2b33d] text-black hover:bg-white'}`}
                                         >
                                             <i className={`fas ${push.busy ? 'fa-spinner fa-spin' : push.isSubscribed ? 'fa-check' : 'fa-bell'}`}></i>
                                             {push.isSubscribed ? 'Te avisamos' : 'Avísame'}
@@ -337,7 +334,7 @@ const UpcomingReleases: React.FC = () => {
                 </div>
 
                 {notifyMsg && (
-                    <p role="status" className="mt-6 text-center text-xs text-[#7eb8f7]">{notifyMsg}</p>
+                    <p role="status" className="mt-6 text-center text-xs text-[#ffd27a]">{notifyMsg}</p>
                 )}
             </div>
             <style>{`

@@ -61,10 +61,10 @@ const Figura: React.FC<{ alto: number; formas: Forma[]; label: string; activos: 
         key={`${espejo ? 'd' : 'i'}${i}`}
         d={f.d}
         transform={espejo ? 'translate(200,0) scale(-1,1)' : undefined}
-        fill={on ? '#4a90d9' : hv ? 'rgba(126,184,247,0.35)' : 'rgba(255,255,255,0.09)'}
-        stroke={on ? '#9cc8f5' : 'rgba(255,255,255,0.18)'}
+        fill={on ? '#f2b33d' : hv ? 'rgba(255,210,122,0.35)' : 'rgba(255,255,255,0.09)'}
+        stroke={on ? '#ffe2a3' : 'rgba(255,255,255,0.18)'}
         strokeWidth="1"
-        style={{ cursor: onPick ? 'pointer' : undefined, transition: 'fill .25s, stroke .25s', filter: on ? 'drop-shadow(0 0 6px rgba(74,144,217,0.8))' : undefined }}
+        style={{ cursor: onPick ? 'pointer' : undefined, transition: 'fill .25s, stroke .25s', filter: on ? 'drop-shadow(0 0 6px rgba(242,179,61,0.8))' : undefined }}
         onMouseEnter={() => setHover(f.m)}
         onMouseLeave={() => setHover(null)}
         onClick={onPick ? () => onPick(f.m) : undefined}

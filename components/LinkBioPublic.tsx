@@ -7,7 +7,7 @@ import { useAnalytics } from '../hooks/useAnalytics';
 
 const ARTIST_CONFIG = {
   diosmasgym: {
-    primaryColor: '#4a90d9',
+    primaryColor: '#f2b33d',
     accentColor: '#d6b06a',
     socialLinks: {
       instagram: 'https://instagram.com/diosmasgym',
@@ -18,7 +18,7 @@ const ARTIST_CONFIG = {
   },
   juan614: {
     primaryColor: '#c5a059',
-    accentColor: '#4a90d9',
+    accentColor: '#f2b33d',
     socialLinks: {
       instagram: 'https://instagram.com/juan614oficial',
       spotify: 'https://open.spotify.com/intl-es/artist/0vEKa5AOcBkQVXNfGb2FNh',
@@ -157,7 +157,7 @@ const LinkBioPublic: React.FC = () => {
     const currentSong = recentSongs[currentSongIndex] || null;
 
     if (!data || !data.profile) return (
-        <div className="min-h-screen bg-[#05070a] text-white flex items-center justify-center p-8 text-center font-['Poppins']">
+        <div className="min-h-screen bg-[#0a0908] text-white flex items-center justify-center p-8 text-center font-['Poppins']">
             <div>
                 {/* Skeleton loading */}
                 <div className="mb-6">
@@ -175,7 +175,7 @@ const LinkBioPublic: React.FC = () => {
     );
 
     return (
-        <div className="min-h-screen bg-[#05070a] text-white font-['Poppins'] relative overflow-x-hidden">
+        <div className="min-h-screen bg-[#0a0908] text-white font-['Poppins'] relative overflow-x-hidden">
             {/* Background elements con colores dinámicos */}
             <div className="fixed top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full blur-[120px] pointer-events-none opacity-10" style={{backgroundColor: config.primaryColor}}></div>
             <div className="fixed bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full blur-[120px] pointer-events-none opacity-10" style={{backgroundColor: config.accentColor}}></div>
