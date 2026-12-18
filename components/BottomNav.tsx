@@ -40,10 +40,10 @@ const BottomNav: React.FC<BottomNavProps> = ({ currentView, changeView }) => {
       isActive: location.pathname === '/rutinas',
     },
     {
-      label: 'Oración',
-      icon: 'fa-hands-praying',
-      action: () => navigate('/oracion'),
-      isActive: location.pathname === '/oracion',
+      label: 'Tienda',
+      icon: 'fa-shirt',
+      action: () => navigate('/tienda'),
+      isActive: location.pathname === '/tienda',
     },
   ];
 
