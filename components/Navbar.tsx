@@ -8,7 +8,7 @@ interface NavbarProps {
 }
 
 const Navbar: React.FC<NavbarProps> = ({ currentView, changeView }) => {
-  const LOGO_URL = "/logo-diosmasgym-sm.webp";
+  const LOGO_URL = "/logo-diosmasgym-md.webp";
   const navigate = useNavigate();
   const location = useLocation();
   const [navSearch, setNavSearch] = useState('');
@@ -42,7 +42,7 @@ const Navbar: React.FC<NavbarProps> = ({ currentView, changeView }) => {
           >
             <img
               src={LOGO_URL}
-              className="h-9 w-9 md:h-10 md:w-10 object-contain group-hover:scale-105 transition-transform"
+              className="h-12 w-11 object-cover group-hover:scale-105 transition-transform"
               alt=""
               width="40"
               height="40"
@@ -84,7 +84,7 @@ const Navbar: React.FC<NavbarProps> = ({ currentView, changeView }) => {
               type="text"
               value={navSearch}
               onChange={(e) => setNavSearch(e.target.value)}
-              placeholder="Buscar canción, letra..."
+              placeholder="Buscar canción…"
               aria-label="Buscar canciones y letras"
               enterKeyHint="search"
               className="w-40 sm:w-48 md:w-44 lg:w-60 bg-white/[0.05] hover:bg-white/[0.08] focus:bg-black/70 text-[13px] text-white placeholder:text-white/40 pl-9 pr-3 py-2.5 rounded-full border border-[#ffecc8]/10 focus:border-[#f2b33d]/60 focus:outline-none transition-all"

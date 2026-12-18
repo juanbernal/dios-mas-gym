@@ -63,6 +63,17 @@ const Hero: React.FC<HeroProps> = ({ verse: initialVerse, catalog = [], onPlaySo
     r: apiText || today.t ? today.r : fallback.r,
     m: apiText || today.t ? today.m : fallback.m,
   };
+  // Texto para leer en pantalla: los guardados en MAYUSCULAS se pasan a oracion,
+  // y siempre se escriben con mayuscula los nombres de Dios (dios -> Dios).
+  const NOMBRES_DIVINOS = ['dios', 'señor', 'jehová', 'jesucristo', 'jesús', 'cristo', 'espíritu santo'];
+  const verseLeible = (() => {
+    let t = apiText ? apiText.trim() : verse.t.toLowerCase();
+    t = t.charAt(0).toUpperCase() + t.slice(1);
+    for (const n of NOMBRES_DIVINOS) {
+      t = t.replace(new RegExp(`(^|[^\\p{L}])(${n})(?=[^\\p{L}]|$)`, 'giu'), (_m, pre, w) => pre + w.split(' ').map((x: string) => x.charAt(0).toUpperCase() + x.slice(1)).join(' '));
+    }
+    return t;
+  })();
 
   // Ultimo estreno real del catalogo (el mas reciente con portada y enlace)
   const latest = React.useMemo(() => {
@@ -217,19 +228,19 @@ const Hero: React.FC<HeroProps> = ({ verse: initialVerse, catalog = [], onPlaySo
     </div>
 
     {/* VERSICULO DEL DIA + ACCESOS */}
-    <section className="relative max-w-[1400px] mx-auto px-5 md:px-8 pt-16 md:pt-24 pb-6">
+    <section className="relative max-w-[1400px] mx-auto px-5 md:px-8 pt-10 md:pt-20 pb-6">
       <div key={verse.r} className="relative overflow-hidden rounded-[1.75rem] border border-[#ffecc8]/10 bg-gradient-to-br from-[#1c1710] via-[#120f0b] to-[#0d0b09] p-7 md:p-12 animate-fade-in-up">
-        <div className="absolute -right-6 -top-10 font-serif text-[14rem] leading-none text-[#f2b33d]/[0.06] select-none pointer-events-none" aria-hidden="true">“</div>
+        <i className="fas fa-quote-left absolute right-6 top-6 md:right-10 md:top-8 text-6xl md:text-8xl text-[#f2b33d]/[0.07] select-none pointer-events-none" aria-hidden="true"></i>
         <div className="grid md:grid-cols-[1fr_auto] gap-8 items-end relative">
           <div>
             <span className="kicker"><i className="fas fa-bible"></i> Versículo del día</span>
             <blockquote className="mt-5 text-2xl md:text-[2.4rem] leading-[1.2] text-white font-light" style={{ fontFamily: 'var(--font-bold)' }}>
-              “{verse.t.charAt(0) + verse.t.slice(1).toLowerCase()}”
+              “{verseLeible}”
             </blockquote>
             <p className="mt-5 text-sm md:text-base text-[#e8e0d2]/60 max-w-2xl">{verse.m}</p>
           </div>
           <div className="flex md:flex-col items-center md:items-end gap-3">
-            <span className="px-4 py-2 rounded-full border border-[#f2b33d]/40 text-[#ffd27a] text-xs font-semibold uppercase tracking-[0.2em]" style={{ fontFamily: 'var(--font-bold)' }}>{verse.r}</span>
+            <span className="whitespace-nowrap px-4 py-2 rounded-full border border-[#f2b33d]/40 text-[#ffd27a] text-xs font-semibold uppercase tracking-[0.14em]" style={{ fontFamily: 'var(--font-bold)' }}>{verse.r}</span>
             <button
               type="button"
               onClick={onShareVerse}

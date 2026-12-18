@@ -36,7 +36,7 @@ const Footer: React.FC = () => {
           {/* Marca */}
           <div>
             <div className="flex items-center gap-4">
-              <img src="/logo-diosmasgym-sm.webp" alt="Diosmasgym" loading="lazy" className="w-16 h-16 object-contain" />
+              <img src="/logo-diosmasgym-md.webp" alt="Diosmasgym" loading="lazy" className="w-14 h-16 object-cover" />
               <img src="/logo-juan614-v2-sm.webp" alt="Juan 614" loading="lazy" className="w-14 h-14 rounded-full object-cover bg-black" />
             </div>
             <p className="mt-6 font-serif uppercase text-4xl md:text-5xl text-white leading-[0.95]">
