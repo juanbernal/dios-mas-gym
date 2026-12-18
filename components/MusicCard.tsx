@@ -176,3 +176,69 @@ const MusicCard: React.FC<MusicCardProps> = ({ item, onPlay }) => {
 };
 
 export default MusicCard;
+
+// Fila compacta para listas largas (Buscar / Letras): portada, nombre y acciones en una sola linea
+export const CancionFila: React.FC<MusicCardProps & { numero?: number }> = ({ item, onPlay, numero }) => {
+  const [copied, setCopied] = useState(false);
+  const navigate = useNavigate();
+  const hasLyrics = !!(item.lyrics && item.lyrics.trim().length > 0);
+  const lyricsSlug = item.id || generateSlug(`${item.artist}-${item.name}`);
+  const year = item.date ? String(item.date).slice(0, 4) : '';
+
+  const handleShare = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const url = `${window.location.origin}/link/${item.id}`;
+    try {
+      if (navigator.share) await navigator.share({ title: `${item.name} - ${item.artist}`, text: `Escucha "${item.name}" de ${item.artist} 🙏`, url });
+      else { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); }
+    } catch (_) {}
+  };
+
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={onPlay}
+      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPlay(); } }}
+      className="group flex items-center gap-3 md:gap-4 p-2 md:p-2.5 pr-2 md:pr-4 rounded-2xl hover:bg-white/[0.05] transition-colors cursor-pointer"
+      aria-label={`Escuchar ${item.name} de ${item.artist}`}
+    >
+      {numero !== undefined && (
+        <span className="hidden sm:block w-6 text-right text-sm tabular-nums text-white/35 group-hover:text-[#f2b33d]" style={{ fontFamily: 'var(--font-bold)' }}>{numero}</span>
+      )}
+      <span className="relative shrink-0 w-14 h-14 md:w-16 md:h-16 rounded-xl overflow-hidden bg-white/5">
+        {item.cover && <img src={item.cover} alt="" loading="lazy" className="w-full h-full object-cover" />}
+        <span className="absolute inset-0 flex items-center justify-center bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity">
+          <i className="fas fa-play text-white text-sm ml-0.5"></i>
+        </span>
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] md:text-base font-semibold text-white truncate group-hover:text-[#ffd27a] transition-colors">{item.name}</span>
+        <span className="block mt-0.5 text-xs text-white/50 truncate">
+          {item.artist}{item.type ? ` · ${item.type}` : ''}{year ? ` · ${year}` : ''}
+        </span>
+      </span>
+      {hasLyrics && (
+        <button
+          type="button"
+          onClick={e => { e.stopPropagation(); navigate(`/letra/${lyricsSlug}`); }}
+          className="tap-compact shrink-0 hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#f2b33d]/35 text-[#ffd27a] text-[11px] font-semibold uppercase tracking-[0.12em] hover:bg-[#f2b33d] hover:text-[#120d05] transition-colors"
+          style={{ fontFamily: 'var(--font-bold)' }}
+        >
+          <i className="fas fa-file-lines text-[10px]"></i>Letra
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={handleShare}
+        aria-label={`Compartir ${item.name}`}
+        className="shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-white/45 hover:text-white hover:bg-white/10 transition-colors"
+      >
+        <i className={`fas ${copied ? 'fa-check text-[#4ade80]' : 'fa-share-nodes'} text-sm`}></i>
+      </button>
+      <span className="shrink-0 w-10 h-10 rounded-full bg-[#f2b33d] text-[#120d05] flex items-center justify-center shadow-[0_6px_20px_rgba(242,179,61,0.25)] group-hover:scale-105 transition-transform">
+        <i className="fas fa-play text-xs ml-0.5"></i>
+      </span>
+    </div>
+  );
+};

@@ -51,12 +51,12 @@ const TestimoniosView: React.FC = () => {
         }}
       />
 
-      <div className="section-container relative z-10 py-20">
+      <div className="section-container relative z-10 py-10 md:py-16">
         {/* Back button */}
         <button
           onClick={() => navigate(-1)}
-          className="label-tag mb-10 flex items-center gap-2 hover:opacity-70 transition-opacity"
-          style={{ color: 'rgba(232,224,210,0.4)', background: 'none', border: 'none', cursor: 'pointer' }}
+          className="mb-6 flex w-fit items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-white/45 hover:text-white transition-colors"
+          style={{ fontFamily: 'var(--font-bold)' }}
         >
           <i className="fas fa-arrow-left" />
           Volver
@@ -64,12 +64,9 @@ const TestimoniosView: React.FC = () => {
 
         {/* Header */}
         <div className="mb-16 max-w-2xl">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-8 h-[2px]" style={{ background: '#c98a1e' }} />
-            <span className="label-tag" style={{ color: '#f2b33d' }}>✝ Comunidad ✝</span>
-          </div>
-          <h1 className="h2-display text-white" style={{ fontSize: 'clamp(2.5rem, 7vw, 5rem)', marginBottom: '1rem' }}>
-            Testimonios
+          <span className="kicker">Comunidad</span>
+          <h1 className="font-serif uppercase text-5xl md:text-7xl text-white leading-none mt-4 mb-4">
+            Historias de <span className="text-blue-gradient">fe</span>
           </h1>
           <p style={{ color: 'rgba(232,224,210,0.5)', lineHeight: 1.8, fontSize: '0.95rem' }}>
             Historias de personas cuya vida fue tocada por la música. Fe, músculo y propósito en movimiento.
@@ -185,8 +182,8 @@ const TestimoniosView: React.FC = () => {
                 ¿Tu vida fue impactada?
               </div>
               <h2
-                className="text-white font-bold mb-3"
-                style={{ fontFamily: 'var(--font-gothic)', fontSize: 'clamp(1.5rem, 3vw, 2.5rem)' }}
+                className="text-white mb-3 uppercase"
+                style={{ fontFamily: 'var(--font-gothic)', fontSize: 'clamp(1.8rem, 3.5vw, 3rem)' }}
               >
                 Comparte tu testimonio
               </h2>

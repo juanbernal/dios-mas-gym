@@ -278,10 +278,10 @@ const TiendaView: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#0a0908]">
-      <header className="max-w-[1400px] mx-auto px-5 md:px-16 pt-10 md:pt-16 pb-8 flex flex-col md:flex-row md:items-end justify-between gap-6">
+      <header className="max-w-[1400px] mx-auto px-5 md:px-8 pt-10 md:pt-16 pb-8 flex flex-col md:flex-row md:items-end justify-between gap-6">
         <div>
-          <p className="text-[10px] font-black uppercase tracking-[0.35em] text-[#f2b33d] mb-3">Merch oficial</p>
-          <h1 className="text-4xl md:text-6xl font-black text-white leading-[0.95] tracking-tight">Vístete con<br className="hidden md:block" /> propósito</h1>
+          <span className="kicker">Merch oficial · La Armadura</span>
+          <h1 className="font-serif uppercase text-5xl md:text-7xl text-white leading-[0.95] mt-4">Vístete con<br className="hidden md:block" /> <span className="text-blue-gradient">propósito</span></h1>
           <p className="text-white/55 text-sm md:text-base mt-4 max-w-lg">Gorras y ropa oficial de Diosmasgym. Cada pieza se hace bajo pedido y se envía a todo México.</p>
         </div>
         <button onClick={() => setPanel('carrito')} className="self-start md:self-auto inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 text-white text-sm font-bold">
@@ -290,7 +290,7 @@ const TiendaView: React.FC = () => {
         </button>
       </header>
 
-      <section className="max-w-[1400px] mx-auto px-5 md:px-16 pb-24">
+      <section className="max-w-[1400px] mx-auto px-5 md:px-8 pb-24">
         {productos === null ? (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6">
             {[0, 1, 2, 3].map(i => <div key={i} className="aspect-[4/5] rounded-3xl bg-white/[0.04] animate-pulse" />)}
@@ -298,7 +298,7 @@ const TiendaView: React.FC = () => {
         ) : productos.length === 0 ? (
           <div className="rounded-[2rem] border border-white/10 bg-gradient-to-br from-[#f2b33d]/10 to-transparent p-10 md:p-16 text-center">
             <i className="fas fa-shirt text-5xl text-[#f2b33d]/40 mb-5 block"></i>
-            <h2 className="text-2xl md:text-3xl font-black text-white mb-2">{errorCarga ? 'Tienda no disponible' : 'Muy pronto'}</h2>
+            <h2 className="font-serif uppercase text-3xl md:text-5xl text-white mb-3">{errorCarga ? 'Tienda no disponible' : 'Muy pronto'}</h2>
             <p className="text-white/55 text-sm max-w-md mx-auto mb-6">{errorCarga || 'Estamos preparando la primera colección de gorras y playeras oficiales. Síguenos en redes para enterarte del lanzamiento.'}</p>
             <button onClick={() => navigate('/')} className="px-6 py-3 rounded-xl bg-white text-black font-black text-xs uppercase tracking-[0.15em]">Escuchar la música</button>
           </div>

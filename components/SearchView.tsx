@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import MusicCard from './MusicCard';
+import { CancionFila } from './MusicCard';
 import { MusicItem } from '../types';
 import { fetchSavedLyrics } from '../services/musicService';
 
@@ -133,67 +133,44 @@ const SearchView: React.FC<SearchViewProps> = ({ catalog, onPlaySong }) => {
         }}
       />
 
-      <div className="section-container relative z-10 py-20">
+      <div className="section-container relative z-10 py-10 md:py-16 max-w-[1100px]">
 
         {/* === HEADER === */}
-        <div className="mb-12">
+        <div className="mb-8 md:mb-10">
           <button
             onClick={() => navigate(-1)}
-            className="label-tag mb-6 flex items-center gap-2 hover:opacity-70 transition-opacity"
-            style={{ color: 'rgba(232,224,210,0.4)', background: 'none', border: 'none', cursor: 'pointer' }}
+            className="mb-6 flex w-fit items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-white/45 hover:text-white transition-colors"
+            style={{ fontFamily: 'var(--font-bold)' }}
           >
             <i className="fas fa-arrow-left" />
             Volver
           </button>
-
-          <div className="flex items-center gap-3 mb-4">
-            <div className="w-8 h-[2px]" style={{ background: '#c98a1e' }} />
-            <span className="label-tag" style={{ color: '#f2b33d' }}>✝ Arsenal Musical ✝</span>
-          </div>
-
-          <h1 className="h2-display text-white" style={{ fontSize: 'clamp(2.5rem, 7vw, 5rem)', marginBottom: '0.5rem' }}>
-            Buscar Música
+          <span className="kicker block">Canciones y letras</span>
+          <h1 className="font-serif uppercase text-5xl md:text-7xl text-white leading-none mt-4">
+            Busca tu <span className="text-blue-gradient">canción</span>
           </h1>
-          <p className="label-tag" style={{ color: 'rgba(232,224,210,0.35)', letterSpacing: '0.25em' }}>
-            {isCatalogLoading ? 'Cargando catálogo…' : `${catalog.length} canciones disponibles`}
+          <p className="mt-3 text-sm text-white/50">
+            {isCatalogLoading ? 'Cargando catálogo…' : `${catalog.length} canciones de Diosmasgym y Juan 614. Busca por nombre o por una frase de la letra.`}
           </p>
         </div>
 
         {/* === SEARCH INPUT === */}
-        <div className="relative mb-8">
-          <div
-            className="flex items-center gap-4 px-6 py-4"
-            style={{
-              background: 'rgba(22,19,15,0.8)',
-              border: '1px solid rgba(201,138,30,0.25)',
-              borderRadius: '3px',
-              backdropFilter: 'blur(16px)',
-            }}
-          >
-            <i className="fas fa-search text-lg flex-shrink-0" style={{ color: '#f2b33d' }} />
+        <div className="relative mb-5">
+          <div className="flex items-center gap-3 px-5 py-3.5 rounded-full bg-white/[0.05] border border-[#ffecc8]/12 focus-within:border-[#f2b33d]/60 transition-colors">
+            <i className="fas fa-search text-base flex-shrink-0 text-[#f2b33d]" />
             <input
               type="text"
               value={query}
               onChange={e => setQuery(e.target.value)}
-              placeholder="Buscar por título, artista, álbum o letra..."
+              placeholder="Título, artista o una frase de la letra…"
               aria-label="Buscar por título, artista, álbum o letra"
               enterKeyHint="search"
               autoFocus
-              style={{
-                flex: 1,
-                background: 'transparent',
-                border: 'none',
-                outline: 'none',
-                color: '#f1f5f9',
-                fontFamily: 'var(--font-body)',
-                fontSize: '1rem',
-              }}
+              className="sin-borde flex-1 min-w-0 bg-transparent border-0 outline-none text-white text-base placeholder:text-white/35"
+              style={{ boxShadow: 'none' }}
             />
             {query && (
-              <button
-                onClick={() => setQuery('')}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(232,224,210,0.4)' }}
-              >
+              <button onClick={() => setQuery('')} className="text-white/40 hover:text-white" aria-label="Borrar búsqueda">
                 <i className="fas fa-times" />
               </button>
             )}
@@ -201,101 +178,41 @@ const SearchView: React.FC<SearchViewProps> = ({ catalog, onPlaySong }) => {
         </div>
 
         {/* === FILTERS === */}
-        <div className="flex flex-wrap gap-3 mb-10">
-          {/* Artist filter */}
-          <div className="flex items-center gap-2">
-            <span className="label-tag" style={{ color: 'rgba(232,224,210,0.3)', fontSize: '0.5rem' }}>ARTISTA:</span>
-            {([
-              { val: 'all', label: 'Todos' },
-              { val: 'diosmasgym', label: 'Diosmasgym' },
-              { val: 'juan614', label: 'Juan 614' },
-            ] as { val: ArtistFilter; label: string }[]).map(opt => (
-              <button
-                key={opt.val}
-                onClick={() => setArtistFilter(opt.val)}
-                className="label-tag px-3 py-1.5 transition-all"
-                style={{
-                  background: artistFilter === opt.val ? 'rgba(201,138,30,0.3)' : 'rgba(22,19,15,0.6)',
-                  border: `1px solid ${artistFilter === opt.val ? '#f2b33d' : 'rgba(201,138,30,0.2)'}`,
-                  color: artistFilter === opt.val ? '#ffd27a' : 'rgba(232,224,210,0.4)',
-                  borderRadius: '2px',
-                  cursor: 'pointer',
-                  fontSize: '0.5rem',
-                }}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Type filter */}
-          {availableTypes.length > 0 && (
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="label-tag" style={{ color: 'rgba(232,224,210,0.3)', fontSize: '0.5rem' }}>TIPO:</span>
-              <button
-                onClick={() => setTypeFilter('all')}
-                className="label-tag px-3 py-1.5 transition-all"
-                style={{
-                  background: typeFilter === 'all' ? 'rgba(201,138,30,0.3)' : 'rgba(22,19,15,0.6)',
-                  border: `1px solid ${typeFilter === 'all' ? '#f2b33d' : 'rgba(201,138,30,0.2)'}`,
-                  color: typeFilter === 'all' ? '#ffd27a' : 'rgba(232,224,210,0.4)',
-                  borderRadius: '2px', cursor: 'pointer', fontSize: '0.5rem',
-                }}
-              >
-                Todos
-              </button>
+        <div className="flex items-center gap-2 mb-8 overflow-x-auto scrollbar-none -mx-5 px-5 md:mx-0 md:px-0 md:flex-wrap" style={{ fontFamily: 'var(--font-bold)' }}>
+          {([
+            { val: 'all', label: 'Todos' },
+            { val: 'diosmasgym', label: 'Diosmasgym' },
+            { val: 'juan614', label: 'Juan 614' },
+          ] as { val: ArtistFilter; label: string }[]).map(opt => (
+            <button key={opt.val} onClick={() => setArtistFilter(opt.val)} className={`px-4 py-2 rounded-full text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors ${artistFilter === opt.val ? 'bg-[#f2b33d] text-[#120d05]' : 'bg-white/[0.05] text-white/60 hover:text-white hover:bg-white/[0.09]'}`}>
+              {opt.label}
+            </button>
+          ))}
+          {availableTypes.length > 1 && (
+            <>
+              <span className="w-px h-6 bg-white/10 mx-1 shrink-0" />
+              <button onClick={() => setTypeFilter('all')} className={`px-4 py-2 rounded-full text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors ${typeFilter === 'all' ? 'bg-[#f2b33d] text-[#120d05]' : 'bg-white/[0.05] text-white/60 hover:text-white hover:bg-white/[0.09]'}`}>Todo tipo</button>
               {availableTypes.map(type => (
-                <button
-                  key={type}
-                  onClick={() => setTypeFilter(type)}
-                  className="label-tag px-3 py-1.5 transition-all"
-                  style={{
-                    background: typeFilter === type ? 'rgba(201,138,30,0.3)' : 'rgba(22,19,15,0.6)',
-                    border: `1px solid ${typeFilter === type ? '#f2b33d' : 'rgba(201,138,30,0.2)'}`,
-                    color: typeFilter === type ? '#ffd27a' : 'rgba(232,224,210,0.4)',
-                    borderRadius: '2px', cursor: 'pointer', fontSize: '0.5rem',
-                  }}
-                >
+                <button key={type} onClick={() => setTypeFilter(type)} className={`px-4 py-2 rounded-full text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors ${typeFilter === type ? 'bg-[#f2b33d] text-[#120d05]' : 'bg-white/[0.05] text-white/60 hover:text-white hover:bg-white/[0.09]'}`}>
                   {type}
                 </button>
               ))}
-            </div>
+            </>
           )}
-
-          {/* Clear all */}
           {hasFilters && (
-            <button
-              onClick={clearAll}
-              className="label-tag px-3 py-1.5 transition-all"
-              style={{
-                background: 'rgba(220,38,38,0.08)',
-                border: '1px solid rgba(220,38,38,0.25)',
-                color: 'rgba(220,38,38,0.7)',
-                borderRadius: '2px',
-                cursor: 'pointer',
-                fontSize: '0.5rem',
-                marginLeft: 'auto',
-              }}
-            >
-              <i className="fas fa-times mr-1" />
-              Limpiar filtros
+            <button onClick={clearAll} className="shrink-0 px-4 py-2 rounded-full text-[11px] font-semibold uppercase tracking-[0.12em] text-red-300/80 hover:text-red-200 md:ml-auto">
+              <i className="fas fa-times mr-1.5" />Limpiar
             </button>
           )}
         </div>
 
-        {/* === RESULTS COUNT === */}
-        <div className="flex items-center gap-3 mb-8 pb-4"
-          style={{ borderBottom: '1px solid rgba(201,138,30,0.1)' }}>
-          <div className="w-4 h-[2px]" style={{ background: '#c98a1e' }} />
-          <span className="label-tag" style={{ color: 'rgba(232,224,210,0.4)' }}>
-            {results.length} resultado{results.length !== 1 ? 's' : ''}
-            {query && ` para "${query}"`}
-          </span>
-        </div>
+        <p className="mb-3 text-[11px] uppercase tracking-[0.2em] text-white/40" style={{ fontFamily: 'var(--font-bold)' }}>
+          {results.length} resultado{results.length !== 1 ? 's' : ''}{query && ` para "${query}"`}
+        </p>
 
         {/* === RESULTS GRID === */}
         {results.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-6 gap-y-1 -mx-2">
             {results.map((song, idx) => {
               const q = query.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
               let lyricMatchSnippet: string | null = null;
@@ -310,12 +227,12 @@ const SearchView: React.FC<SearchViewProps> = ({ catalog, onPlaySong }) => {
               }
 
               return (
-                <div key={song.id} className="animate-fade-in-up flex flex-col gap-2" style={{ animationDelay: `${Math.min(idx * 40, 400)}ms` }}>
-                  <MusicCard item={song} onPlay={() => onPlaySong(song)} />
+                <div key={song.id} className="animate-fade-in-up flex flex-col gap-1" style={{ animationDelay: `${Math.min(idx * 25, 300)}ms` }}>
+                  <CancionFila item={song} numero={idx + 1} onPlay={() => onPlaySong(song)} />
                   {lyricMatchSnippet && (
                     <div 
                       onClick={() => navigate(`/letra/${song.id}`)}
-                      className="cursor-pointer px-3.5 py-2 rounded-xl bg-[#f2b33d]/10 hover:bg-[#f2b33d]/20 border border-[#f2b33d]/30 text-xs text-[#ffd27a] transition-all flex items-center justify-between gap-3 group shadow-sm"
+                      className="mx-2 mb-2 cursor-pointer px-3.5 py-2 rounded-xl bg-[#f2b33d]/10 hover:bg-[#f2b33d]/20 border border-[#f2b33d]/30 text-xs text-[#ffd27a] transition-all flex items-center justify-between gap-3 group shadow-sm"
                       title="Ver letra completa"
                     >
                       <span className="truncate italic">
@@ -357,8 +274,7 @@ const SearchView: React.FC<SearchViewProps> = ({ catalog, onPlaySong }) => {
             <p style={{ color: 'rgba(232,224,210,0.4)', fontSize: '0.9rem' }}>
               No hay canciones que coincidan con tu búsqueda.
             </p>
-            <button onClick={clearAll} className="btn-secondary mt-6"
-              style={{ clipPath: 'none', borderRadius: '2px' }}>
+            <button onClick={clearAll} className="btn-secondary mt-6">
               Limpiar búsqueda
             </button>
           </div>

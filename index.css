@@ -482,3 +482,6 @@ section[id],
 @media (prefers-reduced-motion: reduce) {
   .cinta-track { animation: none !important; }
 }
+
+/* Campos dentro de una caja que ya marca el foco (buscador grande) */
+.sin-borde:focus, .sin-borde:focus-visible { outline: none !important; box-shadow: none !important; }
