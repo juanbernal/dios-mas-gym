@@ -11,15 +11,11 @@ const AdminAuthWrapper = React.lazy(() => import('./components/admin/AdminAuthWr
 const LinkBioPublic = React.lazy(() => import('./components/LinkBioPublic'));
 import UpcomingReleases from "./components/UpcomingReleases";
 import EstrenosModal from "./components/EstrenosModal";
-import VideoSpotlight from "./components/VideoSpotlight";
-import TemploGuerrero from "./components/TemploGuerrero";
-import ArmaduraPromo from "./components/ArmaduraPromo";
 import Footer from './components/Footer';
 import { fetchMusicCatalog, fetchSavedLyrics } from './services/musicService';
 import { AppState, AppView, MusicItem } from './types';
 import SocialPopup from './components/SocialPromo';
 import { HomeMusicSections } from './components/HomeMusicSections';
-import { HomeLyricsSection } from './components/HomeLyricsSection';
 import { useAnalytics } from './hooks/useAnalytics';
 import { safeStorage } from './services/safeStorage';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -534,22 +530,9 @@ const App: React.FC = () => {
                 onPlaySong={(song) => setState((p: any) => ({ ...p, activeSong: song }))}
               />
 
-              {/* VIDEOS RECIENTES */}
-              <VideoSpotlight catalog={combinedCatalog} />
-
               {/* RUTINA DEL DIA + MURO DE ORACION */}
               <React.Suspense fallback={<div className="min-h-[40vh]" />}><HomeComunidad /></React.Suspense>
 
-              {/* TEMPLO DEL GUERRERO: musica segun como te sientes */}
-              <TemploGuerrero catalog={combinedCatalog} onPlaySong={(song) => setState(p => ({ ...p, activeSong: song }))} />
-
-              {/* LETRAS PARA CANTAR */}
-              <HomeLyricsSection
-                catalog={combinedCatalog}
-                onPlaySong={(song) => setState((p: any) => ({ ...p, activeSong: song }))}
-              />
-
-              <ArmaduraPromo />
 
 
             </>
