@@ -15,13 +15,11 @@ import VideoSpotlight from "./components/VideoSpotlight";
 import TemploGuerrero from "./components/TemploGuerrero";
 import ArmaduraPromo from "./components/ArmaduraPromo";
 import Footer from './components/Footer';
-import MusicSection from './components/MusicSection';
 import { fetchMusicCatalog, fetchSavedLyrics } from './services/musicService';
 import { AppState, AppView, MusicItem } from './types';
-import SocialPopup, { InlineSocialBanner, InlineFollowNetworks } from './components/SocialPromo';
+import SocialPopup from './components/SocialPromo';
 import { HomeMusicSections } from './components/HomeMusicSections';
 import { HomeLyricsSection } from './components/HomeLyricsSection';
-import { HomeTestimonios } from './components/HomeTestimonios';
 import { useAnalytics } from './hooks/useAnalytics';
 import { safeStorage } from './services/safeStorage';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -190,7 +188,6 @@ const SPLASH_MIN_MS = splashYaVisto ? 0 : 1200;
 const SPLASH_MAX_MS = splashYaVisto ? 1500 : 3500;
 
 const App: React.FC = () => {
-  const [catalogArtist, setCatalogArtist] = useState<"diosmasgym" | "juan614">("diosmasgym");
   const [state, setState] = useState<AppState>(() => {
     return {
       currentView: 'inicio',
@@ -531,56 +528,26 @@ const App: React.FC = () => {
               <section id="arsenal-content"><UpcomingReleases /></section>
               <EstrenosModal />
 
+              {/* LO MAS ESCUCHADO (los rankings completos estan en Buscar) */}
+              <HomeMusicSections
+                catalog={combinedCatalog}
+                onPlaySong={(song) => setState((p: any) => ({ ...p, activeSong: song }))}
+              />
+
               {/* VIDEOS RECIENTES */}
               <VideoSpotlight catalog={combinedCatalog} />
 
               {/* RUTINA DEL DIA + MURO DE ORACION */}
               <React.Suspense fallback={<div className="min-h-[40vh]" />}><HomeComunidad /></React.Suspense>
 
-              
-
-              {/* NUEVAS SECCIONES DE MUSICA Y BANNER REFLEXIONES */}
-              <HomeMusicSections 
-                catalog={combinedCatalog} 
-                onPlaySong={(song) => setState((p: any) => ({ ...p, activeSong: song }))} 
-              />
-
               {/* TEMPLO DEL GUERRERO: musica segun como te sientes */}
               <TemploGuerrero catalog={combinedCatalog} onPlaySong={(song) => setState(p => ({ ...p, activeSong: song }))} />
 
-              {/* LÍRICAS DE GUERRA & FE (LETRAS Y BARRAS PARA CANTAR) */}
-              <HomeLyricsSection 
-                catalog={combinedCatalog} 
-                onPlaySong={(song) => setState((p: any) => ({ ...p, activeSong: song }))} 
+              {/* LETRAS PARA CANTAR */}
+              <HomeLyricsSection
+                catalog={combinedCatalog}
+                onPlaySong={(song) => setState((p: any) => ({ ...p, activeSong: song }))}
               />
-
-
-              {/* CATÁLOGO: un artista a la vez para no alargar la página */}
-              {(state.musicDiosmasgym.length > 0 || state.musicJuan614.length > 0) && (
-                <div id="catalogo" className="bg-[#0d0b09] border-t border-[#ffecc8]/[0.06]">
-                  <div className="pt-10 px-6 flex justify-center">
-                    <div role="tablist" className="inline-flex p-1 rounded-full bg-white/5 border border-white/10">
-                      {([['diosmasgym', 'Diosmasgym'], ['juan614', 'Juan 614']] as const).map(([id, label]) => (
-                        <button
-                          key={id}
-                          role="tab"
-                          aria-selected={catalogArtist === id}
-                          onClick={() => setCatalogArtist(id)}
-                          className={`px-6 md:px-10 py-2.5 rounded-full text-[10px] md:text-xs font-black uppercase tracking-[0.2em] transition-colors ${catalogArtist === id ? 'bg-[#f2b33d] text-black' : 'text-white/50 hover:text-white'}`}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  {catalogArtist === 'diosmasgym' && state.musicDiosmasgym.length > 0 && <MusicSection key="diosmasgym" skip={6} artist="diosmasgym" catalog={state.musicDiosmasgym.filter(s => s && typeof s === 'object' && s.name && s.url)} onPlay={(song) => setState(p => ({ ...p, activeSong: song }))} randomSong={randomMusicSong} />}
-                  {catalogArtist === 'juan614' && state.musicJuan614.length > 0 && <MusicSection key="juan614" skip={6} artist="juan614" catalog={state.musicJuan614.filter(s => s && typeof s === 'object' && s.name && s.url)} onPlay={(song) => setState(p => ({ ...p, activeSong: song }))} randomSong={randomJuan614Song} />}
-                </div>
-              )}
-
-              <HomeTestimonios />
-
-              <section className="max-w-[1400px] mx-auto px-5 md:px-8 py-12 bg-[#0a0908]"><InlineFollowNetworks /></section>
 
               <ArmaduraPromo />
 

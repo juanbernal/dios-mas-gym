@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { CancionFila } from './MusicCard';
+import { HomeMusicSections } from './HomeMusicSections';
 import { MusicItem } from '../types';
 import { fetchSavedLyrics } from '../services/musicService';
 
@@ -280,6 +281,13 @@ const SearchView: React.FC<SearchViewProps> = ({ catalog, onPlaySong }) => {
           </div>
         )}
       </div>
+
+      {/* Rankings de YouTube (Top 50 y joyas ocultas): antes estaban en la portada */}
+      {!query.trim() && catalog.length > 0 && (
+        <div className="relative z-10 mt-4">
+          <HomeMusicSections catalog={catalog} onPlaySong={onPlaySong} modo="completo" />
+        </div>
+      )}
     </section>
   );
 };
