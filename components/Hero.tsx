@@ -117,11 +117,11 @@ const Hero: React.FC<HeroProps> = ({ verse: initialVerse, catalog = [], onPlaySo
       <div className="absolute pointer-events-none select-none hidden md:block" style={{ left: '-3%', top: '-6%', fontFamily: 'var(--font-gothic)', fontSize: '42rem', lineHeight: 1, color: 'rgba(255,236,200,0.025)' }} aria-hidden="true">✝</div>
 
       <div className="max-w-[1400px] mx-auto px-5 md:px-8 relative z-10">
-        <div className="grid lg:grid-cols-[1.15fr_0.85fr] gap-10 lg:gap-16 items-center pt-10 pb-14 md:pt-20 md:pb-24 lg:min-h-[calc(100vh-72px)]">
+        <div className="grid lg:grid-cols-[1.15fr_0.85fr] gap-10 lg:gap-16 items-center pt-7 pb-12 md:pt-20 md:pb-24 lg:min-h-[calc(100vh-72px)]">
 
           {/* IZQUIERDA: mensaje */}
           <div className="flex flex-col items-start animate-fade-in-up">
-            <span className="kicker mb-5 md:mb-7">Diosmasgym × Juan 614</span>
+            <span className="kicker mb-4 md:mb-7">Diosmasgym × Juan 614</span>
 
             {/* Un solo h1 para buscadores y lectores de pantalla */}
             <h1 className="h1-gothic" aria-label="Puro Señor Jesucristo, compa" style={{ fontSize: 'clamp(3.4rem, 9.5vw, 8.6rem)', lineHeight: 0.88 }}>
@@ -130,28 +130,28 @@ const Hero: React.FC<HeroProps> = ({ verse: initialVerse, catalog = [], onPlaySo
               <span aria-hidden="true" className="block text-blue-gradient">compa.</span>
             </h1>
 
-            <p className="mt-6 md:mt-8 max-w-xl text-[15px] md:text-lg leading-relaxed text-[#e8e0d2]/70">
+            <p className="mt-4 md:mt-8 max-w-xl text-[15px] md:text-lg leading-relaxed text-[#e8e0d2]/70">
               Corridos y rap con fe, rutinas para el cuerpo y palabra para el alma.
               Música nueva cada semana, desde Chihuahua para el mundo.
             </p>
 
-            <div className="flex flex-wrap gap-3 mt-7 md:mt-9">
-              <button onClick={playLatest} className="btn-primary">
+            <div className="flex flex-wrap gap-2.5 sm:gap-3 mt-5 md:mt-9">
+              <button onClick={playLatest} className="btn-primary !px-5 sm:!px-[1.9rem]">
                 <i className="fas fa-play text-[11px]"></i>
-                Escuchar lo nuevo
+                <span className="sm:hidden">Escuchar</span><span className="hidden sm:inline">Escuchar lo nuevo</span>
               </button>
-              <button onClick={() => navigate('/rutinas')} className="btn-secondary">
+              <button onClick={() => navigate('/rutinas')} className="btn-secondary !px-5 sm:!px-[1.7rem]">
                 <i className="fas fa-dumbbell text-[#f2b33d]"></i>
-                Entrenar hoy
+                <span className="sm:hidden">Entrenar</span><span className="hidden sm:inline">Entrenar hoy</span>
               </button>
-              <button onClick={onAleatorio} className="btn-secondary hidden sm:inline-flex">
+              <button onClick={onAleatorio} className="btn-secondary !hidden sm:!inline-flex">
                 <i className="fas fa-shuffle text-[#f2b33d]"></i>
                 Aleatorio
               </button>
             </div>
 
             {/* Numeros del sitio */}
-            <dl className="flex items-center gap-6 md:gap-10 mt-9 md:mt-12 pt-7 border-t border-[#ffecc8]/10 w-full max-w-xl">
+            <dl className="hidden sm:flex items-center gap-6 md:gap-10 mt-9 md:mt-12 pt-7 border-t border-[#ffecc8]/10 w-full max-w-xl">
               {[
                 { v: songCount > 0 ? songCount.toLocaleString('es-MX') : '—', l: 'Canciones' },
                 { v: '2', l: 'Artistas' },
