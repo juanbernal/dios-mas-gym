@@ -103,10 +103,183 @@ async function fotoIncrustada(url: string): Promise<string> {
   return '';
 }
 
-const precioMx =(n: number) => `$${n.toLocaleString('es-MX')}`;
+const precioMx = (n: number) => `$${n.toLocaleString('es-MX')}`;
 
+// ── Estilo del rediseño 2026: noche del desierto, dorado y letra Anton ──────
+const C = {
+  fondo: '#0a0908',
+  oro: '#f2b33d',
+  oroClaro: '#ffd27a',
+  oroHondo: '#c98a1e',
+  brasa: '#e5562b',
+  texto: '#f5efe4',
+  gris: '#a89f91',
+};
+const LOGO = `${BASE}/logo-diosmasgym.png`; // 1024x571
+const FONDO = `${BASE}/img/og-fondo.jpg`;
+const ANTON = "'Anton', sans-serif";
+
+// Las fuentes se bajan de /fonts del mismo sitio (archivos estaticos, no cuentan en
+// el tamano de la funcion) y quedan guardadas mientras la funcion siga viva. Si el
+// sitio no responde se prueba Google Fonts; sin fuente la imagen igual sale.
+const GSTATIC = 'https://fonts.gstatic.com/s';
+const FUENTES = [
+  { name: 'Anton', weight: 400, archivo: 'Anton-Regular.ttf', respaldo: `${GSTATIC}/anton/v27/1Ptgg87LROyAm0K0.ttf` },
+  { name: 'Inter', weight: 600, archivo: 'Inter-SemiBold.ttf', respaldo: `${GSTATIC}/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYMZg.ttf` },
+  { name: 'Inter', weight: 800, archivo: 'Inter-ExtraBold.ttf', respaldo: `${GSTATIC}/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuDyYMZg.ttf` },
+] as const;
+
+type Fuente = { name: string; data: ArrayBuffer; weight: 400 | 600 | 800; style: 'normal' };
+let fuentesPromesa: Promise<Fuente[]> | null = null;
+
+async function bajarFuente(urls: string[]): Promise<ArrayBuffer | null> {
+  for (const u of urls) {
+    try {
+      const r = await fetch(u, { signal: AbortSignal.timeout(5000) });
+      if (r.ok) return await r.arrayBuffer();
+    } catch { /* probar la siguiente */ }
+  }
+  return null;
+}
+
+function cargarFuentes(): Promise<Fuente[]> {
+  fuentesPromesa ??= (async () => {
+    const datos = await Promise.all(FUENTES.map(f => bajarFuente([`${BASE}/fonts/${f.archivo}`, f.respaldo])));
+    const listas = FUENTES.flatMap((f, i) => datos[i] ? [{ name: f.name, data: datos[i]!, weight: f.weight, style: 'normal' as const }] : []);
+    if (listas.length < FUENTES.length) fuentesPromesa = null; // reintentar en la siguiente peticion
+    return listas;
+  })();
+  return fuentesPromesa;
+}
+
+async function render(el: React.ReactElement): Promise<Uint8Array> {
+  const fonts = await cargarFuentes();
+  const png = new ImageResponse(el, { width: 1200, height: 630, fonts: fonts.length ? fonts : undefined });
+  return pngToJpeg(await png.arrayBuffer());
+}
+
+const h = React.createElement;
+
+// Fondo negro con resplandor dorado y una franja de brasa abajo
+function lienzo(...hijos: React.ReactNode[]) {
+  return h('div', {
+    style: {
+      width: '1200px', height: '630px', display: 'flex', flexDirection: 'row', alignItems: 'center',
+      background: C.fondo, fontFamily: "'Inter', sans-serif", position: 'relative', overflow: 'hidden',
+    },
+  },
+    // Fondo con el resplandor ya pintado (los degradados radiales salen mal en la imagen)
+    h('img', { src: FONDO, width: 1200, height: 630, style: { position: 'absolute', top: 0, left: 0 } }),
+    // Marco fino dorado
+    h('div', {
+      style: {
+        position: 'absolute', top: '22px', left: '22px', right: '22px', bottom: '22px',
+        border: '1px solid rgba(242,179,61,0.28)', borderRadius: '18px',
+      },
+    }),
+    // Franja inferior dorado -> brasa
+    h('div', {
+      style: {
+        position: 'absolute', left: 0, right: 0, bottom: 0, height: '8px',
+        background: `linear-gradient(90deg, ${C.oroHondo} 0%, ${C.oro} 45%, ${C.brasa} 100%)`,
+      },
+    }),
+    ...hijos,
+  );
+}
+
+function marca() {
+  return h('div', { style: { display: 'flex', alignItems: 'center', marginBottom: '26px' } },
+    h('img', { src: LOGO, width: 115, height: 64, style: { marginRight: '6px', marginLeft: '-14px' } }),
+    h('span', { style: { color: C.oro, fontFamily: ANTON, fontSize: '30px', letterSpacing: '0.08em' } }, 'DIOSMASGYM'),
+  );
+}
+
+function etiqueta(texto: string, color: string = C.oro) {
+  return h('div', { style: { display: 'flex', marginBottom: '18px' } },
+    h('span', {
+      style: {
+        padding: '6px 18px', borderRadius: '999px', background: color, color: C.fondo,
+        fontSize: '19px', fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase',
+      },
+    }, texto),
+  );
+}
+
+function pie(texto: string) {
+  return h('div', { style: { display: 'flex', alignItems: 'center', marginTop: '30px' } },
+    h('div', { style: { width: '34px', height: '3px', background: C.oro, marginRight: '14px' } }),
+    h('span', { style: { color: C.gris, fontSize: '21px', fontWeight: 600, letterSpacing: '0.04em' } }, texto),
+  );
+}
+
+// Tamaño de letra del titular segun lo largo, para que quepa en 2-3 renglones
+function tamTitular(txt: string, max: number) {
+  const n = txt.length;
+  if (n <= 10) return max;
+  if (n <= 16) return Math.round(max * 0.8);
+  if (n <= 26) return Math.round(max * 0.64);
+  if (n <= 40) return Math.round(max * 0.52);
+  return Math.round(max * 0.44);
+}
+
+// ── Portada y secciones (/, /rutinas, /oracion...) ───────────────────────────
+// Parametros opcionales: k (etiqueta), t (titular blanco), t2 (titular dorado), s (texto)
+function paginaImage(p: { k: string; t: string; t2: string; s: string }) {
+  const largo = Math.max(p.t.length, p.t2.length);
+  const tam = largo <= 9 ? 118 : largo <= 13 ? 96 : largo <= 18 ? 80 : 64;
+  return lienzo(
+    h('div', { style: { display: 'flex', flexDirection: 'column', width: '700px', paddingLeft: '76px', paddingRight: '10px' } },
+      marca(),
+      etiqueta(p.k),
+      h('div', {
+        style: {
+          display: 'flex', flexDirection: 'column', fontFamily: ANTON, fontSize: `${tam}px`,
+          lineHeight: 1.02, textTransform: 'uppercase', letterSpacing: '0.01em',
+        },
+      },
+        p.t ? h('span', { style: { color: C.texto } }, p.t) : null,
+        p.t2 ? h('span', { style: { color: C.oro } }, p.t2) : null,
+      ),
+      p.s ? h('div', { style: { color: '#d9d0c1', fontSize: '27px', fontWeight: 600, lineHeight: 1.3, marginTop: '22px', maxWidth: '600px' } }, p.s) : null,
+      pie('diosmasgym.com'),
+    ),
+    h('div', { style: { display: 'flex', flex: 1, alignItems: 'center', justifyContent: 'center', paddingRight: '30px' } },
+      h('img', { src: LOGO, width: 460, height: 257 }),
+    ),
+  );
+}
+
+// ── Canciones y letras ──────────────────────────────────────────────────────
+function cancionImage(title: string, artist: string, cover: string, type: string) {
+  const esLetra = type === 'lyrics';
+  return lienzo(
+    h('div', {
+      style: {
+        width: '400px', height: '400px', margin: '0 56px 0 76px', flexShrink: 0, display: 'flex',
+        borderRadius: '20px', overflow: 'hidden', background: '#151210',
+        border: `3px solid ${C.oro}`, boxShadow: '0 0 60px rgba(242,179,61,0.35)',
+      },
+    },
+      h('img', { src: cover, width: 400, height: 400, style: { objectFit: 'cover', width: '100%', height: '100%' } }),
+    ),
+    h('div', { style: { display: 'flex', flexDirection: 'column', flex: 1, paddingRight: '70px' } },
+      marca(),
+      etiqueta(esLetra ? 'Letra oficial' : 'Escúchala ya', esLetra ? C.oro : C.brasa),
+      h('div', {
+        style: {
+          color: C.texto, fontFamily: ANTON, fontSize: `${tamTitular(title, 92)}px`, lineHeight: 1.08,
+          textTransform: 'uppercase', marginBottom: '14px',
+        },
+      }, title),
+      h('div', { style: { color: C.oro, fontSize: '30px', fontWeight: 800 } }, artist),
+      pie(esLetra ? 'diosmasgym.com · Letras' : 'Spotify · YouTube · Apple Music'),
+    ),
+  );
+}
+
+// ── Tienda ──────────────────────────────────────────────────────────────────
 async function tiendaImage(productos: ProductoOg[]) {
-  const h = React.createElement;
   const elegidos = (await Promise.all(elegirProductos(productos, 4)
     .map(async p => ({ ...p, imagen: await fotoIncrustada(p.imagen) }))))
     .filter(p => p.imagen);
@@ -115,182 +288,76 @@ async function tiendaImage(productos: ProductoOg[]) {
   const card = (p: ProductoOg) => h('div', {
     key: p.nombre,
     style: {
-      width: '262px', height: '262px', borderRadius: '22px', background: '#ffffff', display: 'flex',
+      width: '250px', height: '250px', borderRadius: '20px', background: '#f5efe4', display: 'flex',
       alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden',
-      boxShadow: '0 12px 40px rgba(0,0,0,0.45)',
+      border: `2px solid ${C.oro}`, boxShadow: '0 12px 40px rgba(0,0,0,0.55)',
     },
   },
-    h('img', { src: p.imagen, width: 240, height: 240, style: { objectFit: 'contain' } }),
+    h('img', { src: p.imagen, width: 228, height: 228, style: { objectFit: 'contain' } }),
     h('div', {
       style: {
-        position: 'absolute', bottom: '12px', right: '12px', padding: '5px 12px', borderRadius: '999px',
-        background: '#05070a', color: '#ffffff', fontSize: '20px', fontWeight: 800,
+        position: 'absolute', bottom: '10px', right: '10px', padding: '5px 12px', borderRadius: '999px',
+        background: C.fondo, color: C.oro, fontSize: '20px', fontWeight: 800,
       },
     }, precioMx(p.precio)),
   );
 
-  return h('div', {
-    style: {
-      width: '1200px', height: '630px', display: 'flex', flexDirection: 'row', alignItems: 'center',
-      background: 'linear-gradient(135deg, #05070a 0%, #071325 55%, #0b1f3a 100%)',
-      fontFamily: 'sans-serif', position: 'relative', overflow: 'hidden',
-    },
-  },
-    h('div', {
-      style: {
-        position: 'absolute', top: '-160px', right: '120px', width: '700px', height: '700px', borderRadius: '50%',
-        background: 'radial-gradient(circle, rgba(74,144,217,0.35) 0%, transparent 70%)',
-      },
-    }),
-    // Texto
-    h('div', { style: { display: 'flex', flexDirection: 'column', width: '560px', paddingLeft: '64px', paddingRight: '20px' } },
-      h('div', { style: { display: 'flex', alignItems: 'center', marginBottom: '28px' } },
-        h('img', { src: `${BASE}/logo-diosmasgym.png`, width: 48, height: 48, style: { borderRadius: '10px', marginRight: '14px' } }),
-        h('span', { style: { color: '#60a5fa', fontSize: '20px', fontWeight: 800, letterSpacing: '0.1em' } }, 'DIOSMASGYM'),
+  return lienzo(
+    h('div', { style: { display: 'flex', flexDirection: 'column', width: '600px', paddingLeft: '76px', paddingRight: '20px' } },
+      marca(),
+      etiqueta('Tienda oficial'),
+      h('div', { style: { display: 'flex', flexDirection: 'column', fontFamily: ANTON, fontSize: '96px', lineHeight: 1.02, textTransform: 'uppercase' } },
+        h('span', { style: { color: C.texto } }, 'Vístete con'),
+        h('span', { style: { color: C.oro } }, 'propósito'),
       ),
-      h('div', { style: { display: 'flex', marginBottom: '18px' } },
-        h('span', {
-          style: { padding: '6px 16px', background: '#facc15', borderRadius: '999px', color: '#05070a', fontSize: '18px', fontWeight: 900, letterSpacing: '0.12em' },
-        }, 'TIENDA OFICIAL'),
-      ),
-      h('div', { style: { display: 'flex', flexDirection: 'column', color: '#ffffff', fontSize: '76px', fontWeight: 900, lineHeight: 1, letterSpacing: '-0.02em' } },
-        h('span', null, 'Vístete con'),
-        h('span', { style: { color: '#4a90d9' } }, 'propósito'),
-      ),
-      h('div', { style: { color: '#cbd5e1', fontSize: '28px', fontWeight: 600, marginTop: '24px' } },
+      h('div', { style: { color: '#d9d0c1', fontSize: '28px', fontWeight: 600, marginTop: '20px' } },
         desde ? `Gorras y sudaderas desde ${precioMx(desde)}` : 'Gorras y sudaderas oficiales'),
-      h('div', { style: { display: 'flex', alignItems: 'center', marginTop: '30px' } },
-        h('div', { style: { width: '10px', height: '10px', borderRadius: '50%', background: '#22c55e', marginRight: '10px' } }),
-        h('span', { style: { color: '#94a3b8', fontSize: '20px' } }, 'Envío a todo México · diosmasgym.com/tienda'),
-      ),
+      pie('Envío a todo México'),
     ),
-    // Productos 2x2
     elegidos.length
-      ? h('div', { style: { display: 'flex', flexWrap: 'wrap', width: '560px', gap: '20px', justifyContent: 'center' } }, ...elegidos.map(card))
-      : h('img', { src: `${BASE}/icon-512.png`, width: 400, height: 400, style: { borderRadius: '28px', marginLeft: '60px' } }),
+      ? h('div', { style: { display: 'flex', flexWrap: 'wrap', width: '540px', gap: '18px', justifyContent: 'center' } }, ...elegidos.map(card))
+      : h('div', { style: { display: 'flex', flex: 1, justifyContent: 'center' } }, h('img', { src: LOGO, width: 460, height: 257 })),
   );
+}
+
+const PORTADA = {
+  k: 'Fe · Gym · Música',
+  t: 'El Arsenal',
+  t2: 'de Fe',
+  s: 'Música cristiana, rap y corridos para entrenar el cuerpo y el espíritu.',
+};
+
+function jpegResp(jpeg: Uint8Array, cache: string) {
+  return new Response(jpeg, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': cache } });
 }
 
 export default async function handler(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
+    const q = (k: string, max: number) => (searchParams.get(k) || '').slice(0, max);
+    const type = searchParams.get('type') || '';
 
-    if (searchParams.get('type') === 'tienda') {
-      const png = new ImageResponse(await tiendaImage(await productosTienda()), { width: 1200, height: 630 });
-      const jpeg = await pngToJpeg(await png.arrayBuffer());
-      return new Response(jpeg, {
-        headers: {
-          'Content-Type': 'image/jpeg',
-          // Un dia: si cambian los productos la vista previa se actualiza sola
-          'Cache-Control': 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800',
-        },
-      });
+    if (type === 'tienda') {
+      // Un dia: si cambian los productos la vista previa se actualiza sola
+      return jpegResp(await render(await tiendaImage(await productosTienda())),
+        'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
     }
 
-    const title = (searchParams.get('title') || 'Diosmasgym').slice(0, 80);
-    const artist = (searchParams.get('artist') || 'El Arsenal de Fe').slice(0, 60);
-    const type = searchParams.get('type') || 'song';
+    const title = q('title', 80);
+    // Sin cancion (portada del sitio y secciones): tarjeta de marca
+    if (type === 'pagina' || (!title && !searchParams.get('cover'))) {
+      const conTextos = searchParams.has('t') || searchParams.has('t2');
+      const p = conTextos
+        ? { k: q('k', 40) || PORTADA.k, t: q('t', 30), t2: q('t2', 30), s: q('s', 110) }
+        : PORTADA;
+      return jpegResp(await render(paginaImage(p)),
+        'public, max-age=86400, s-maxage=2592000, stale-while-revalidate=86400');
+    }
 
+    const artist = q('artist', 60) || 'El Arsenal de Fe';
     const cover = await pickCover(searchParams.get('cover') || '');
-    const logoUrl = `${BASE}/logo-diosmasgym.png`;
-
-    const png = new ImageResponse(
-      React.createElement(
-        'div',
-        {
-          style: {
-            width: '1200px',
-            height: '630px',
-            display: 'flex',
-            flexDirection: 'row',
-            alignItems: 'center',
-            background: 'linear-gradient(135deg, #05070a 0%, #071325 50%, #0b1f3a 100%)',
-            fontFamily: 'sans-serif',
-            position: 'relative',
-            overflow: 'hidden',
-          },
-        },
-        // Grid background
-        React.createElement('div', {
-          style: {
-            position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-            backgroundImage: 'linear-gradient(rgba(37,99,168,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(37,99,168,0.07) 1px, transparent 1px)',
-            backgroundSize: '60px 60px',
-          },
-        }),
-        // Glow left
-        React.createElement('div', {
-          style: {
-            position: 'absolute', top: '-100px', left: '-100px',
-            width: '500px', height: '500px',
-            background: 'radial-gradient(circle, rgba(37,99,168,0.25) 0%, transparent 70%)',
-            borderRadius: '50%',
-          },
-        }),
-        // Glow right
-        React.createElement('div', {
-          style: {
-            position: 'absolute', bottom: '-80px', right: '-80px',
-            width: '400px', height: '400px',
-            background: 'radial-gradient(circle, rgba(59,130,246,0.15) 0%, transparent 70%)',
-            borderRadius: '50%',
-          },
-        }),
-        // Album art
-        React.createElement('div', {
-          style: {
-            width: '360px', height: '360px', margin: '0 60px 0 80px',
-            borderRadius: '16px', overflow: 'hidden',
-            border: '2px solid rgba(59,130,246,0.4)',
-            boxShadow: '0 0 40px rgba(37,99,168,0.5)',
-            flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center',
-            background: '#071325',
-          },
-        },
-          React.createElement('img', {
-            src: cover, width: 360, height: 360,
-            style: { objectFit: 'cover', width: '100%', height: '100%' },
-          })
-        ),
-        // Text content (right side)
-        React.createElement('div', { style: { display: 'flex', flexDirection: 'column', flex: 1, paddingRight: '60px' } },
-          // Logo + brand
-          React.createElement('div', { style: { display: 'flex', alignItems: 'center', marginBottom: '24px' } },
-            React.createElement('img', { src: logoUrl, width: 44, height: 44, style: { borderRadius: '8px', marginRight: '12px' } }),
-            React.createElement('span', { style: { color: '#60a5fa', fontSize: '18px', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase' } }, 'DIOSMASGYM')
-          ),
-          // Badge
-          React.createElement('div', { style: { display: 'flex', alignItems: 'center', marginBottom: '20px' } },
-            React.createElement('span', {
-              style: { padding: '4px 14px', background: 'rgba(37,99,168,0.2)', border: '1px solid rgba(37,99,168,0.5)', borderRadius: '20px', color: '#93c5fd', fontSize: '14px', letterSpacing: '0.1em', textTransform: 'uppercase' },
-            }, type === 'lyrics' ? String.fromCodePoint(0x271D) + ' Letra Oficial' : String.fromCodePoint(0x1F3B5) + ' Escuchar Ahora')
-          ),
-          // Song title
-          React.createElement('div', {
-            style: { color: '#ffffff', fontSize: title.length > 20 ? '42px' : '52px', fontWeight: 900, lineHeight: 1.1, marginBottom: '16px', textShadow: '0 2px 20px rgba(37,99,168,0.6)' },
-          }, title),
-          // Artist
-          React.createElement('div', { style: { color: '#94a3b8', fontSize: '26px', fontWeight: 600, marginBottom: '32px' } }, artist),
-          // Footer row
-          React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: '10px' } },
-            React.createElement('div', { style: { width: '8px', height: '8px', borderRadius: '50%', background: '#22c55e' } }),
-            React.createElement('span', { style: { color: '#64748b', fontSize: '16px' } },
-              type === 'lyrics' ? 'diosmasgym.com - Letras' : 'Spotify · YouTube · Apple Music · Deezer'
-            )
-          )
-        )
-      ),
-      { width: 1200, height: 630 }
-    );
-
-    const jpeg = await pngToJpeg(await png.arrayBuffer());
-
-    return new Response(jpeg, {
-      headers: {
-        'Content-Type': 'image/jpeg',
-        'Cache-Control': 'public, max-age=86400, s-maxage=2592000, stale-while-revalidate=86400',
-      },
-    });
+    return jpegResp(await render(cancionImage(title || 'Diosmasgym', artist, cover, type || 'song')),
+      'public, max-age=86400, s-maxage=2592000, stale-while-revalidate=86400');
   } catch (err: any) {
     console.error('[og-image] Error:', err);
     // Mejor una imagen generica que un 500: asi WhatsApp/Facebook siguen mostrando algo
