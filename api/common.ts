@@ -1195,7 +1195,8 @@ interface PageMeta {
 }
 
 function applyPageMeta(html: string, m: PageMeta): string {
-  const image = m.image || 'https://www.diosmasgym.com/api/og-image';
+  // v= cambia la URL para que WhatsApp/Facebook no reusen la imagen vieja guardada
+  const image = m.image || 'https://www.diosmasgym.com/api/og-image?v=4';
   const isGenerated = image.includes('/api/og-image');
   const imageType = isGenerated || /\.jpe?g(\?|$)/i.test(image) ? 'image/jpeg'
     : /\.webp(\?|$)/i.test(image) ? 'image/webp' : 'image/png';
@@ -3434,7 +3435,7 @@ export default async function handler(
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="${BASE}/catalogo">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
-<meta property="og:url" content="${BASE}/catalogo"><meta property="og:type" content="website"><meta property="og:image" content="${BASE}/api/og-image">
+<meta property="og:url" content="${BASE}/catalogo"><meta property="og:type" content="website"><meta property="og:image" content="${BASE}/api/og-image?v=4">
 <style>body{background:#05070a;color:#e5e7eb;font:16px/1.6 system-ui,sans-serif;padding:24px;max-width:900px;margin:auto}a{color:#facc15;text-decoration:none}a:hover{text-decoration:underline}h1{font-size:1.8rem}h2{margin-top:2rem;border-bottom:1px solid #222;padding-bottom:.3rem}small{color:#888}ul{columns:2 280px;padding-left:1.2rem}li{margin:.2rem 0;break-inside:avoid}</style>
 </head><body>
 <p><a href="/">&larr; Diosmasgym</a> &middot; <a href="/buscar">Buscar</a> &middot; <a href="/bio">Bio</a></p>
@@ -3562,34 +3563,44 @@ ${sections}
         title: 'Buscar canciones y letras | Diosmasgym',
         description: 'Busca entre todas las canciones y letras de Diosmasgym y Juan 614: música cristiana, rap cristiano y corridos de fe.',
         canonical: `${BASE}/buscar`,
+        image: `${BASE}/api/og-image?type=pagina&k=M%C3%BAsica%20%2B%20Letras&t=Canciones&t2=y%20letras&s=Rap%20cristiano%20y%20corridos%20de%20fe%20de%20Diosmasgym%20y%20Juan%20614.&v=4`,
+        imageAlt: 'Canciones y letras de Diosmasgym',
       },
       '/rutinas': {
         title: 'Rutinas de ejercicio en casa y en el gym | Fe + Gym | Diosmasgym',
         description: 'Rutinas por parte del cuerpo (pecho, espalda, piernas, hombros, brazos, abdomen y cuerpo completo) para entrenar en casa o en el gym, con versículo y música cristiana para entrenar.',
         canonical: `${BASE}/rutinas`,
+        image: `${BASE}/api/og-image?type=pagina&k=Fe%20%2B%20Gym&t=Rutinas&t2=para%20guerreros&s=En%20casa%20o%20en%20el%20gym%2C%20con%20vers%C3%ADculo%20y%20m%C3%BAsica%20para%20entrenar.&v=4`,
+        imageAlt: 'Rutinas de ejercicio Diosmasgym',
       },
       '/reto': {
         title: 'Reto de 30 días Fe + Gym | Diosmasgym',
         description: 'Treinta días para entrenar el cuerpo y el espíritu: cada día una rutina en casa o en el gym, un versículo y una canción para entrenar. Gratis y sin cuenta.',
         canonical: `${BASE}/reto`,
+        image: `${BASE}/api/og-image?type=pagina&k=Reto%2030%20d%C3%ADas&t=30%20d%C3%ADas&t2=de%20fe%20%2B%20gym&s=Una%20rutina%2C%20un%20vers%C3%ADculo%20y%20una%20canci%C3%B3n%20cada%20d%C3%ADa.%20Gratis.&v=4`,
+        imageAlt: 'Reto de 30 días Fe + Gym',
       },
       '/oracion': {
         title: 'Muro de oración | Diosmasgym',
         description: 'Deja tu petición de oración y ora por otros. Una comunidad de fe que se levanta unida.',
         canonical: `${BASE}/oracion`,
+        image: `${BASE}/api/og-image?type=pagina&k=Muro%20de%20oraci%C3%B3n&t=Oremos&t2=juntos&s=Deja%20tu%20petici%C3%B3n%20y%20ora%20por%20otros.&v=4`,
+        imageAlt: 'Muro de oración Diosmasgym',
       },
       '/tienda': {
         title: 'Tienda oficial: gorras y ropa | Diosmasgym',
         description: 'Merch oficial de Diosmasgym: gorras y ropa con propósito, hechas bajo pedido y enviadas a todo México. Paga con tarjeta, OXXO o Mercado Pago.',
         canonical: `${BASE}/tienda`,
         // v= cambia la URL para que WhatsApp/Facebook no reusen la imagen vieja guardada
-        image: `${BASE}/api/og-image?type=tienda&v=3`,
+        image: `${BASE}/api/og-image?type=tienda&v=4`,
         imageAlt: 'Tienda oficial Diosmasgym: gorras y sudaderas',
       },
       '/testimonios': {
         title: 'Testimonios | Diosmasgym',
         description: 'Testimonios reales de personas a las que la música de Diosmasgym ha ayudado en su fe, su disciplina y su vida diaria.',
         canonical: `${BASE}/testimonios`,
+        image: `${BASE}/api/og-image?type=pagina&k=Testimonios&t=Lo%20que%20Dios&t2=ha%20hecho&s=Historias%20reales%20de%20fe%2C%20disciplina%20y%20vida%20diaria.&v=4`,
+        imageAlt: 'Testimonios Diosmasgym',
       },
     };
     // /letras, /letra y /lyrics muestran el mismo buscador
@@ -3909,7 +3920,7 @@ ${sections}
         }
 
         // Use branded OG image endpoint for better social sharing
-        const ogImageUrl = `https://www.diosmasgym.com/api/og-image?title=${encodeURIComponent(song.name)}&artist=${encodeURIComponent(song.artist)}&cover=${encodeURIComponent(song.cover || '')}&type=song`;
+        const ogImageUrl = `https://www.diosmasgym.com/api/og-image?title=${encodeURIComponent(song.name)}&artist=${encodeURIComponent(song.artist)}&cover=${encodeURIComponent(song.cover || '')}&type=song&v=4`;
 
         jsonLdBlock = `
 <script type="application/ld+json">
@@ -3951,7 +3962,7 @@ ${sections}
           description = `Escucha "${qTitle}" de ${qArtist} en Spotify, YouTube, Apple Music, Deezer y más plataformas de streaming.`;
 
           // Use branded OG image endpoint for custom smart links too
-          const ogImageUrl = `https://www.diosmasgym.com/api/og-image?title=${encodeURIComponent(qTitle)}&artist=${encodeURIComponent(qArtist)}&cover=${encodeURIComponent(qCover || '')}&type=song`;
+          const ogImageUrl = `https://www.diosmasgym.com/api/og-image?title=${encodeURIComponent(qTitle)}&artist=${encodeURIComponent(qArtist)}&cover=${encodeURIComponent(qCover || '')}&type=song&v=4`;
           if (qCover) {
             image = qCover;
           }
@@ -4219,7 +4230,7 @@ ${sections}
       // (maxresdefault de YouTube no existe en algunos videos; hqdefault siempre existe)
       const ogImageUrl = song?.cover && /^https?:\/\//.test(song.cover)
         ? song.cover.replace('/maxresdefault.jpg', '/hqdefault.jpg')
-        :`https://www.diosmasgym.com/api/og-image?title=${encodeURIComponent(songTitle)}&artist=${encodeURIComponent(songArtist)}&cover=${encodeURIComponent(absoluteSongCover)}&type=lyrics`;
+        :`https://www.diosmasgym.com/api/og-image?title=${encodeURIComponent(songTitle)}&artist=${encodeURIComponent(songArtist)}&cover=${encodeURIComponent(absoluteSongCover)}&type=lyrics&v=4`;
 
       const schemaJsonLd = {
         "@context": "https://schema.org",
