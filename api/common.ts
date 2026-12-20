@@ -1435,6 +1435,41 @@ export default async function handler(
   // -------------------------------------------------------------
   // ACTION: IMAGE PROXY (Bypasses CORS for cover images & generator)
   // -------------------------------------------------------------
+  // Smartlink: enlaces DIRECTOS de la cancion en cada plataforma (Spotify, Apple Music, Deezer...).
+  // Se piden a Odesli (song.link, gratis, sin clave) a partir del enlace de YouTube/Spotify/Apple
+  // y Vercel los guarda una semana en cache para no gastar el limite de Odesli (10 por minuto).
+  if (action === 'plataformas') {
+    const songUrl = String(req.query.url || '');
+    let host = '';
+    try { host = new URL(songUrl).hostname; } catch { /* url invalida */ }
+    const PERMITIDOS = ['youtube.com', 'youtu.be', 'spotify.com', 'apple.com', 'deezer.com', 'tidal.com', 'amazon.com'];
+    if (!host || !PERMITIDOS.some(d => host === d || host.endsWith('.' + d))) {
+      return res.status(400).json({ error: 'url no permitida' });
+    }
+    try {
+      const r = await fetch(`https://api.song.link/v1-alpha.1/links?userCountry=MX&url=${encodeURIComponent(songUrl)}`);
+      if (!r.ok) {
+        res.setHeader('Cache-Control', 'public, s-maxage=600');
+        return res.status(200).json({ links: {} });
+      }
+      const data: any = await r.json();
+      const lp = data?.linksByPlatform || {};
+      const links: Record<string, string> = {};
+      const mapa: Record<string, string> = {
+        spotify: 'Spotify', appleMusic: 'Apple Music', youtube: 'YouTube', youtubeMusic: 'YouTube Music',
+        deezer: 'Deezer', amazonMusic: 'Amazon Music', tidal: 'Tidal', audiomack: 'Audiomack', pandora: 'Pandora',
+      };
+      for (const [clave, nombre] of Object.entries(mapa)) {
+        if (lp[clave]?.url) links[nombre] = lp[clave].url;
+      }
+      res.setHeader('Cache-Control', 'public, s-maxage=604800, stale-while-revalidate=86400');
+      return res.status(200).json({ links, pagina: data?.pageUrl || '' });
+    } catch (e: any) {
+      res.setHeader('Cache-Control', 'public, s-maxage=600');
+      return res.status(200).json({ links: {} });
+    }
+  }
+
   if (action === 'image-proxy') {
     const imageUrl = req.query.url as string;
     if (!imageUrl) {
