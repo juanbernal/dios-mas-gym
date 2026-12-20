@@ -220,88 +220,55 @@ const YouTubeAudioPlayer = ({ videoId, isJuan }: { videoId: string, isJuan: bool
         if (!isPlaying) playerRef.current.playVideo();
     };
 
-    const accentColor = isJuan ? '#f2b33d' : '#f2b33d';
+    const accentColor = '#f2b33d';
     const fmtSec = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-    const waveBarCount = 16;
-    const delays = [0.1, 0.4, 0.2, 0.6, 0.3, 0.8, 0.5, 0.2, 0.7, 0.4, 0.9, 0.3, 0.6, 0.1, 0.5, 0.8];
 
+    // Reproductor compacto: play grande, estado en palabras normales y barra de avance que se puede tocar
     return (
-        <div className={`w-full max-w-md mb-8 rounded-2xl p-5 border shadow-2xl flex flex-col gap-4 relative overflow-hidden transition-all duration-300 ${isJuan ? 'bg-[#16120c]/90 border-[#7a5212]/30' : 'bg-black/50 border-white/10 backdrop-blur-xl'}`}>
-            <HUDCorners color={isJuan ? '#f2b33d' : '#f2b33d'} />
-
-            {/* scanline overlay */}
-            <div className="absolute inset-0 bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] bg-[length:100%_4px,6px_100%] pointer-events-none opacity-[0.07]"></div>
-
-            <div className="flex justify-between items-center relative z-10 px-1">
-                <span className="text-[8px] font-black uppercase tracking-[0.2em] flex items-center gap-1.5" style={{ color: accentColor }}>
-                    <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></div>
-                    ESCUCHA LA CANCIÓN COMPLETA
-                </span>
-                <span className={`text-[8px] font-mono tracking-widest ${isJuan ? 'text-[#f1f5f9]/40' : 'text-white/40'}`}>
-                    {fmtSec(elapsedSec)} / {durationSec > 0 ? fmtSec(durationSec) : '--:--'}
-                </span>
-            </div>
-
-            {/* Hidden YT player container — sized to prevent browser pausing, but invisible */}
+        <div className={`w-full max-w-md mb-2 rounded-2xl p-3 pr-4 border backdrop-blur-xl flex items-center gap-3.5 ${isJuan ? 'bg-[#16120c]/70 border-[#f2b33d]/20' : 'bg-black/40 border-white/10'}`}>
+            {/* Reproductor de YouTube escondido: con tamaño real para que el navegador no lo pause, pero invisible */}
             <div
                 ref={containerRef}
                 className="fixed pointer-events-none"
                 style={{ width: '300px', height: '300px', top: 0, left: 0, opacity: 0.01, zIndex: 9999 }}
             />
 
-            <div className="flex items-center gap-4 relative z-10">
-                <button 
-                    onClick={togglePlay}
-                    className="w-12 h-12 rounded-xl flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all border group"
-                    style={{ 
-                        backgroundColor: 'transparent',
-                        borderColor: `${accentColor}80`,
-                        color: accentColor,
-                        boxShadow: `0 0 10px ${accentColor}20`
-                    }}
-                >
-                    <i className={`fas ${isPlaying ? 'fa-pause' : 'fa-play'} group-hover:scale-110 transition-transform ${!isPlaying ? 'ml-0.5' : ''}`}></i>
-                </button>
-                <div className="flex-1 pr-1 text-left">
-                    <div className={`flex justify-between text-[8px] font-black uppercase tracking-widest mb-1 ${isJuan ? 'text-[#f1f5f9]/60' : 'text-white/60'}`}>
-                        <span>{isPlaying ? 'REPRODUCIENDO' : 'LISTO PARA REPRODUCIR'}</span>
-                        <span className="font-mono">{isPlaying ? 'AVANCE ACTIVO' : 'STANDBY'}</span>
+            <button
+                onClick={togglePlay}
+                aria-label={isPlaying ? 'Pausar' : 'Reproducir'}
+                className="relative w-12 h-12 shrink-0 rounded-full flex items-center justify-center text-black hover:scale-105 active:scale-95 transition-transform"
+                style={{ backgroundColor: accentColor, boxShadow: `0 6px 22px -4px ${accentColor}b3` }}
+            >
+                {isPlaying && <span className="absolute inset-0 rounded-full animate-ping opacity-25" style={{ backgroundColor: accentColor }}></span>}
+                <i className={`fas ${isPlaying ? 'fa-pause' : 'fa-play ml-0.5'} relative`}></i>
+            </button>
+
+            <div className="flex-1 min-w-0 text-left">
+                <div className="flex items-center justify-between gap-2">
+                    <span className="text-[12px] font-bold text-white/90 truncate flex items-center gap-2">
+                        {isPlaying && (
+                            <span className="flex items-end gap-[2px] h-3" aria-hidden="true">
+                                {[0, 0.2, 0.4].map(d => <span key={d} className="w-[3px] h-full rounded-sm sl-eq" style={{ background: accentColor, animationDelay: `${d}s`, animationDuration: '0.9s' }}></span>)}
+                            </span>
+                        )}
+                        {isPlaying ? 'Sonando ahora' : 'Escúchala completa aquí'}
+                    </span>
+                    <span className="text-[10px] font-mono text-white/45 shrink-0">
+                        {fmtSec(elapsedSec)} / {durationSec > 0 ? fmtSec(durationSec) : '--:--'}
+                    </span>
+                </div>
+                <div className="mt-2 py-1.5 cursor-pointer" onClick={handleTimelineClick} title="Toca para adelantar o regresar">
+                    <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
+                        <div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${progress}%`, background: `linear-gradient(90deg, #c98a1e, ${accentColor})` }}></div>
                     </div>
                 </div>
+                {(startedRandom || elapsedSec > 5) && (
+                    <button onClick={restartFromBeginning} className="text-[10px] font-semibold text-white/50 hover:text-white flex items-center gap-1.5 transition-colors">
+                        <i className="fas fa-backward-step text-[9px]"></i>
+                        {startedRandom ? 'Empezó a la mitad · Oír desde el inicio' : 'Desde el inicio'}
+                    </button>
+                )}
             </div>
-
-            <div className="mt-1 cursor-pointer hover:opacity-95 group/timeline" onClick={handleTimelineClick} title="Haz clic en las barras para adelantar o regresar">
-                <div className="flex items-end justify-between h-9 w-full relative z-10 px-1">
-                    {Array.from({ length: waveBarCount }).map((_, idx) => {
-                        const delay = delays[idx % delays.length];
-                        const duration = 0.5 + Math.sin(idx + 1) * 0.2 + 0.5; // ~0.6s to ~1.2s
-                        const isActive = (progress / 100) >= (idx / waveBarCount);
-                        
-                        return (
-                            <div 
-                                key={idx}
-                                className="w-[4%] rounded-full transition-all duration-300 group-hover/timeline:scale-y-110"
-                                style={{
-                                    backgroundColor: accentColor,
-                                    opacity: isActive ? 1 : 0.25,
-                                    animation: isPlaying ? `wave-bounce ${duration}s ease-in-out infinite alternate` : 'none',
-                                    animationDelay: `${delay}s`,
-                                    height: isPlaying ? undefined : '5px',
-                                    boxShadow: isActive ? `0 0 8px ${accentColor}` : 'none',
-                                }}
-                            />
-                        );
-                    })}
-                </div>
-            </div>
-
-            <button
-                onClick={restartFromBeginning}
-                className={`relative z-10 self-center text-[10px] font-bold uppercase tracking-widest flex items-center gap-1.5 hover:underline ${isJuan ? 'text-[#f1f5f9]/60' : 'text-white/60'}`}
-            >
-                <i className="fas fa-backward-step"></i>
-                {startedRandom ? 'Empezó en una parte al azar · Escuchar desde el inicio' : 'Escuchar desde el inicio'}
-            </button>
         </div>
     );
 };
@@ -349,13 +316,9 @@ const ReleaseCountdown = ({ releaseDate, isJuan }: { releaseDate: string, isJuan
 
     if (isReleased) {
         return (
-            <div className={`w-full max-w-sm flex items-center justify-center gap-2 mb-6 py-2.5 px-4 rounded-xl border text-[9px] uppercase font-black tracking-widest font-mono ${
-                isJuan 
-                ? 'bg-[#f2b33d]/5 border-[#f2b33d]/25 text-[#f2b33d]'
-                : 'bg-green-500/5 border-green-500/20 text-green-400'
-            }`}>
-                <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${isJuan ? 'bg-[#f2b33d]' : 'bg-green-500'}`}></span>
-                ¡Ya Disponible en Plataformas!
+            <div className="inline-flex items-center justify-center gap-2 mb-5 py-1.5 px-3.5 rounded-full border text-[10px] uppercase font-bold tracking-[0.18em] bg-[#e5562b]/10 border-[#e5562b]/30 text-[#ffb39a]">
+                <span className="w-1.5 h-1.5 rounded-full animate-pulse bg-[#e5562b]"></span>
+                Ya disponible en todas las plataformas
             </div>
         );
     }
@@ -404,60 +367,24 @@ const ReleaseCountdown = ({ releaseDate, isJuan }: { releaseDate: string, isJuan
     );
 };
 
-const SongCredits = ({ isJuan, song }: { isJuan: boolean, song: MusicItem }) => {
-    const accentColor = isJuan ? '#f2b33d' : '#f2b33d';
-    const bgClass = isJuan ? 'bg-[#16120c]/40' : 'bg-black/30';
-    const textPrimary = isJuan ? 'text-[#f1f5f9]' : 'text-white';
-    const textSecondary = isJuan ? 'text-[#f1f5f9]/40' : 'text-white/40';
-    const borderClass = isJuan ? 'border-[#7a5212]/10' : 'border-white/5';
-    const mainBorderClass = isJuan ? 'border-[#7a5212]/20' : 'border-[#f2b33d]/15';
-    
+// Creditos en una sola franja (antes eran tres renglones grandes con el mismo nombre repetido)
+const SongCredits = ({ isJuan }: { isJuan: boolean, song?: MusicItem }) => {
+    const items = [
+        { icon: 'fa-pen-nib', label: 'Letra y música', value: 'Juan Bernal' },
+        { icon: 'fa-sliders', label: 'Producción', value: 'Juan Bernal' },
+        { icon: 'fa-compact-disc', label: 'Sello', value: 'DiosMasGym Records' },
+    ];
     return (
-        <div className={`w-full backdrop-blur-xl p-6 rounded-2xl border shadow-[0_15px_35px_rgba(0,0,0,0.4)] text-left ${bgClass} ${mainBorderClass} relative overflow-hidden group`}>
-            <div className={`absolute top-0 left-0 w-1.5 h-full bg-gradient-to-b ${isJuan ? 'from-[#f2b33d] to-[#7a5212]' : 'from-[#f2b33d] to-[#8c6b32]'}`}></div>
-            
-            <h4 className={`text-[8px] font-black uppercase tracking-[0.25em] mb-5 flex items-center gap-2`} style={{ color: accentColor }}>
-                <i className="fas fa-info-circle text-[9px]"></i> CRÉDITOS DE LA CANCIÓN
-            </h4>
-            
-            <div className="flex flex-col gap-4 pl-1">
-                {/* Composition & Lyrics */}
-                <div className={`flex items-center gap-4 pb-4 border-b ${borderClass}`}>
-                    <div className="w-10 h-10 rounded-full flex items-center justify-center font-bold tracking-widest text-[12px] font-serif"
-                         style={{ backgroundColor: `${accentColor}15`, color: accentColor, border: `1px solid ${accentColor}30` }}>
-                        JB
-                    </div>
-                    <div>
-                        <h5 className={`text-xs font-bold leading-tight tracking-wide ${textPrimary}`}>Juan Bernal</h5>
-                        <p className={`text-[8.5px] font-mono uppercase tracking-wider mt-1 ${textSecondary}`}>Composición y Letra</p>
-                    </div>
+        <section className={`w-full rounded-2xl border px-4 py-3.5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 ${isJuan ? 'bg-[#16120c]/50 border-[#f2b33d]/15' : 'bg-white/[0.03] border-white/10'}`}>
+            <h2 className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#f2b33d]">Créditos</h2>
+            {items.map(it => (
+                <div key={it.label} className="flex items-center gap-2 text-left">
+                    <i className={`fas ${it.icon} text-[11px] text-[#f2b33d]/70`}></i>
+                    <span className="text-[11px] text-white/45">{it.label}:</span>
+                    <span className="text-[12px] font-semibold text-white/85">{it.value}</span>
                 </div>
-                
-                {/* Production & Engineering */}
-                <div className={`flex items-center gap-4 pb-4 border-b ${borderClass}`}>
-                    <div className="w-10 h-10 rounded-full flex items-center justify-center font-bold tracking-widest text-[12px] font-serif"
-                         style={{ backgroundColor: `${accentColor}15`, color: accentColor, border: `1px solid ${accentColor}30` }}>
-                        JB
-                    </div>
-                    <div>
-                        <h5 className={`text-xs font-bold leading-tight tracking-wide ${textPrimary}`}>Juan Bernal</h5>
-                        <p className={`text-[8.5px] font-mono uppercase tracking-wider mt-1 ${textSecondary}`}>Producción y Grabación</p>
-                    </div>
-                </div>
-
-                {/* Record Label */}
-                <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-full flex items-center justify-center font-bold tracking-widest text-[12px] font-serif"
-                         style={{ backgroundColor: `${accentColor}15`, color: accentColor, border: `1px solid ${accentColor}30` }}>
-                        <i className="fas fa-compact-disc text-[14px]"></i>
-                    </div>
-                    <div>
-                        <h5 className={`text-xs font-bold leading-tight tracking-wide ${textPrimary}`}>DiosMasGym Records</h5>
-                        <p className={`text-[8.5px] font-mono uppercase tracking-wider mt-1 ${textSecondary}`}>Sello Discográfico</p>
-                    </div>
-                </div>
-            </div>
-        </div>
+            ))}
+        </section>
     );
 };
 
@@ -503,15 +430,28 @@ const PlatformButton = ({ platform, icon, color, url, isJuan, variant = 'primary
     const fg = 1.05 / (lum + 0.05) >= 3.5 ? '#ffffff' : '#000000';
     const mono = isJuan ? 'font-mono' : '';
 
-    // Boton principal: grande, con el color de la plataforma
+    // Boton principal: tarjeta de vidrio teñida con el color de la plataforma,
+    // logo en su cuadro de color, nombre grande con la letra de cartel y un brillo al pasar
     if (variant === 'primary') {
         return (
             <a href={url} target="_blank" rel="noreferrer" onClick={handleClick}
-                className="w-full flex items-center gap-3 sm:gap-4 px-4 sm:px-5 py-4 rounded-2xl shadow-[0_10px_30px_rgba(0,0,0,0.35)] hover:brightness-110 active:scale-[0.98] transition-all"
-                style={{ backgroundColor: color, color: fg }}>
-                <i className={`${icon} text-2xl w-8 text-center`}></i>
-                <span className={`flex-1 text-left text-[12px] sm:text-[13px] font-black uppercase tracking-[0.08em] sm:tracking-[0.15em] whitespace-nowrap ${mono}`}>Escuchar en {platform}</span>
-                <i className="fas fa-arrow-right text-sm opacity-70"></i>
+                className="sl-plat group relative w-full flex items-center gap-3.5 p-2.5 pr-3.5 rounded-2xl border overflow-hidden backdrop-blur-md hover:-translate-y-0.5 active:scale-[0.98] transition-all duration-300"
+                style={{
+                    background: `linear-gradient(100deg, ${color}40 0%, ${color}14 48%, rgba(255,255,255,0.03) 100%)`,
+                    borderColor: `${color}59`,
+                    boxShadow: `0 14px 34px -16px ${color}99, inset 0 1px 0 rgba(255,255,255,0.08)`,
+                }}>
+                <span className="sl-brillo" aria-hidden="true"></span>
+                <span className="relative w-12 h-12 shrink-0 rounded-xl flex items-center justify-center" style={{ backgroundColor: color, color: fg, boxShadow: `0 6px 22px -4px ${color}b3` }}>
+                    <i className={`${icon} text-2xl`}></i>
+                </span>
+                <span className="relative flex-1 min-w-0 text-left leading-none">
+                    <span className="block text-[10px] font-bold uppercase tracking-[0.22em] text-white/60 mb-1.5">Escuchar en</span>
+                    <span className="block font-serif text-[1.35rem] sm:text-2xl tracking-wide text-white truncate">{platform}</span>
+                </span>
+                <span className="relative w-10 h-10 shrink-0 rounded-full flex items-center justify-center border border-white/20 bg-black/25 text-white group-hover:bg-white group-hover:text-black group-hover:border-white transition-all duration-300">
+                    <i className="fas fa-play text-[11px] ml-0.5"></i>
+                </span>
             </a>
         );
     }
@@ -539,12 +479,16 @@ const PlatformButton = ({ platform, icon, color, url, isJuan, variant = 'primary
         );
     }
 
-    // Plataformas secundarias
+    // Plataformas secundarias: mismo estilo que los principales, en chico
     return (
         <a href={url} target="_blank" rel="noreferrer" onClick={handleClick}
-            className={`flex items-center gap-3 px-3.5 py-3 rounded-xl border transition-all hover:scale-[1.02] ${isJuan ? 'bg-[#1a150e]/60 border-[#f2b33d]/20 hover:border-[#f2b33d]/50' : 'bg-white/[0.05] border-white/10 hover:border-white/30'}`}>
-            <i className={`${icon} text-lg w-6 text-center`} style={{ color }}></i>
-            <span className={`flex-1 text-left text-[12px] font-bold truncate ${isJuan ? 'font-mono text-[#f1f5f9]' : 'text-white'}`}>{platform}</span>
+            className="group flex items-center gap-2.5 p-2 pr-2.5 sm:pr-3 rounded-xl border transition-all duration-300 hover:-translate-y-0.5"
+            style={{ background: `linear-gradient(100deg, ${color}26 0%, rgba(255,255,255,0.03) 70%)`, borderColor: `${color}40` }}>
+            <span className="w-9 h-9 shrink-0 rounded-lg flex items-center justify-center" style={{ backgroundColor: color, color: fg }}>
+                <i className={`${icon} text-base`}></i>
+            </span>
+            <span className={`flex-1 min-w-0 text-left text-[12px] sm:text-[13px] font-bold truncate text-white ${mono}`}>{platform}</span>
+            <i className="hidden sm:inline-block fas fa-arrow-right text-[10px] text-white/40 group-hover:text-white transition-colors"></i>
         </a>
     );
 };
@@ -847,6 +791,29 @@ const SmartLinkView: React.FC = () => {
         setTimeout(() => setCopied(false), 2000);
     };
 
+    // Boton "Compartir" de arriba: en celular abre el menu nativo (WhatsApp, Instagram...); si no hay, copia el enlace
+    const shareNative = async () => {
+        const url = getShareUrl();
+        if (navigator.share && song) {
+            try { await navigator.share({ title: `${song.name} - ${song.artist}`, url }); return; } catch { return; }
+        }
+        copyToClipboard();
+    };
+
+    // Enlaces directos de la cancion en cada plataforma (si no llegan, los botones abren una busqueda)
+    const [directLinks, setDirectLinks] = useState<Record<string, string>>({});
+    useEffect(() => {
+        setDirectLinks({});
+        const u = song?.url;
+        if (!u || !/^https?:\/\//.test(u)) return;
+        let cancel = false;
+        fetch(`/api/common?action=plataformas&url=${encodeURIComponent(u)}`)
+            .then(r => (r.ok ? r.json() : null))
+            .then(d => { if (!cancel && d?.links) setDirectLinks(d.links); })
+            .catch(() => {});
+        return () => { cancel = true; };
+    }, [song?.url]);
+
     useEffect(() => {
         const el = heroBtnRef.current;
         if (!el || typeof IntersectionObserver === 'undefined') return;
@@ -1138,6 +1105,7 @@ const SmartLinkView: React.FC = () => {
     const isJuan = song.artist.toLowerCase().includes('juan');
 
     const getPlatformUrl = (platform: string) => {
+        if (directLinks[platform]) return directLinks[platform];
         const urlStr = song.url.toLowerCase();
         const query = encodeURIComponent(`${song.name} ${song.artist}`);
         
@@ -1193,7 +1161,7 @@ const SmartLinkView: React.FC = () => {
 
     // === DISEÑO UNIFICADO: un solo layout para Diosmasgym y Juan 614; cada artista aporta su tema ===
     const T = isJuan ? {
-        bg: '#07111d', accent: '#f2b33d',
+        bg: '#0a0908', accent: '#f2b33d',
         mono: 'font-mono', titleColor: 'text-[#f2ebd9]', text: 'text-[#f1f5f9]',
         card: 'bg-[#1a150e]/55 border-[#f2b33d]/15',
         chip: 'bg-[#1a150e]/60 border-[#f2b33d]/20 hover:border-[#f2b33d]/50',
@@ -1210,7 +1178,7 @@ const SmartLinkView: React.FC = () => {
             { href: 'https://tiktok.com/@juan614oficial', icon: 'fab fa-tiktok', hover: 'hover:bg-[#f2b33d]/30' },
         ],
     } : {
-        bg: '#060810', accent: '#f2b33d',
+        bg: '#0a0908', accent: '#f2b33d',
         mono: '', titleColor: 'text-white', text: 'text-white',
         card: 'bg-white/[0.05] border-white/10',
         chip: 'bg-white/[0.05] border-white/10 hover:border-white/30',
@@ -1242,7 +1210,7 @@ const SmartLinkView: React.FC = () => {
     };
 
     return (
-        <div className={`min-h-screen font-['Poppins'] relative overflow-x-hidden ${T.text} ${showStickyBar ? 'pb-24 md:pb-0' : ''}`} style={{ backgroundColor: T.bg }}>
+        <div className={`min-h-screen relative overflow-x-hidden ${T.text} ${showStickyBar ? 'pb-24 md:pb-0' : ''}`} style={{ backgroundColor: T.bg }}>
             <style>{`
               @keyframes wave-bounce {
                 0%, 100% { height: 5px; }
@@ -1251,6 +1219,8 @@ const SmartLinkView: React.FC = () => {
               @keyframes sl-eq { 0%, 100% { transform: scaleY(0.15); } 50% { transform: scaleY(1); } }
               .sl-eq { transform-origin: bottom; animation: sl-eq infinite ease-in-out; }
               @keyframes sl-spin { to { transform: rotate(360deg); } }
+              .sl-brillo { position: absolute; top: 0; bottom: 0; left: -40%; width: 35%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.18), transparent); transform: skewX(-20deg); transition: left 700ms ease; pointer-events: none; }
+              .sl-plat:hover .sl-brillo { left: 120%; }
               .sl-disc { position: absolute; top: 4%; left: 4%; width: 92%; height: 92%; z-index: 0; transform: translateX(15%); transition: transform 700ms cubic-bezier(.2,.8,.2,1); }
               .group:hover .sl-disc { transform: translateX(32%); }
               .sl-disc-inner {
@@ -1261,7 +1231,7 @@ const SmartLinkView: React.FC = () => {
                 box-shadow: 0 10px 40px rgba(0,0,0,0.6);
                 animation: sl-spin 14s linear infinite;
               }
-              @media (prefers-reduced-motion: reduce) { .sl-eq, .sl-disc-inner { animation: none !important; } .sl-eq { transform: scaleY(0.4); } .sl-disc { transition: none; } }
+              @media (prefers-reduced-motion: reduce) { .sl-brillo { display: none; } .sl-eq, .sl-disc-inner { animation: none !important; } .sl-eq { transform: scaleY(0.4); } .sl-disc { transition: none; } }
             `}</style>
 
             {/* Fondo: la portada desenfocada tiñe toda la pagina con sus colores */}
@@ -1278,15 +1248,10 @@ const SmartLinkView: React.FC = () => {
                         <img src={T.logo} alt={T.brand} className="w-8 h-8 rounded-full object-cover bg-black/40" />
                         <span className={`text-[11px] font-black uppercase tracking-[0.2em] ${T.mono}`}>{T.brand}</span>
                     </a>
-                    <div className="flex items-center gap-2">
-                        <button onClick={copyToClipboard} title="Copiar enlace" className="w-11 h-11 rounded-full border border-white/10 bg-black/30 backdrop-blur-md hover:bg-black/50 flex items-center justify-center transition-all relative">
-                            <i className={`fas ${copied ? 'fa-check' : 'fa-link'} text-sm`}></i>
-                            {copied && <span className="absolute top-12 right-0 bg-black text-white text-[10px] px-3 py-1.5 rounded-lg border border-white/10 whitespace-nowrap">¡Copiado!</span>}
-                        </button>
-                        <button onClick={() => setShowQrModal(true)} title="Código QR" className="w-11 h-11 rounded-full border border-white/10 bg-black/30 backdrop-blur-md hover:bg-black/50 flex items-center justify-center transition-all">
-                            <i className="fas fa-qrcode text-sm"></i>
-                        </button>
-                    </div>
+                    <button onClick={shareNative} className="flex items-center gap-2 h-11 px-4 rounded-full border border-white/10 bg-black/30 backdrop-blur-md hover:bg-black/50 transition-all relative">
+                        <i className={`fas ${copied ? 'fa-check' : 'fa-share-nodes'} text-sm text-[#f2b33d]`}></i>
+                        <span className="text-[11px] font-bold uppercase tracking-[0.18em]">{copied ? 'Copiado' : 'Compartir'}</span>
+                    </button>
                 </header>
 
                 <main className="w-full max-w-5xl px-4 pb-10 flex flex-col gap-6 md:gap-8">
@@ -1330,13 +1295,41 @@ const SmartLinkView: React.FC = () => {
                     {/* MAS PLATAFORMAS */}
                     <section className={card}>
                         <h2 className={sectionTitle} style={{ color: T.accent }}><i className="fas fa-headphones"></i> Más plataformas</h2>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                             <PlatformButton platform="Amazon Music" icon="fab fa-amazon" color="#00A8E1" url={getPlatformUrl('Amazon Music')} isJuan={isJuan} variant="compact" />
                             <PlatformButton platform="Tidal" icon="fas fa-water" color="#ffffff" url={getPlatformUrl('Tidal')} isJuan={isJuan} variant="compact" />
                             <PlatformButton platform="Deezer" icon="fab fa-deezer" color="#FEAA2D" url={getPlatformUrl('Deezer')} isJuan={isJuan} variant="compact" />
                             <PlatformButton platform="Audiomack" icon="fas fa-music" color="#FFA500" url={getPlatformUrl('Audiomack')} isJuan={isJuan} variant="compact" />
+                            {directLinks['YouTube Music'] && (
+                                <PlatformButton platform="YouTube Music" icon="fab fa-youtube" color="#FF0033" url={directLinks['YouTube Music']} isJuan={isJuan} variant="compact" />
+                            )}
                             <PlatformButton platform={T.siteLabel} icon="fas fa-globe" color="#f2b33d" url={T.home} isJuan={isJuan} variant="compact" />
                         </div>
+                    </section>
+
+                    {/* Compartir */}
+                    <section className={card}>
+                        <h2 className={sectionTitle} style={{ color: T.accent }}><i className="fas fa-share-nodes"></i> {T.shareTitle}</h2>
+                        <div className="flex flex-wrap gap-3 justify-center">
+                            <a href={`https://api.whatsapp.com/send?text=${encodeURIComponent(T.shareText + shareUrl)}`} target="_blank" rel="noreferrer" title="Compartir por WhatsApp" className="w-12 h-12 rounded-full flex items-center justify-center bg-[#25D366]/15 border border-[#25D366]/30 hover:bg-[#25D366] hover:text-white transition-all"><i className="fab fa-whatsapp text-lg"></i></a>
+                            {T.showX && (
+                                <a href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(T.shareText)}&url=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noreferrer" title="Compartir en X" className={roundBtn}><i className="fab fa-x-twitter"></i></a>
+                            )}
+                            <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noreferrer" title="Compartir en Facebook" className="w-12 h-12 rounded-full flex items-center justify-center bg-[#1877F2]/15 border border-[#1877F2]/30 hover:bg-[#1877F2] hover:text-white transition-all"><i className="fab fa-facebook-f"></i></a>
+                            <button onClick={() => setShowQrModal(true)} title="Código QR" className={roundBtn}><i className="fas fa-qrcode"></i></button>
+                            <button onClick={copyToClipboard} title="Copiar enlace" className={roundBtn}><i className={`fas ${copied ? 'fa-check' : 'fa-link'}`}></i></button>
+                        </div>
+                        {T.dedicate && (
+                            <div className="flex justify-center border-t border-white/10 pt-5 mt-5">
+                                <a
+                                    href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`¡Hola! Te dedico esta canción que me inspiró bastante: *${song.name}* de ${song.artist} 🎵✨. Escúchala completa aquí: ` + shareUrl)}`}
+                                    target="_blank" rel="noreferrer"
+                                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-[11px] font-black uppercase tracking-widest border transition-all bg-green-500/10 border-green-500/25 hover:bg-green-500 hover:text-black hover:border-green-500"
+                                >
+                                    <i className="fas fa-heart text-red-500"></i> Dedicar por WhatsApp
+                                </a>
+                            </div>
+                        )}
                     </section>
 
                     <DynamicBanner isJuan={isJuan} onSubscribe={subscribe} />
@@ -1347,12 +1340,42 @@ const SmartLinkView: React.FC = () => {
                         </div>
                     )}
 
-                    {/* CONTENIDO EN DOS COLUMNAS */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 items-start">
-                        <div className="flex flex-col gap-6 md:gap-8">
-                            <SongCredits isJuan={isJuan} song={song} />
+                    {relatedSongs.length > 0 && (
+                        <section className={card}>
+                            <h2 className={sectionTitle} style={{ color: T.accent }}><i className="fas fa-list-ul"></i> Lista de canciones</h2>
+                            <div className="space-y-2">
+                                {relatedSongs.map((track, i) => (
+                                    <button key={i} onClick={() => navigate(`/link/${track.id}`)} className="w-full flex items-center justify-between p-3.5 bg-white/5 rounded-xl hover:bg-white/10 transition-all group">
+                                        <div className="flex items-center gap-4 min-w-0">
+                                            <span className="text-[11px] font-mono text-white/30">{i + 1 < 10 ? `0${i + 1}` : i + 1}</span>
+                                            <span className="text-sm font-bold text-white/85 group-hover:text-white truncate">{track.name}</span>
+                                        </div>
+                                        <i className="fas fa-chevron-right text-[11px] text-white/25 group-hover:text-white transition-colors"></i>
+                                    </button>
+                                ))}
+                            </div>
+                        </section>
+                    )}
+                    {/* OTROS LANZAMIENTOS */}
+                    {otherReleases.length > 0 && (
+                        <section className={card}>
+                            <h2 className={`${sectionTitle} justify-center text-center`} style={{ color: T.accent }}><i className="fas fa-compact-disc"></i> {T.otherTitle}</h2>
+                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 md:gap-5">
+                                {otherReleases.map((other, idx) => (
+                                    <button key={idx} onClick={() => navigate(`/link/${other.id}`)} className="w-full flex flex-col items-center p-2.5 rounded-2xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.08] hover:border-white/20 transition-all duration-300 group">
+                                        <div className="w-full aspect-square mb-3 overflow-hidden rounded-xl">
+                                            <img src={other.cover} alt={other.name} loading="lazy" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                                        </div>
+                                        <h3 className="text-[13px] font-bold leading-snug line-clamp-1 w-full text-center">{other.name}</h3>
+                                        {T.showType && <p className="text-[8px] font-mono uppercase text-white/40 tracking-wider mt-1">{other.type || 'Sencillo'}</p>}
+                                    </button>
+                                ))}
+                            </div>
+                        </section>
+                    )}
 
-                            {/* Versiculo */}
+                    {/* Versiculo y avisos de estrenos, lado a lado en computadora */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 items-stretch">
                             <section className={`${card} relative overflow-hidden`}>
                                 <div className="absolute top-0 left-0 w-1 h-full" style={{ background: `linear-gradient(180deg, ${T.accent}, transparent)` }}></div>
                                 <div className="flex justify-between items-center mb-4">
@@ -1377,34 +1400,6 @@ const SmartLinkView: React.FC = () => {
                                     )}
                                 </div>
                             </section>
-                        </div>
-
-                        <div className="flex flex-col gap-6 md:gap-8">
-                            {/* Compartir */}
-                            <section className={card}>
-                                <h2 className={sectionTitle} style={{ color: T.accent }}><i className="fas fa-share-nodes"></i> {T.shareTitle}</h2>
-                                <div className="flex flex-wrap gap-3 justify-center">
-                                    <a href={`https://api.whatsapp.com/send?text=${encodeURIComponent(T.shareText + shareUrl)}`} target="_blank" rel="noreferrer" title="Compartir por WhatsApp" className="w-12 h-12 rounded-full flex items-center justify-center bg-[#25D366]/15 border border-[#25D366]/30 hover:bg-[#25D366] hover:text-white transition-all"><i className="fab fa-whatsapp text-lg"></i></a>
-                                    {T.showX && (
-                                        <a href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(T.shareText)}&url=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noreferrer" title="Compartir en X" className={roundBtn}><i className="fab fa-x-twitter"></i></a>
-                                    )}
-                                    <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noreferrer" title="Compartir en Facebook" className="w-12 h-12 rounded-full flex items-center justify-center bg-[#1877F2]/15 border border-[#1877F2]/30 hover:bg-[#1877F2] hover:text-white transition-all"><i className="fab fa-facebook-f"></i></a>
-                                    <button onClick={() => setShowQrModal(true)} title="Código QR" className={roundBtn}><i className="fas fa-qrcode"></i></button>
-                                    <button onClick={copyToClipboard} title="Copiar enlace" className={roundBtn}><i className={`fas ${copied ? 'fa-check' : 'fa-link'}`}></i></button>
-                                </div>
-                                {T.dedicate && (
-                                    <div className="flex justify-center border-t border-white/10 pt-5 mt-5">
-                                        <a
-                                            href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`¡Hola! Te dedico esta canción que me inspiró bastante: *${song.name}* de ${song.artist} 🎵✨. Escúchala completa aquí: ` + shareUrl)}`}
-                                            target="_blank" rel="noreferrer"
-                                            className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-[11px] font-black uppercase tracking-widest border transition-all bg-green-500/10 border-green-500/25 hover:bg-green-500 hover:text-black hover:border-green-500"
-                                        >
-                                            <i className="fas fa-heart text-red-500"></i> Dedicar por WhatsApp
-                                        </a>
-                                    </div>
-                                )}
-                            </section>
-
                             {/* Avisos de nuevos estrenos: refleja el estado REAL de la suscripcion */}
                             <section className={`${card} text-center flex flex-col items-center`}>
                                 <h2 className={`${sectionTitle} justify-center`} style={{ color: T.accent }}>{T.subTitle}</h2>
@@ -1455,43 +1450,9 @@ const SmartLinkView: React.FC = () => {
                                     <p className="mt-4 text-[9px] font-bold uppercase tracking-widest text-white/30">{T.subHint}</p>
                                 )}
                             </section>
-
-                            {relatedSongs.length > 0 && (
-                                <section className={card}>
-                                    <h2 className={sectionTitle} style={{ color: T.accent }}><i className="fas fa-list-ul"></i> Lista de canciones</h2>
-                                    <div className="space-y-2">
-                                        {relatedSongs.map((track, i) => (
-                                            <button key={i} onClick={() => navigate(`/link/${track.id}`)} className="w-full flex items-center justify-between p-3.5 bg-white/5 rounded-xl hover:bg-white/10 transition-all group">
-                                                <div className="flex items-center gap-4 min-w-0">
-                                                    <span className="text-[11px] font-mono text-white/30">{i + 1 < 10 ? `0${i + 1}` : i + 1}</span>
-                                                    <span className="text-sm font-bold text-white/85 group-hover:text-white truncate">{track.name}</span>
-                                                </div>
-                                                <i className="fas fa-chevron-right text-[11px] text-white/25 group-hover:text-white transition-colors"></i>
-                                            </button>
-                                        ))}
-                                    </div>
-                                </section>
-                            )}
-                        </div>
                     </div>
 
-                    {/* OTROS LANZAMIENTOS */}
-                    {otherReleases.length > 0 && (
-                        <section className={card}>
-                            <h2 className={`${sectionTitle} justify-center text-center`} style={{ color: T.accent }}><i className="fas fa-compact-disc"></i> {T.otherTitle}</h2>
-                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 md:gap-5">
-                                {otherReleases.map((other, idx) => (
-                                    <button key={idx} onClick={() => navigate(`/link/${other.id}`)} className="w-full flex flex-col items-center p-2.5 rounded-2xl bg-white/[0.03] border border-white/5 hover:bg-white/[0.08] hover:border-white/20 transition-all duration-300 group">
-                                        <div className="w-full aspect-square mb-3 overflow-hidden rounded-xl">
-                                            <img src={other.cover} alt={other.name} loading="lazy" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
-                                        </div>
-                                        <h3 className="text-[13px] font-bold leading-snug line-clamp-1 w-full text-center">{other.name}</h3>
-                                        {T.showType && <p className="text-[8px] font-mono uppercase text-white/40 tracking-wider mt-1">{other.type || 'Sencillo'}</p>}
-                                    </button>
-                                ))}
-                            </div>
-                        </section>
-                    )}
+                    <SongCredits isJuan={isJuan} />
                 </main>
 
                 {/* Pie */}
