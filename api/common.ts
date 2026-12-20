@@ -1060,6 +1060,44 @@ async function getStoredLyrics(): Promise<any[]> {
 
 // Copia de una letra en la hoja de Google (con la base de datos ya no es el almacen principal,
 // pero se sigue llenando como respaldo y para el Gestor de Letras de Blogger)
+// ── Letras guardadas mientras la base de datos falla ──
+// Si Neon no responde (p. ej. se acabo la transferencia gratis del mes y suspendio la base), la
+// letra se guarda en la hoja como antes de la base de datos y queda anotada aqui (en Blob).
+// Cuando la base vuelve, el siguiente guardado o actualizacion desde el panel las pasa a la base.
+const LETRAS_PENDIENTES = 'letras-pendientes';
+type LetraPendiente = { op: 'save' | 'delete'; letra: any; porDefecto?: Record<string, any>; en?: number };
+
+async function anotarLetraPendiente(p: LetraPendiente): Promise<void> {
+  try {
+    const snap = await readBlobSnapshotRaw(LETRAS_PENDIENTES);
+    let lista: LetraPendiente[] = [];
+    try { lista = snap ? JSON.parse(snap.body) : []; } catch { lista = []; }
+    if (!Array.isArray(lista)) lista = [];
+    lista.push({ ...p, en: Date.now() });
+    await writeBlobSnapshot(LETRAS_PENDIENTES, { savedAt: Date.now(), body: JSON.stringify(lista) });
+  } catch (e) {
+    console.error('[lyrics] no se pudo anotar la letra pendiente:', (e as any)?.message);
+  }
+}
+
+// Pasa a la base las letras que se guardaron en la hoja mientras la base estaba caida.
+// Si la base vuelve a fallar a medias, la lista no se vacia y se reintenta la proxima vez.
+async function subirLetrasPendientes(): Promise<void> {
+  const snap = await readBlobSnapshotRaw(LETRAS_PENDIENTES);
+  if (!snap) return;
+  let lista: LetraPendiente[] = [];
+  try { lista = JSON.parse(snap.body); } catch { lista = []; }
+  if (!Array.isArray(lista) || !lista.length) return;
+  for (const p of lista) {
+    const titulo = String(p?.letra?.title || '').trim();
+    if (!titulo) continue;
+    if (p.op === 'delete') await dbBorrarLetra(titulo, String(p.letra.artist || 'Diosmasgym'));
+    else await dbGuardarLetra(p.letra, p.porDefecto || {});
+  }
+  await writeBlobSnapshot(LETRAS_PENDIENTES, { savedAt: Date.now(), body: '[]' });
+  console.log(`[lyrics] ${lista.length} letra(s) guardadas sin base de datos ya se pasaron a la base`);
+}
+
 async function copiarLetraAHoja(l: { title: string; artist: string; content: string; date?: string; album?: string; track?: any }): Promise<{ ok: boolean; error?: string }> {
   if (!l.title || !l.content) return { ok: true };
   const url = GS_LYRICS_URL_VALUE();
@@ -1973,7 +2011,6 @@ export default async function handler(
             // La lista completa ya no se reemplaza de golpe (los borrados van por sheet-proxy action=delete)
             return res.status(200).json({ success: true, message: 'Sin cambios', lyrics: await getLyricsList() });
           }
-          await importarLetrasDeSheets();
           // Si ya existe se respeta su id (los enlaces /letra/:id lo usan)
           const letra = {
             ...(bodyData.id ? { id: String(bodyData.id) } : {}),
@@ -1984,14 +2021,24 @@ export default async function handler(
             status: bodyData.status || 'LIVE',
             ...(bodyData.album ? { album: String(bodyData.album), track: Number(bodyData.track) || undefined } : {})
           };
-          const guardada = await dbGuardarLetra(letra, { id: generateSlug(`${letra.artist}-${letra.title}`) });
-          // La copia en la hoja va despues de responder: ya no hay que esperar al Apps Script
-          waitUntil(copiarLetraAHoja(guardada).then(c => { if (!c.ok) console.error('[lyrics POST] copia en la hoja:', c.error); }));
-          return res.status(200).json({
-            success: true, guardadaEnBaseDeDatos: true,
-            message: 'Letra guardada correctamente en el sitio web',
-            lyrics: await getLyricsList()
-          });
+          const porDefecto = { id: generateSlug(`${letra.artist}-${letra.title}`) };
+          try {
+            await importarLetrasDeSheets();
+            await subirLetrasPendientes();
+            const guardada = await dbGuardarLetra(letra, porDefecto);
+            // La copia en la hoja va despues de responder: ya no hay que esperar al Apps Script
+            waitUntil(copiarLetraAHoja(guardada).then(c => { if (!c.ok) console.error('[lyrics POST] copia en la hoja:', c.error); }));
+            return res.status(200).json({
+              success: true, guardadaEnBaseDeDatos: true,
+              message: 'Letra guardada correctamente en el sitio web',
+              lyrics: await getLyricsList()
+            });
+          } catch (e: any) {
+            // La base no responde (p. ej. cuota gratis agotada): se guarda en la hoja como antes
+            // y se anota para pasarla a la base cuando vuelva.
+            console.error('[lyrics POST] base de datos no disponible, se guarda en la hoja:', e?.message);
+            await anotarLetraPendiente({ op: 'save', letra, porDefecto });
+          }
         }
 
         // Base: la lista completa (copia rapida). /tmp puede ser de otra instancia y estar incompleto.
@@ -2646,30 +2693,44 @@ export default async function handler(
         if (script === 'lyrics' && dbActiva()) {
           const datos: Record<string, any> = { ...(req.query as any), ...bodyData };
           const accion = String(datos.action || '');
+          let pendiente: LetraPendiente | null = null;
           try {
             if (accion === 'list') return res.status(200).json(await getLyricsList());
             if (accion === 'save' || accion === 'delete') {
               const title = String(datos.title || datos.name || '').trim();
               const artist = String(datos.artist || 'Diosmasgym').trim() || 'Diosmasgym';
               if (!title) return res.status(400).json({ success: false, error: 'Falta el titulo' });
+              if (accion === 'delete') pendiente = { op: 'delete', letra: { title, artist } };
               await importarLetrasDeSheets();
               if (accion === 'delete') {
+                await subirLetrasPendientes();
                 const borradas = await dbBorrarLetra(title, artist);
                 waitUntil(borrarLetraDeHoja(title, artist));
                 return res.status(200).json({ success: true, status: 'success', borradas });
               }
               const content = String(datos.content || datos.lyrics || '');
               if (!content.trim()) return res.status(400).json({ success: false, error: 'Falta la letra' });
-              const guardada = await dbGuardarLetra({
+              const letra = {
                 title, artist, content,
                 ...(datos.date ? { date: String(datos.date) } : {}),
                 ...(datos.album ? { album: String(datos.album), track: Number(datos.track) || undefined } : {})
-              }, { id: generateSlug(`${artist}-${title}`), status: 'LIVE', date: new Date().toISOString() });
+              };
+              const porDefecto = { id: generateSlug(`${artist}-${title}`), status: 'LIVE', date: new Date().toISOString() };
+              pendiente = { op: 'save', letra, porDefecto };
+              await subirLetrasPendientes();
+              const guardada = await dbGuardarLetra(letra, porDefecto);
               waitUntil(copiarLetraAHoja(guardada).then(c => { if (!c.ok) console.error('[sheet-proxy] copia en la hoja:', c.error); }));
               return res.status(200).json({ success: true, status: 'success' });
             }
           } catch (e: any) {
-            return res.status(500).json({ success: false, error: e?.message });
+            if (!pendiente) return res.status(500).json({ success: false, error: e?.message });
+            // La base no responde (p. ej. cuota gratis agotada): la letra va directo a la hoja por el
+            // Apps Script (abajo), como antes de la base de datos, y se anota para pasarla despues.
+            console.error('[sheet-proxy] base de datos no disponible, la letra va a la hoja:', e?.message);
+            await anotarLetraPendiente(pendiente);
+            // Los datos pudieron venir en la URL: el Apps Script los necesita en el cuerpo
+            const { script: _script, ...paraLaHoja } = datos;
+            bodyData = { ...paraLaHoja, action: accion };
           }
         }
 
