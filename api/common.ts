@@ -452,7 +452,28 @@ const isNonMusicOrForeign = (title: string): boolean => {
   return false;
 };
 
+// ── Ahorro de CPU (plan gratis de Vercel: 4 h de CPU al mes) ──
+// Leer el CSV completo del catalogo (trae las letras) y el JSON de letras cuesta CPU en cada
+// visita. Si el texto no cambio desde la ultima vez, se reusa lo que ya se habia leido.
+const csvLeidos = new Map<string, MusicItem[]>();
 function parseCSV(csvText: string): MusicItem[] {
+  const previo = csvLeidos.get(csvText);
+  if (previo) return previo;
+  const items = parseCSVSinCache(csvText);
+  if (csvLeidos.size >= 6) csvLeidos.delete(csvLeidos.keys().next().value as string);
+  csvLeidos.set(csvText, items);
+  return items;
+}
+
+let ultimoJson: { texto: string; datos: any } | null = null;
+function parseJsonLetras(texto: string): any {
+  if (ultimoJson && ultimoJson.texto === texto) return ultimoJson.datos;
+  const datos = JSON.parse(texto);
+  ultimoJson = { texto, datos };
+  return datos;
+}
+
+function parseCSVSinCache(csvText: string): MusicItem[] {
   const lines = csvText.split(/\r?\n/);
   if (lines.length < 2) return [];
 
@@ -554,7 +575,7 @@ function parseCSV(csvText: string): MusicItem[] {
 // SNAPSHOT_FRESH_MS se vuelve a leer Sheets EN SEGUNDO PLANO y se actualiza la copia.
 // Solo se escribe en Blob cuando el contenido cambia (el plan gratis limita las escrituras).
 type Snapshot = { savedAt: number; body: string };
-const SNAPSHOT_FRESH_MS = 5 * 60 * 1000;
+const SNAPSHOT_FRESH_MS = 10 * 60 * 1000;
 const memSnapshots = new Map<string, Snapshot>();
 const snapshotRefreshes = new Map<string, Promise<string>>();
 let snapshotBlobAccess: 'private' | 'public' | null = null;
@@ -934,7 +955,19 @@ function filtrarCatalogo(csv: string, migradas: Set<string>, canales: Record<str
 }
 
 // incluirMigradas: el panel de migracion necesita ver todo el catalogo, tambien lo viejo y lo ya migrado
+// El catalogo ya filtrado se guarda 1 minuto en memoria: las paginas de letra, el sitemap y los
+// smart links lo piden en cada visita (refresh desde el panel lo vuelve a armar al momento).
+const catalogosListos = new Map<string, { at: number; csv: string }>();
 async function getCatalogCsv(artist: 'diosmasgym' | 'juan614', force = false, incluirMigradas = false): Promise<string> {
+  const claveCat = `${artist}|${incluirMigradas ? 'todas' : 'publicas'}`;
+  const listo = catalogosListos.get(claveCat);
+  if (!force && listo && Date.now() - listo.at < 60 * 1000) return listo.csv;
+  const csv = await armarCatalogoCsv(artist, force, incluirMigradas);
+  catalogosListos.set(claveCat, { at: Date.now(), csv });
+  return csv;
+}
+
+async function armarCatalogoCsv(artist: 'diosmasgym' | 'juan614', force: boolean, incluirMigradas: boolean): Promise<string> {
   const [csv, migradas, canales] = await Promise.all([
     getMusicCsv(artist, force), incluirMigradas ? new Set<string>() : getMigradas(), getCanales(),
   ]);
@@ -1002,8 +1035,16 @@ function normalizeLyrics(list: any[]): any[] {
   });
 }
 
+// Misma lista de entrada (copia en memoria de la base o de la hoja) = mismo resultado
+const letrasNormalizadas = new WeakMap<any[], any[]>();
+const letrasPublicasListas = new WeakMap<any[], { vigencia: Vigencia; lista: any[] }>();
+
 async function getLyricsList(force = false): Promise<any[]> {
-  return normalizeLyrics(await getLyricsListRaw(force));
+  const raw = await getLyricsListRaw(force);
+  if (!Array.isArray(raw)) return [];
+  let lista = letrasNormalizadas.get(raw);
+  if (!lista) { lista = normalizeLyrics(raw); letrasNormalizadas.set(raw, lista); }
+  return lista;
 }
 
 // Letras en la base de datos: la primera vez se copian de la hoja (o de su copia rapida)
@@ -1041,7 +1082,7 @@ async function getLyricsListRaw(force = false): Promise<any[]> {
       b => { try { return JSON.parse(b).length > 0; } catch { return false; } },
       force
     );
-    return JSON.parse(body);
+    return parseJsonLetras(body);
   } catch (e) {
     console.error('[lyrics] sin Sheets ni copia rapida, usando copia local:', (e as any)?.message);
     return readLyricsFromDisk();
@@ -1051,7 +1092,11 @@ async function getLyricsListRaw(force = false): Promise<any[]> {
 // Letras que se muestran en el sitio: sin las de canciones que aun no se vuelven a publicar
 async function getLetrasPublicas(force = false): Promise<any[]> {
   const [lista, vigencia] = await Promise.all([getLyricsList(force), getVigencia()]);
-  return lista.filter(l => !letraOculta(String(l.title || ''), vigencia));
+  const lista0 = letrasPublicasListas.get(lista);
+  if (lista0 && lista0.vigencia === vigencia) return lista0.lista;
+  const publicas = lista.filter(l => !letraOculta(String(l.title || ''), vigencia));
+  letrasPublicasListas.set(lista, { vigencia, lista: publicas });
+  return publicas;
 }
 
 async function getStoredLyrics(): Promise<any[]> {
@@ -1140,7 +1185,7 @@ async function borrarLetraDeHoja(title: string, artist: string): Promise<void> {
 // Hoja principal (proximos lanzamientos + filas CONFIG_ de mantenimiento y testimonios).
 // La leen la portada, el mantenimiento y los testimonios: una sola copia rapida para las tres.
 // Se relee cada 30 s (no 5 min): el modo mantenimiento debe aplicarse casi al momento
-const MAIN_SHEET_FRESH_MS = 30 * 1000;
+const MAIN_SHEET_FRESH_MS = 2 * 60 * 1000;
 const GS_MAIN_URL = 'https://script.google.com/macros/s/AKfycbwg6vqZAc7VYmj3pRu85wnS7fsBWw1801ymY_XdcMBn3uShOK0k9T0rZC7SfbYxgr8R4g/exec';
 
 async function getMainSheetRows(force = false): Promise<any[]> {
@@ -2170,7 +2215,7 @@ export default async function handler(
       const csvData = await getCatalogCsv(artist, refresh, todas);
       res.setHeader('Cache-Control', refresh || todas
         ? 'no-store, no-cache, must-revalidate, proxy-revalidate'
-        : 'public, s-maxage=300, stale-while-revalidate=86400');
+        : 'public, s-maxage=900, stale-while-revalidate=86400');
       res.setHeader('Content-Type', 'text/csv');
       return res.status(200).send(csvData);
     } catch (error: any) {
@@ -2636,6 +2681,8 @@ export default async function handler(
   if (action === 'lanzamientos') {
     res.setHeader('Cache-Control', 'no-store');
     if (req.method === 'GET') {
+      // Lo lee el aviso de estrenos de musica.diosmasgym.com en cada visita: copia en la CDN 5 min
+      res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=3600');
       try { return res.status(200).json({ baseDeDatos: dbActiva(), lanzamientos: await leerLanzamientos() }); }
       catch (e: any) { return res.status(500).json({ error: e?.message }); }
     }
@@ -3068,7 +3115,7 @@ export default async function handler(
       });
       xml += `</urlset>`;
       res.setHeader('Content-Type', 'application/xml');
-      res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=86400');
+      res.setHeader('Cache-Control', 'public, s-maxage=21600, stale-while-revalidate=604800');
       return res.status(200).send(xml);
     }
 
@@ -3123,7 +3170,7 @@ export default async function handler(
 
       xml += `</urlset>`;
       res.setHeader('Content-Type', 'application/xml');
-      res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=86400');
+      res.setHeader('Cache-Control', 'public, s-maxage=21600, stale-while-revalidate=604800');
       return res.status(200).send(xml);
     }
 
@@ -3177,7 +3224,7 @@ export default async function handler(
       });
       xml += `</urlset>`;
       res.setHeader('Content-Type', 'application/xml');
-      res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=86400');
+      res.setHeader('Cache-Control', 'public, s-maxage=21600, stale-while-revalidate=604800');
       return res.status(200).send(xml);
     }
 
@@ -3197,7 +3244,7 @@ export default async function handler(
     // fijas, y con ella listaria /post/... que el sitio ya no sirve.
 
     res.setHeader('Content-Type', 'application/xml');
-    res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=86400');
+    res.setHeader('Cache-Control', 'public, s-maxage=21600, stale-while-revalidate=604800');
     return res.status(200).send(sitemapIndex);
   }
 
@@ -3540,7 +3587,7 @@ export default async function handler(
 ${sections}
 </body></html>`;
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
-      res.setHeader('Cache-Control', 's-maxage=3600, stale-while-revalidate=86400');
+      res.setHeader('Cache-Control', 'public, s-maxage=21600, stale-while-revalidate=604800');
       return res.status(200).send(html);
     } catch (e) {
       console.error('catalogo error', e);
