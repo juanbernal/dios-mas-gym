@@ -1,4 +1,14 @@
-import { BetaAnalyticsDataClient } from '@google-analytics/data';
+// La libreria de Google Analytics es muy pesada: se carga solo cuando de verdad se consulta GA,
+// asi los reportes de errores del sitio (client-error) no gastan CPU cargandola.
+type GaClient = import('@google-analytics/data').BetaAnalyticsDataClient;
+let gaClient: GaClient | null = null;
+async function crearClienteGa(clientEmail: string, privateKey: string): Promise<GaClient> {
+  if (!gaClient) {
+    const { BetaAnalyticsDataClient } = await import('@google-analytics/data');
+    gaClient = new BetaAnalyticsDataClient({ credentials: { client_email: clientEmail, private_key: privateKey } });
+  }
+  return gaClient;
+}
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import crypto from 'crypto';
 import { requestHasAdminSession } from './_adminSession.js';
@@ -274,12 +284,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   try {
-    const analyticsDataClient = new BetaAnalyticsDataClient({
-      credentials: {
-        client_email: clientEmail,
-        private_key: privateKey,
-      },
-    });
+    const analyticsDataClient = await crearClienteGa(clientEmail, privateKey);
 
     // ── Estadisticas de Smart Links (panel de admin) ──
     if (req.query.action === 'smartlinks') {

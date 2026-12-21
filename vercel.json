@@ -145,10 +145,6 @@
       "schedule": "0 12 * * *"
     },
     {
-      "path": "/api/check-releases?mode=detect&run=18",
-      "schedule": "0 18 * * *"
-    },
-    {
       "path": "/api/analytics?action=sendReport",
       "schedule": "0 5 * * *"
     }
