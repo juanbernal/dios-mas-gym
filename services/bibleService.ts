@@ -27,17 +27,32 @@ export function bookNumber(name: string): number | undefined {
   return BOOK_NR[BOOK_ALIASES[key] || key];
 }
 
+// Nombre bonito de cada libro, en el mismo orden que BOOK_NR (1-66)
+const BOOK_LABELS = [
+  'Génesis', 'Éxodo', 'Levítico', 'Números', 'Deuteronomio', 'Josué', 'Jueces', 'Rut', '1 Samuel', '2 Samuel',
+  '1 Reyes', '2 Reyes', '1 Crónicas', '2 Crónicas', 'Esdras', 'Nehemías', 'Ester', 'Job', 'Salmo', 'Proverbios',
+  'Eclesiastés', 'Cantares', 'Isaías', 'Jeremías', 'Lamentaciones', 'Ezequiel', 'Daniel', 'Oseas', 'Joel', 'Amós',
+  'Abdías', 'Jonás', 'Miqueas', 'Nahúm', 'Habacuc', 'Sofonías', 'Hageo', 'Zacarías', 'Malaquías', 'Mateo',
+  'Marcos', 'Lucas', 'Juan', 'Hechos', 'Romanos', '1 Corintios', '2 Corintios', 'Gálatas', 'Efesios', 'Filipenses',
+  'Colosenses', '1 Tesalonicenses', '2 Tesalonicenses', '1 Timoteo', '2 Timoteo', 'Tito', 'Filemón', 'Hebreos',
+  'Santiago', '1 Pedro', '2 Pedro', '1 Juan', '2 Juan', '3 Juan', 'Judas', 'Apocalipsis',
+];
+
 export interface BibleVerse {
   number: number;
   text: string;
+  raw: string; // con su puntuación final original, para unir versículos seguidos
 }
 
-// La RV 1909 usa "é" donde hoy se escribe "e", y muchos versículos terminan en , o ;
+// La RV 1909 usa "é", "á", "ó" sueltas donde hoy va sin acento, a veces empieza en mayúsculas, y muchos versículos terminan en , o ;
 function tidy(text: string): string {
-  return text
-    .trim()
-    .replace(/(^|\s)é(?=\s)/g, '$1e')
-    .replace(/[,;:]$/, '.');
+  return modernE(text).replace(/[,;:]$/, '.');
+}
+
+function modernE(text: string): string {
+  return text.trim()
+    .replace(/(^|\s)([éáóú])(?=\s)/g, (_m, s, v) => s + ({ é: 'e', á: 'a', ó: 'o', ú: 'u' } as Record<string, string>)[v])
+    .replace(/^([A-ZÁÉÍÓÚÑ])([A-ZÁÉÍÓÚÑ]+)(?=[\s,])/, (_m, a, b) => a + b.toLowerCase());
 }
 
 const chapterCache = new Map<string, Promise<BibleVerse[]>>();
@@ -53,7 +68,7 @@ export function fetchChapter(bookNr: number, chapter: number): Promise<BibleVers
     const data = await res.json();
     const verses = Array.isArray(data?.verses) ? data.verses : [];
     return verses
-      .map((v: any) => ({ number: Number(v.verse), text: tidy(String(v.text || '')) }))
+      .map((v: any) => ({ number: Number(v.verse), text: tidy(String(v.text || '')), raw: modernE(String(v.text || '')) }))
       .filter((v: BibleVerse) => v.number > 0 && v.text);
   })();
 
@@ -66,4 +81,30 @@ export function fetchChapter(bookNr: number, chapter: number): Promise<BibleVers
 export async function fetchVerse(bookNr: number, chapter: number, verse: number): Promise<string | null> {
   const verses = await fetchChapter(bookNr, chapter);
   return verses.find(v => v.number === verse)?.text ?? null;
+}
+
+// "Juan 3:16", "salmo 23:1-3" o "1 corintios 9.27" -> texto y cita bien escrita.
+// Lanza un Error con un mensaje para mostrar si la cita no se entiende o no existe.
+export async function fetchPassage(ref: string): Promise<{ text: string; ref: string }> {
+  const m = ref.trim().match(/^((?:[123]\s*)?[^\d:.]+?)\s*(\d+)\s*[:.]\s*(\d+)(?:\s*[-–]\s*(\d+))?$/);
+  if (!m) throw new Error('Escribe la cita así: Juan 3:16 o Salmos 23:1-3');
+  const bookNr = bookNumber(m[1].replace(/^([123])\s*/, '$1 '));
+  if (!bookNr) throw new Error(`No reconozco el libro "${m[1].trim()}"`);
+  const chapter = Number(m[2]);
+  const from = Number(m[3]);
+  const to = m[4] ? Number(m[4]) : from;
+  if (to < from) throw new Error('El segundo versículo debe ser mayor que el primero');
+  let verses: BibleVerse[];
+  try {
+    verses = await fetchChapter(bookNr, chapter);
+  } catch {
+    throw new Error('No se pudo abrir ese capítulo. Revisa la cita o tu conexión; también puedes escribir el texto a mano.');
+  }
+  const found = verses.filter(v => v.number >= from && v.number <= to);
+  if (found.length === 0) throw new Error(`Ese capítulo no tiene versículo ${from}`);
+  const last = found[found.length - 1];
+  return {
+    text: [...found.slice(0, -1).map(v => v.raw), last.text].join(' '),
+    ref: `${BOOK_LABELS[bookNr - 1]} ${chapter}:${from}${last.number > from ? `-${last.number}` : ''}`,
+  };
 }

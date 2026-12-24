@@ -2,6 +2,10 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as piexif from 'piexifjs';
 import { fetchAllSavedLyrics } from '../../services/musicService';
+import { FUENTES, cargarFuentes } from './mando/fuentes';
+import { VERSICULO_INICIAL, Versiculo, dibujarVersiculo } from './mando/versiculo';
+import { FONDOS, crearFondo, cssFondo } from './mando/fondos';
+import VersiculoPanel from './mando/VersiculoPanel';
 
 type QueueItem = { id: string; name: string; src: string; width: number; height: number };
 
@@ -72,6 +76,8 @@ const DEFAULT_SETTINGS: Record<string, any> = {
     quotePosition: 'center',
     quoteSize: 6,
     quoteColor: 'white',
+    // Versículo opcional (texto, cita y diseño)
+    verse: VERSICULO_INICIAL,
 };
 
 const PLANTILLAS_KEY = 'mando_ejecutivo_plantillas_v1';
@@ -95,22 +101,24 @@ const FILTROS: { id: string; label: string; v: [number, number, number, number] 
     { id: 'vivo', label: 'Vivo', v: [5, 15, 35, 0] },
 ];
 
-const QUOTE_FONTS: Record<string, { label: string; css: string; weight: string }> = {
-    serif: { label: 'Elegante', css: 'Georgia, "Times New Roman", serif', weight: 'italic 600' },
-    bold: { label: 'Fuerte', css: 'Montserrat, Inter, sans-serif', weight: '900' },
-    clean: { label: 'Limpia', css: 'Inter, Arial, sans-serif', weight: '600' },
-    script: { label: 'Manuscrita', css: '"Segoe Script", "Brush Script MT", cursive', weight: '400' },
+const QUOTE_FONTS: typeof FUENTES = {
+    serif: FUENTES.elegante,
+    classic: FUENTES.clasica,
+    poster: FUENTES.cartel,
+    bold: FUENTES.fuerte,
+    clean: FUENTES.limpia,
+    script: FUENTES.manuscrita,
 };
 
 // Perfiles de un clic (los ajustes que no se mencionan se conservan)
 const PRESETS: { id: string; label: string; icon: string; hint: string; settings: Record<string, any> }[] = [
     { id: 'lanzamiento', label: 'Lanzamiento', icon: 'fa-compact-disc', hint: 'Dorado y elegante, para anunciar una canción nueva',
       settings: { logoSelection: 'diosmasgym', showSocials: true, showMusicPlatforms: true, ribbonStyle: 'bottom', ribbonColor: 'gold', watermarkEnabled: false, frameStyle: 'luxury-gold', vignetteEnabled: true, vignetteStrength: 40, brightness: 0, contrast: 10, saturation: 10, warmth: 15 } },
-    { id: 'versiculo', label: 'Versículo', icon: 'fa-book-bible', hint: 'Limpio, oscuro y con la frase al centro',
-      settings: { logoSelection: 'diosmasgym', logoSize: 12, showSocials: false, showMusicPlatforms: false, showText: true, ribbonStyle: 'none', watermarkEnabled: false, frameStyle: 'none', vignetteEnabled: true, vignetteStrength: 60, brightness: -15, contrast: 5, saturation: -25, warmth: 0, quoteFont: 'serif', quotePosition: 'center', quoteColor: 'white' } },
+    { id: 'versiculo', label: 'Versículo', icon: 'fa-book-bible', hint: 'Limpio, oscuro y con el versículo al centro',
+      settings: { logoSelection: 'diosmasgym', logoSize: 12, showSocials: false, showMusicPlatforms: false, showText: true, ribbonStyle: 'none', watermarkEnabled: false, frameStyle: 'none', vignetteEnabled: true, vignetteStrength: 60, brightness: -15, contrast: 5, saturation: -25, warmth: 0, logoPosition: 'top-left', textPosition: 'bottom', textStyle: 'classic', verse: { activo: true, diseno: 'limpio', fuente: 'elegante', color: 'white', alinear: 'center', tamano: 6.5, ancho: 80, x: 50, y: 50, oscurecer: 25 } } },
     { id: 'gym', label: 'Gym', icon: 'fa-dumbbell', hint: 'Oscuro, con mucho contraste y fuerza',
       settings: { logoSelection: 'mando', showSocials: true, showMusicPlatforms: false, ribbonStyle: 'none', watermarkEnabled: false, frameStyle: 'none', vignetteEnabled: true, vignetteStrength: 70, brightness: -5, contrast: 30, saturation: -35, warmth: 0, quoteFont: 'bold', quoteColor: 'white' } },
-    { id: 'juan614', label: 'Juan 614', icon: 'fa-hat-cowboy', hint: 'Cálido, estilo regional',
+    { id: 'juan614', label: 'Juan 614', icon: 'fa-star', hint: 'Cálido, estilo regional',
       settings: { logoSelection: 'juan614', showMusicPlatforms: true, ribbonStyle: 'bottom', ribbonColor: 'black', ribbonText: 'Puro Chihuahua', watermarkEnabled: false, frameStyle: 'vintage-film', vignetteEnabled: true, vignetteStrength: 45, brightness: 0, contrast: 10, saturation: 5, warmth: 25 } },
     { id: 'oficial', label: 'Oficial', icon: 'fa-shield-halved', hint: 'Sello, redes, listón y marca de fondo',
       settings: { logoSelection: 'mando', showSocials: true, showMusicPlatforms: true, ribbonStyle: 'bottom', watermarkEnabled: true, showText: true, textPosition: 'bottom', frameStyle: 'none', vignetteEnabled: false } },
@@ -126,7 +134,7 @@ const AntiAIWatermark: React.FC = () => {
     const navigate = useNavigate();
     const [imageSrc, setImageSrc] = useState<string | null>(null);
     const [originalSize, setOriginalSize] = useState<{width: number, height: number} | null>(null);
-    const [activeTab, setActiveTab] = useState<'foto' | 'frase' | 'logo' | 'ribbon' | 'socials' | 'watermark' | 'frames'>('foto');
+    const [activeTab, setActiveTab] = useState<'foto' | 'versiculo' | 'frase' | 'logo' | 'ribbon' | 'socials' | 'watermark' | 'frames'>('foto');
     
     // Logo States
     const [logoSelection, setLogoSelection] = useState<'mando' | 'diosmasgym' | 'juan614' | 'none'>('mando');
@@ -205,6 +213,13 @@ const AntiAIWatermark: React.FC = () => {
     const [quotePosition, setQuotePosition] = useState<'top' | 'center' | 'bottom'>('center');
     const [quoteSize, setQuoteSize] = useState<number>(6);
     const [quoteColor, setQuoteColor] = useState<'white' | 'gold' | 'black'>('white');
+    const [verse, setVerse] = useState<Versiculo>(VERSICULO_INICIAL);
+    const cambiarVersiculo = (cambio: Partial<Versiculo>) => setVerse(v => ({ ...v, ...cambio }));
+    const verseRectRef = useRef<{ x: number; y: number; w: number; h: number } | null>(null);
+    const arrastreRef = useRef<{ dx: number; dy: number } | null>(null);
+    const [fuentesListas, setFuentesListas] = useState(false);
+    const [creandoFondo, setCreandoFondo] = useState(false);
+    const fuentePreviaRef = useRef<{ key: string; canvas: HTMLCanvasElement } | null>(null);
     const [showSafeZone, setShowSafeZone] = useState<boolean>(true);
     const [plantillas, setPlantillas] = useState<{ nombre: string; settings: Record<string, any> }[]>(() => {
         try { return JSON.parse(localStorage.getItem(PLANTILLAS_KEY) || '[]'); } catch { return []; }
@@ -238,9 +253,10 @@ const AntiAIWatermark: React.FC = () => {
     useEffect(() => {
         const bump = () => setLogosVersion(v => v + 1);
         [mandoLogoRef.current, diosmasgymLogoRef.current, juan614LogoRef.current].forEach(img => { img.onload = bump; });
-        mandoLogoRef.current.src = '/logo-mando-ejecutivo.png';
+        mandoLogoRef.current.src = '/sello-mando.png';
         diosmasgymLogoRef.current.src = '/logo-diosmasgym.png';
         juan614LogoRef.current.src = '/logo-juan614-v2.png';
+        cargarFuentes().then(() => setFuentesListas(true));
     }, []);
 
     // Mapa de todos los ajustes (para perfiles, guardado y restablecer)
@@ -306,6 +322,7 @@ const AntiAIWatermark: React.FC = () => {
         quotePosition: setQuotePosition,
         quoteSize: setQuoteSize,
         quoteColor: setQuoteColor,
+        verse: cambiarVersiculo, // los perfiles y plantillas solo cambian el diseño, no el texto
     };
     const currentSettings: Record<string, any> = {
         logoSelection,
@@ -369,6 +386,7 @@ const AntiAIWatermark: React.FC = () => {
         quotePosition,
         quoteSize,
         quoteColor,
+        verse,
     };
 
     // ── Carga de imagenes (una o varias; arrastrar, pegar o elegir) ──
@@ -406,6 +424,17 @@ const AntiAIWatermark: React.FC = () => {
     const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
         if (e.target.files?.length) handleFiles(e.target.files);
         e.target.value = '';
+    };
+
+    const usarFondo = async (id: string) => {
+        setCreandoFondo(true);
+        try {
+            await handleFiles([await crearFondo(id)]);
+        } catch (e: any) {
+            setNotice(e?.message || 'No se pudo crear el fondo');
+        } finally {
+            setCreandoFondo(false);
+        }
     };
 
     const removeItem = (id: string) => {
@@ -464,9 +493,10 @@ const AntiAIWatermark: React.FC = () => {
     const guardarComoPlantilla = () => {
         const nombre = window.prompt('Nombre de la plantilla (ej. "Lanzamiento Juan 614")')?.trim();
         if (!nombre) return;
-        // La frase no se guarda: cambia en cada imagen
-        const { quoteText: _q, ...resto } = currentSettings;
-        guardarPlantillas([...plantillas.filter(p => p.nombre !== nombre), { nombre, settings: resto }]);
+        // La frase y el texto del versículo no se guardan: cambian en cada imagen
+        const { quoteText: _q, verse: _v, ...resto } = currentSettings;
+        const { texto: _t, cita: _c, resaltadas: _r, ...disenoVersiculo } = verse;
+        guardarPlantillas([...plantillas.filter(p => p.nombre !== nombre), { nombre, settings: { ...resto, verse: disenoVersiculo } }]);
         setNotice(`Plantilla "${nombre}" guardada.`);
     };
     const borrarPlantilla = (nombre: string) => {
@@ -525,6 +555,12 @@ const AntiAIWatermark: React.FC = () => {
         // Draw main image
         ctx.clearRect(0, 0, width, height);
         ctx.drawImage(sourceImage, 0, 0, width, imgHeight);
+
+        // Oscurecer la foto (no los sellos) para que el versículo se lea bien
+        if (verse.activo && verse.texto.trim() && verse.oscurecer > 0) {
+            ctx.fillStyle = `rgba(0, 0, 0, ${verse.oscurecer / 100})`;
+            ctx.fillRect(0, 0, width, imgHeight);
+        }
 
         // Draw Footer Area background
         if (footerHeightPixels > 0) {
@@ -1832,7 +1868,7 @@ const AntiAIWatermark: React.FC = () => {
     useEffect(() => {
         const el = previewBoxRef.current;
         if (!el || typeof ResizeObserver === 'undefined') return;
-        const update = () => setContainerSize({ w: el.clientWidth || 800, h: el.clientHeight || 600 });
+        const update = () => setContainerSize({ w: Math.max(120, (el.clientWidth || 800) - 24), h: Math.max(120, (el.clientHeight || 600) - 24) });
         const ro = new ResizeObserver(update);
         ro.observe(el);
         update();
@@ -1886,9 +1922,9 @@ const AntiAIWatermark: React.FC = () => {
 
     // Frase grande sobre la foto (respeta la zona segura de las historias)
     const drawQuote = (ctx: CanvasRenderingContext2D, width: number, imgHeight: number) => {
-        const text = quoteText.trim();
-        if (!text) return;
         const font = QUOTE_FONTS[quoteFont] || QUOTE_FONTS.serif;
+        const text = font.mayus ? quoteText.trim().toUpperCase() : quoteText.trim();
+        if (!text) return;
         const size = Math.max(10, Math.min(width, imgHeight) * quoteSize / 100);
         ctx.save();
         ctx.font = `${font.weight} ${size}px ${font.css}`;
@@ -1922,7 +1958,36 @@ const AntiAIWatermark: React.FC = () => {
     const compose = (ctx: CanvasRenderingContext2D, width: number, height: number, src: CanvasImageSource, footerPixels: number) => {
         drawComposition(ctx, width, height, src, footerPixels);
         drawQuote(ctx, width, height - footerPixels);
+        return dibujarVersiculo(ctx, width, height - footerPixels, verse, cropFormat === '9:16' ? { arriba: 0.14, abajo: 0.2, lado: 0.16 } : undefined);
     };
+
+    // Arrastrar el versículo sobre la vista previa
+    const puntoEnFoto = (e: React.PointerEvent<HTMLCanvasElement>) => {
+        const box = e.currentTarget.getBoundingClientRect();
+        const kx = e.currentTarget.width / box.width;
+        return { px: (e.clientX - box.left) * kx, py: (e.clientY - box.top) * kx };
+    };
+    const altoFoto = (canvas: HTMLCanvasElement) => canvas.height / (hasFooterNow ? 1.08 : 1);
+    const empezarArrastre = (e: React.PointerEvent<HTMLCanvasElement>) => {
+        const zona = verseRectRef.current;
+        if (!zona || showOriginal) return;
+        const { px, py } = puntoEnFoto(e);
+        if (px < zona.x || px > zona.x + zona.w || py < zona.y || py > zona.y + zona.h) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        arrastreRef.current = { dx: px - (zona.x + zona.w / 2), dy: py - (zona.y + zona.h / 2) };
+        setActiveTab('versiculo');
+    };
+    const moverArrastre = (e: React.PointerEvent<HTMLCanvasElement>) => {
+        const a = arrastreRef.current;
+        if (!a) return;
+        const { px, py } = puntoEnFoto(e);
+        const pct = (n: number) => Math.round(Math.min(100, Math.max(0, n)) * 10) / 10;
+        const x = pct((px - a.dx) / e.currentTarget.width * 100);
+        const y = pct((py - a.dy) / altoFoto(e.currentTarget) * 100);
+        // Se pega al centro cuando pasa cerca
+        cambiarVersiculo({ x: Math.abs(x - 50) < 2 ? 50 : x, y: Math.abs(y - 50) < 2 ? 50 : y });
+    };
+    const soltarArrastre = () => { arrastreRef.current = null; };
 
     // Guia de zona segura (solo en la vista previa, no sale en la descarga)
     const drawSafeZone = (ctx: CanvasRenderingContext2D, width: number, imgHeight: number) => {
@@ -1958,24 +2023,31 @@ const AntiAIWatermark: React.FC = () => {
         if (!ctx) return;
         const raf = requestAnimationFrame(() => {
             // Se prepara a tamano de pantalla (mas rapido); la descarga usa la resolucion completa
-            const src = prepareSource(img, Math.max(containerSize.w, containerSize.h) * (window.devicePixelRatio || 1));
-            const scale = Math.min(containerSize.w / src.width, containerSize.h / src.height, 1);
+            const dpr = Math.min(window.devicePixelRatio || 1, 3);
+            const maxSide = Math.max(containerSize.w, containerSize.h) * dpr;
+            const key = [sourceVersion, maxSide, cropFormat, cropX, cropY, brightness, contrast, saturation, warmth].join('|');
+            if (fuentePreviaRef.current?.key !== key) fuentePreviaRef.current = { key, canvas: prepareSource(img, maxSide) };
+            const src = fuentePreviaRef.current.canvas;
             const footerRatio = hasFooterNow && !showOriginal ? 0.08 : 0; // 8% de la altura para el pie
-            canvas.width = Math.max(1, Math.round(src.width * scale));
-            const imgH = Math.max(1, Math.round(src.height * scale));
+            const scale = Math.min(containerSize.w / src.width, containerSize.h / (src.height * (1 + footerRatio)), 1);
+            // Se dibuja a la densidad de la pantalla para que la letra se vea nitida
+            canvas.width = Math.max(1, Math.round(src.width * scale * dpr));
+            const imgH = Math.max(1, Math.round(src.height * scale * dpr));
             const footerPixels = imgH * footerRatio;
             canvas.height = Math.max(1, Math.round(imgH + footerPixels));
+            canvas.style.width = `${canvas.width / dpr}px`;
+            canvas.style.height = `${canvas.height / dpr}px`;
             if (showOriginal) {
                 ctx.imageSmoothingEnabled = true;
                 ctx.imageSmoothingQuality = 'high';
                 ctx.drawImage(src, 0, 0, canvas.width, imgH);
             } else {
-                compose(ctx, canvas.width, canvas.height, src, footerPixels);
+                verseRectRef.current = compose(ctx, canvas.width, canvas.height, src, footerPixels);
                 if (showSafeZone && cropFormat === '9:16') drawSafeZone(ctx, canvas.width, imgH);
             }
         });
         return () => cancelAnimationFrame(raf);
-    }, [sourceVersion, logosVersion, originalSize, containerSize, showOriginal, settingsJson, showSafeZone]);
+    }, [sourceVersion, logosVersion, originalSize, containerSize, showOriginal, settingsJson, showSafeZone, fuentesListas]);
 
     // ── Exportacion ─────────────────────────────────────────────
     // Un canvas demasiado grande falla en silencio (sobre todo en Safari y moviles): se limita al maximo seguro
@@ -2044,6 +2116,7 @@ const AntiAIWatermark: React.FC = () => {
         setIsDownloading(true);
         setNotice('');
         try {
+            await cargarFuentes();
             await new Promise(r => setTimeout(r, 30));
             const { canvas, src } = renderFull(img);
             const cover = toCoverSquare(canvas, src);
@@ -2142,6 +2215,7 @@ const AntiAIWatermark: React.FC = () => {
         setIsDownloading(true);
         setNotice('');
         try {
+            await cargarFuentes();
             await new Promise(r => setTimeout(r, 30)); // deja pintar el estado "Procesando"
             const { canvas, downscaled } = renderFull(img);
             const { blob, ext } = await encodeCanvas(canvas);
@@ -2155,6 +2229,36 @@ const AntiAIWatermark: React.FC = () => {
         }
     };
 
+    // Mandar directo a WhatsApp, Instagram, etc. Donde no se puede compartir archivos, se copia; si tampoco, se descarga.
+    const handleShare = async () => {
+        const img = sourceImgRef.current;
+        if (!img) return;
+        setIsDownloading(true);
+        setNotice('');
+        try {
+            const { canvas } = renderFull(img);
+            const nombre = `${baseName(currentName)}_mando`;
+            const jpg = await canvasToBlob(canvas, 'image/jpeg', 0.95);
+            const file = new File([jpg], `${nombre}.jpg`, { type: 'image/jpeg' });
+            if (navigator.canShare?.({ files: [file] })) {
+                try { await navigator.share({ files: [file] }); return; }
+                catch (e: any) { if (e?.name === 'AbortError') return; }
+            }
+            try {
+                await navigator.clipboard.write([new ClipboardItem({ 'image/png': await canvasToBlob(canvas, 'image/png') })]);
+                setNotice('Imagen copiada: pégala en WhatsApp o donde quieras.');
+            } catch {
+                downloadBlob(jpg, `${nombre}.jpg`);
+                setNotice('Este navegador no deja compartir; la imagen se descargó.');
+            }
+        } catch (e: any) {
+            console.error(e);
+            setNotice(`No se pudo compartir: ${e?.message || 'error desconocido'}`);
+        } finally {
+            setIsDownloading(false);
+        }
+    };
+
     // Todas las imagenes de la cola con la misma marca, en un ZIP
     const handleDownloadAll = async () => {
         if (queue.length === 0) return;
@@ -2162,6 +2266,7 @@ const AntiAIWatermark: React.FC = () => {
         setNotice('');
         try {
             const { default: JSZip } = await import('jszip');
+            await cargarFuentes();
             const zip = new JSZip();
             const used = new Set<string>();
             for (let i = 0; i < queue.length; i++) {
@@ -2241,6 +2346,16 @@ const AntiAIWatermark: React.FC = () => {
                                 <span className="text-[10px] font-bold text-white/60">{imageSrc ? 'Agregar más imágenes' : 'Subir, arrastrar o pegar (Ctrl+V)'}</span>
                                 <span className="text-[8px] text-white/30 px-3 text-center">Puedes elegir varias: se les aplica la misma marca y las bajas juntas en un ZIP</span>
                             </button>
+                        </div>
+                        <div className="mt-3">
+                            <span className="text-[10px] text-white/50 block mb-2">¿Sin foto? Empieza con un fondo:</span>
+                            <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
+                                {FONDOS.map(f => (
+                                    <button key={f.id} onClick={() => usarFondo(f.id)} disabled={creandoFondo} title={`Fondo ${f.label}`} aria-label={`Fondo ${f.label}`}
+                                        style={{ background: cssFondo(f.colores) }}
+                                        className="h-11 sm:h-9 rounded-lg border border-white/15 hover:border-[#c5a059] disabled:opacity-50 transition-all" />
+                                ))}
+                            </div>
                         </div>
                         {queue.length > 0 && (
                             <div className="mt-3 flex gap-2 overflow-x-auto pb-1 pt-2 px-1">
@@ -2341,6 +2456,12 @@ const AntiAIWatermark: React.FC = () => {
                             📐 Foto
                         </button>
                         <button
+                            onClick={() => setActiveTab('versiculo')}
+                            className={`flex-1 min-w-[60px] py-2 text-[8px] font-black uppercase tracking-wider rounded-lg transition-all ${activeTab === 'versiculo' ? 'bg-[#c5a059] text-black' : 'text-white/40 hover:text-white'}`}
+                        >
+                            ✝️ Versículo
+                        </button>
+                        <button
                             onClick={() => setActiveTab('frase')}
                             className={`flex-1 min-w-[60px] py-2 text-[8px] font-black uppercase tracking-wider rounded-lg transition-all ${activeTab === 'frase' ? 'bg-[#c5a059] text-black' : 'text-white/40 hover:text-white'}`}
                         >
@@ -2389,7 +2510,7 @@ const AntiAIWatermark: React.FC = () => {
                                     <div className="grid grid-cols-2 gap-2">
                                         {CROP_FORMATS.map(f => (
                                             <button key={f.id} onClick={() => setCropFormat(f.id)} title={f.hint}
-                                                className={`py-2 px-2 text-[9px] font-black uppercase rounded-lg border transition-all ${cropFormat === f.id ? 'ON' : 'OFF'}`}>
+                                                className={`py-2 px-2 text-[9px] font-black uppercase rounded-lg border transition-all ${cropFormat === f.id ? 'bg-[#c5a059] text-black border-[#c5a059]' : 'bg-black/40 text-white/60 border-white/10 hover:text-white'}`}>
                                                 {f.label}
                                             </button>
                                         ))}
@@ -2423,7 +2544,7 @@ const AntiAIWatermark: React.FC = () => {
                                             const on = brightness === f.v[0] && contrast === f.v[1] && saturation === f.v[2] && warmth === f.v[3];
                                             return (
                                                 <button key={f.id} onClick={() => { setBrightness(f.v[0]); setContrast(f.v[1]); setSaturation(f.v[2]); setWarmth(f.v[3]); }}
-                                                    className={`py-2 px-1 text-[9px] font-black uppercase rounded-lg border transition-all ${on ? 'ON' : 'OFF'}`}>
+                                                    className={`py-2 px-1 text-[9px] font-black uppercase rounded-lg border transition-all ${on ? 'bg-[#c5a059] text-black border-[#c5a059]' : 'bg-black/40 text-white/60 border-white/10 hover:text-white'}`}>
                                                     {f.label}
                                                 </button>
                                             );
@@ -2451,6 +2572,10 @@ const AntiAIWatermark: React.FC = () => {
                                     <p className="text-[9px] text-white/30">Doble clic en una barra para regresarla a 0.</p>
                                 </div>
                             </div>
+                        )}
+
+                        {activeTab === 'versiculo' && (
+                            <VersiculoPanel v={verse} onChange={cambiarVersiculo} hayFrase={!!quoteText.trim()} onQuitarFrase={() => setQuoteText('')} />
                         )}
 
                         {/* FRASE: texto grande, con versos de tus letras */}
@@ -3215,9 +3340,9 @@ const AntiAIWatermark: React.FC = () => {
                 </div>
 
                 {/* Preview Area */}
-                <div className="flex-1 bg-black rounded-3xl border border-white/5 flex flex-col overflow-hidden relative shadow-2xl min-h-[450px] lg:min-h-0">
-                    <div className="p-4 border-b border-white/5 flex justify-between items-center bg-[#0a0c14]">
-                        <span className="text-[9px] font-black uppercase tracking-widest text-[#c5a059]">Mesa de Trabajo / Master HD</span>
+                <div className={`lg:flex-1 bg-black rounded-3xl border border-white/5 flex flex-col overflow-hidden shadow-2xl lg:relative ${imageSrc ? 'order-first lg:order-none sticky top-2 z-30 lg:top-auto lg:z-auto h-[46vh] lg:h-auto' : 'h-56 lg:h-auto'}`}>
+                    <div className="px-3 py-2 lg:p-4 border-b border-white/5 flex flex-wrap gap-2 justify-between items-center bg-[#0a0c14]">
+                        <span className="hidden lg:inline text-[9px] font-black uppercase tracking-widest text-[#c5a059]">Mesa de Trabajo / Master HD</span>
                         {imageSrc && (
                             <button
                                 onMouseDown={() => setShowOriginal(true)}
@@ -3231,26 +3356,45 @@ const AntiAIWatermark: React.FC = () => {
                                 <i className="fas fa-eye mr-1.5"></i>Ver original
                             </button>
                         )}
+                        {imageSrc && (
+                            <div className="flex gap-2">
+                                <button onClick={handleShare} disabled={isDownloading} title="Mandar por WhatsApp, Instagram… o copiar la imagen"
+                                    className="text-[9px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full border border-white/15 text-white/80 hover:text-white disabled:opacity-40">
+                                    <i className="fas fa-share-nodes mr-1.5"></i>Compartir
+                                </button>
+                                <button onClick={handleDownload} disabled={isDownloading} className="text-[9px] font-black uppercase tracking-widest px-3 py-1.5 rounded-full bg-[#c5a059] text-black disabled:opacity-40">
+                                    <i className={`fas ${isDownloading ? 'fa-circle-notch fa-spin' : 'fa-download'} mr-1.5`}></i>Bajar
+                                </button>
+                            </div>
+                        )}
                         {notice && <span className="text-[9px] text-amber-300 max-w-[260px] leading-snug">{notice}</span>}
                         {originalSize && (
-                            <span className="text-[9px] font-mono text-white/40 bg-white/5 px-3 py-1 rounded-full">
+                            <span className="hidden lg:inline text-[9px] font-mono text-white/40 bg-white/5 px-3 py-1 rounded-full">
                                 {originalSize.width}x{originalSize.height}px (resolución original)
                             </span>
                         )}
                     </div>
                     
-                    <div ref={previewBoxRef} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); handleFiles(e.dataTransfer.files); }} className="flex-1 flex items-center justify-center p-4 md:p-8 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCI+PHJlY3Qgd2lkdGg9IjIwIiBoZWlnaHQ9IjIwIiBmaWxsPSIjMDkwOTA5Ii8+PHJlY3Qgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiBmaWxsPSIjMTExIi8+PHJlY3QgeD0iMTAiIHk9IjEwIiB3aWR0aD0iMTAiIGhlaWdodD0iMTAiIGZpbGw9IiMxMTEiLz48L3N2Zz4=')]">
+                    <div ref={previewBoxRef} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); handleFiles(e.dataTransfer.files); }} className="flex-1 min-h-0 relative bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMCIgaGVpZ2h0PSIyMCI+PHJlY3Qgd2lkdGg9IjIwIiBoZWlnaHQ9IjIwIiBmaWxsPSIjMDkwOTA5Ii8+PHJlY3Qgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiBmaWxsPSIjMTExIi8+PHJlY3QgeD0iMTAiIHk9IjEwIiB3aWR0aD0iMTAiIGhlaWdodD0iMTAiIGZpbGw9IiMxMTEiLz48L3N2Zz4=')]">
+                        {/* Absoluto: el lienzo se acomoda al espacio sin empujar el alto de la caja */}
+                        <div className="absolute inset-0 flex items-center justify-center">
                         {imageSrc ? (
                             <canvas 
                                 ref={previewCanvasRef} 
-                                className="max-w-full max-h-[65vh] shadow-2xl ring-1 ring-white/10 rounded"
+                                onPointerDown={empezarArrastre}
+                                onPointerMove={moverArrastre}
+                                onPointerUp={soltarArrastre}
+                                onPointerCancel={soltarArrastre}
+                                style={{ touchAction: verse.activo && verse.texto.trim() ? 'none' : 'auto' }}
+                                className={`shadow-2xl ring-1 ring-white/10 rounded ${verse.activo && verse.texto.trim() ? 'cursor-move' : ''}`}
                             ></canvas>
                         ) : (
                             <div className="text-center opacity-30 p-6">
                                 <i className="fas fa-image text-6xl mb-4 text-[#c5a059]"></i>
-                                <p className="text-xs font-black uppercase tracking-[0.2em] max-w-xs mx-auto">Sube una imagen para previsualizar tu diseño</p>
+                                <p className="text-xs font-black uppercase tracking-[0.2em] max-w-xs mx-auto">Sube una imagen o elige un fondo para ver tu diseño</p>
                             </div>
                         )}
+                        </div>
                     </div>
                 </div>
 
