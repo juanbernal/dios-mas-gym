@@ -1687,7 +1687,7 @@ const AudioStudioPro:React.FC=()=>{
       if(wmType !== 'text') {
         let logoSrc = '/logo-diosmasgym.png';
         if (wmType === 'logo_juan') logoSrc = '/logo-juan614-v2.png';
-        if (wmType === 'logo_mando') logoSrc = '/logo-mando-ejecutivo.png';
+        if (wmType === 'logo_mando') logoSrc = '/sello-mando.png';
 
         const drawLogoImg = (lImg: HTMLImageElement) => {
           const lW = wmLogoScale;

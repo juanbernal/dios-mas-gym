@@ -3202,7 +3202,7 @@ const PromoTemplate: React.FC<any> = ({
                 : { top: '50%', left: '50%', transform: 'translate(-50%, -50%)' })
             }}>
               <img
-                src={watermarkLogo === 'mando' ? '/logo-mando-ejecutivo.png' : watermarkLogo === 'juan614' ? '/logo-juan614-v2.png' : '/logo-diosmasgym.png'}
+                src={watermarkLogo === 'mando' ? '/sello-mando.png' : watermarkLogo === 'juan614' ? '/logo-juan614-v2.png' : '/logo-diosmasgym.png'}
                 style={{
                   width: `${config.title * 2.2 * (watermarkLogoScale / 100)}px`,
                   height: 'auto',
