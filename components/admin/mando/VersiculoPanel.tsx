@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { fetchPassage } from '../../../services/bibleService';
 import { FUENTES } from './fuentes';
+import { Barra, Titulo, boton } from './ui';
 import { DISENOS, ESTILOS_LISTOS, TEMAS, Versiculo, palabrasDe } from './versiculo';
 
 interface Props {
@@ -9,19 +10,6 @@ interface Props {
     hayFrase: boolean;
     onQuitarFrase: () => void;
 }
-
-const boton = (on: boolean) => `rounded-lg border transition-all ${on ? 'bg-[#c5a059] text-black border-[#c5a059]' : 'bg-black/40 text-white/70 border-white/10 hover:text-white hover:border-[#c5a059]/50'}`;
-
-const Titulo: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-    <span className="text-[10px] font-black uppercase tracking-widest text-[#c5a059] block mb-2">{children}</span>
-);
-
-const Barra: React.FC<{ label: string; value: number; min: number; max: number; step?: number; onChange: (n: number) => void }> = ({ label, value, min, max, step = 1, onChange }) => (
-    <label className="block">
-        <span className="flex justify-between text-[10px] text-white/60 mb-1"><span>{label}</span><span className="font-mono">{Math.round(value * 10) / 10}</span></span>
-        <input type="range" min={min} max={max} step={step} value={value} onChange={e => onChange(Number(e.target.value))} className="w-full accent-[#c5a059]" />
-    </label>
-);
 
 const VersiculoPanel: React.FC<Props> = ({ v, onChange, hayFrase, onQuitarFrase }) => {
     const [busca, setBusca] = useState('');
