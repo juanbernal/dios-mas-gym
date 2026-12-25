@@ -3,6 +3,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import crypto from 'crypto';
 import { requestHasAdminSession } from './_adminSession.js';
 import { dbActiva, dbLeerLanzamientos, dbGuardarLanzamiento, dbImportarLanzamientosSiFalta, limpiarLanzamiento } from './_db.js';
+import { anotarLanzamientoPendiente, conLanzamientosPendientes, subirLanzamientosPendientes } from './_lanzamientosPendientes.js';
 
 function timingSafeCompare(a: string, b: string): boolean {
   const strA = String(a).trim();
@@ -107,10 +108,12 @@ async function fetchRows(): Promise<Record<string, string>[]> {
         try {
             await dbImportarLanzamientosSiFalta(async () =>
                 (await fetchRowsFromSheet()).filter(r => !String(r?.Artista || '').trim().toUpperCase().startsWith('CONFIG_')));
+            await subirLanzamientosPendientes();
             return (await dbLeerLanzamientos()) as any;
         } catch (e: any) {
             console.error('[check-releases] base de datos:', e?.message, '- se usa la hoja');
         }
+        return conLanzamientosPendientes(await fetchRowsFromSheet());
     }
     return fetchRowsFromSheet();
 }
@@ -287,8 +290,14 @@ async function syncToGoogleSheet(item: any): Promise<boolean> {
         if (dbActiva()) {
             const l = limpiarLanzamiento(payload);
             if (!l) return false;
-            await dbGuardarLanzamiento(l);
-            console.log(`[check-releases] Auto-sync "${item.name}" -> guardado en la base de datos`);
+            try {
+                await dbGuardarLanzamiento(l);
+                console.log(`[check-releases] Auto-sync "${item.name}" -> guardado en la base de datos`);
+            } catch (e: any) {
+                // Base caida (p. ej. cuota agotada): queda en pendientes, se muestra igual y pasa a la base despues
+                await anotarLanzamientoPendiente(l);
+                console.log(`[check-releases] Auto-sync "${item.name}" -> pendiente (${e?.message})`);
+            }
             return true;
         }
 
@@ -452,6 +461,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                 if (!entry.url) entry.url = vals[2] || '';
                 if (!entry.cover) entry.cover = vals[3] || '';
                 if (!entry.date) entry.date = vals[5] || '';
+                entry.album = vals[7] || ''; // disco de YouTube Music, sin encabezado
                 
                 if (entry.name && entry.url && !entry.url.includes('spotify.com/artist')) {
                     results.push(entry);
@@ -465,8 +475,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
         try {
             const [dMRes, j6Res] = await Promise.all([
-                fetch(`${baseUrl}/api/music?artist=diosmasgym`),
-                fetch(`${baseUrl}/api/music?artist=juan614`)
+                fetch(`${baseUrl}/api/music?artist=diosmasgym&refresh=1`),
+                fetch(`${baseUrl}/api/music?artist=juan614&refresh=1`)
             ]);
             
             const dMCatalog = dMRes.ok ? parseCatalogCSV(await dMRes.text()) : [];
@@ -510,7 +520,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             // album y van como una sola fila (y una sola notificacion), no una por cancion.
             const groups = new Map<string, any[]>();
             for (const item of fresh) {
-                const key = `${String(item.artist || '').toLowerCase()}|${item.date}`;
+                const key = `${String(item.artist || '').toLowerCase()}|${day(item.date)}`; // por dia: cada cancion del disco trae su propia hora
                 if (!groups.has(key)) groups.set(key, []);
                 groups.get(key)!.push(item);
             }
@@ -526,7 +536,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                 if (group.length >= 3) {
                     const rep = [...group].sort((a, b) => a.name.length - b.name.length)[0];
                     const albumName = KNOWN_ALBUMS[`${String(rep.artist || '').toLowerCase()}|${String(rep.date).slice(0, 10)}`]
-                        || rep.name.replace(/\s*\(feat\..*?\)/gi, '').trim();
+                        || rep.album || rep.name.replace(/\s*\(feat\..*?\)/gi, '').trim();
                     items = [{ ...group[0], name: `Álbum: ${albumName}` }];
                 }
                 for (const item of items) {

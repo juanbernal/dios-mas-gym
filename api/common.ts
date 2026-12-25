@@ -15,8 +15,11 @@ import {
   dbLeerLanzamientos, dbGuardarLanzamiento, dbBorrarLanzamiento, dbImportarLanzamientosSiFalta, limpiarLanzamiento,
   dbLeerLetras, dbGuardarLetra, dbBorrarLetra, dbImportarLetrasSiFalta,
   dbLeerTestimonios, dbAgregarTestimonio, dbAprobarTestimonio, dbBorrarTestimonio, dbImportarTestimoniosSiFalta,
-  dbLeerCambios,
+  dbLeerCambios, type LanzamientoFila,
 } from './_db.js';
+import {
+  anotarLanzamientoPendiente, borrarLanzamientoPendiente, conLanzamientosPendientes, esIdPendiente, subirLanzamientosPendientes,
+} from './_lanzamientosPendientes.js';
 
 // ── In-memory rate limiter (per IP, resets per serverless instance lifecycle) ──
 const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
@@ -646,7 +649,10 @@ async function saveSnapshot(name: string, body: string): Promise<void> {
   const prev = memSnapshots.get(name);
   const snap = { savedAt: Date.now(), body };
   memSnapshots.set(name, snap);
-  if (!prev || prev.body !== body) await writeBlobSnapshot(name, snap);
+  // Los discos de YouTube se releen cada 6 h: se guarda tambien la hora para que cada instancia nueva
+  // no los vuelva a pedir aunque no haya cambios
+  const renovarHora = !!prev && name.startsWith('lanzamientos-yt-') && snap.savedAt - prev.savedAt > LANZAMIENTOS_YT_FRESH_MS;
+  if (!prev || prev.body !== body || renovarHora) await writeBlobSnapshot(name, snap);
 }
 
 // Lee Google Sheets y actualiza la copia. Varias peticiones a la vez comparten la misma lectura.
@@ -718,7 +724,7 @@ async function fetchMusicCsvFromSheets(artist: 'diosmasgym' | 'juan614'): Promis
 async function getMusicCsv(artist: 'diosmasgym' | 'juan614', force = false): Promise<string> {
   const csv = await getSnapshotted(`music-${artist}`, () => fetchMusicCsvFromSheets(artist), c => parseCSV(c).length > 0, force);
   try {
-    return agregarLanzamientosYT(csv, artist, await getLanzamientosYT(artist));
+    return agregarLanzamientosYT(csv, artist, await getLanzamientosYT(artist, force));
   } catch (e: any) {
     // Si YouTube falla se queda solo lo de la hoja
     console.error(`[lanzamientos-yt] ${artist}:`, e?.message);
@@ -729,46 +735,98 @@ async function getMusicCsv(artist: 'diosmasgym' | 'juan614', force = false): Pro
 // ── Lanzamientos de YouTube Music ──────────────────────────────────────────
 // La hoja la llena un Apps Script que a veces deja de agregar canciones (paso en noviembre 2026).
 // Para no depender de el, se leen tambien los discos del canal automatico ("- Topic") de cada
-// artista con los feeds RSS de YouTube (sin clave ni cuota) y se agrega lo que falte en la hoja.
+// artista con la API de YouTube y se agrega lo que falte en la hoja.
 // Se guarda en Blob y se renueva en segundo plano cada 6 h, asi casi no gasta CPU.
 const CANAL_TOPIC: Record<'diosmasgym' | 'juan614', { id: string; artista: string }> = {
   diosmasgym: { id: 'UCaXTzIwNoZqhHw6WpHSdnow', artista: 'Diosmasgym' },
   juan614: { id: 'UCfg9RBFZhUhtwGuDOdD0SWQ', artista: 'Juan 614' },
 };
-interface LanzamientoYT { id: string; titulo: string; fecha: string }
+interface LanzamientoYT { id: string; titulo: string; fecha: string; album?: string }
+const LANZAMIENTOS_YT_FRESH_MS = 6 * 60 * 60 * 1000;
 const decodeXml = (s: string) => s
   .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
+async function ytApi(recurso: string, params: Record<string, string>): Promise<any> {
+  const key = (process.env.BLOGGER_API_KEY || '').trim().replace(/^["']|["']$/g, '');
+  if (!key) throw new Error('falta la clave de la API de YouTube');
+  const r = await fetch(`https://www.googleapis.com/youtube/v3/${recurso}?${new URLSearchParams({ ...params, key })}`, {
+    // La clave solo acepta peticiones del dominio del sitio
+    headers: { Referer: 'https://www.diosmasgym.com/', Origin: 'https://www.diosmasgym.com', Accept: 'application/json' },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!r.ok) throw new Error(`API de YouTube respondio ${r.status}`);
+  return r.json();
+}
+
+// Canciones de un disco con la API oficial (1 unidad de las 10,000 gratis al dia)
+async function cancionesDeDiscoApi(lista: string): Promise<LanzamientoYT[]> {
+  const data = await ytApi('playlistItems', { part: 'snippet,contentDetails', maxResults: '50', playlistId: lista });
+  return (data.items || []).map((v: any) => ({
+    id: String(v.contentDetails?.videoId || ''),
+    titulo: String(v.snippet?.title || '').trim(),
+    fecha: String(v.contentDetails?.videoPublishedAt || ''), // vacia si el video es privado o se borro
+  }));
+}
+
+// Respaldo sin clave. Los feeds RSS dejaron de responder (error 503) en diciembre de 2026.
+async function cancionesDeDiscoRss(lista: string): Promise<LanzamientoYT[]> {
+  const r = await fetch(`https://www.youtube.com/feeds/videos.xml?playlist_id=${lista}`, { signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error(`feed de YouTube respondio ${r.status}`);
+  return (await r.text()).split('<entry>').slice(1).map(entry => ({
+    id: entry.match(/<yt:videoId>([\w-]{11})<\/yt:videoId>/)?.[1] || '',
+    titulo: decodeXml(entry.match(/<title>([^<]*)<\/title>/)?.[1] || '').trim(),
+    fecha: entry.match(/<published>([^<]*)<\/published>/)?.[1] || '',
+  }));
+}
+
 async function fetchLanzamientosYT(artist: 'diosmasgym' | 'juan614'): Promise<string> {
   const html = await robustFetchText(`https://www.youtube.com/channel/${CANAL_TOPIC[artist].id}/releases?hl=es`);
-  const listas = Array.from(new Set(html.match(/OLAK5uy_[\w-]{33}/g) || [])).slice(0, 60);
+  const listas = Array.from(new Set(html.match(/OLAK5uy_[\w-]{33}/g) || [])).slice(0, 50);
   if (!listas.length) throw new Error('YouTube no mostro discos');
+  const albumes = new Map<string, string>();
+  try {
+    const data = await ytApi('playlists', { part: 'snippet', maxResults: '50', id: listas.join(',') });
+    // La API antepone "Album - " al nombre de los discos
+    for (const p of data.items || []) albumes.set(p.id, String(p.snippet?.title || '').replace(/^[áa]lbum\s*[-–:]\s*/i, '').trim());
+  } catch (e: any) { console.error('[lanzamientos-yt] nombres de los discos:', e?.message); }
+
   const vistos = new Map<string, LanzamientoYT>();
+  let fallidas = 0;
   let i = 0;
   await Promise.all(Array.from({ length: 6 }, async () => {
     while (i < listas.length) {
       const lista = listas[i++];
       try {
-        const r = await fetch(`https://www.youtube.com/feeds/videos.xml?playlist_id=${lista}`, { signal: AbortSignal.timeout(8000) });
-        if (!r.ok) continue;
-        const xml = await r.text();
-        for (const entry of xml.split('<entry>').slice(1)) {
-          const id = entry.match(/<yt:videoId>([\w-]{11})<\/yt:videoId>/)?.[1];
-          const titulo = decodeXml(entry.match(/<title>([^<]*)<\/title>/)?.[1] || '').trim();
-          const fecha = entry.match(/<published>([^<]*)<\/published>/)?.[1] || '';
-          if (id && titulo && fecha && !vistos.has(id)) vistos.set(id, { id, titulo, fecha });
+        const canciones = await cancionesDeDiscoApi(lista).catch(e => {
+          console.error(`[lanzamientos-yt] ${lista}: ${e?.message}, se prueba el feed`);
+          return cancionesDeDiscoRss(lista);
+        });
+        for (const c of canciones) {
+          if (c.id && c.titulo && c.fecha && !vistos.has(c.id)) vistos.set(c.id, { ...c, album: albumes.get(lista) || '' });
         }
-      } catch { /* un disco que falle no detiene a los demas */ }
+      } catch (e: any) {
+        // Un disco que falle no detiene a los demas
+        fallidas++;
+        console.error(`[lanzamientos-yt] ${lista}:`, e?.message);
+      }
     }
   }));
-  if (!vistos.size) throw new Error('Los feeds de YouTube vinieron vacios');
-  return JSON.stringify([...vistos.values()]);
+  if (!vistos.size) throw new Error('YouTube no devolvio canciones');
+  if (fallidas) {
+    // Con discos sin leer se conserva lo que ya se conocia, para que no desaparezcan canciones
+    const previo = await readBlobSnapshot(`lanzamientos-yt-${artist}`);
+    for (const c of (previo ? JSON.parse(previo.body) : []) as LanzamientoYT[]) if (!vistos.has(c.id)) vistos.set(c.id, c);
+  }
+  return JSON.stringify([...vistos.values()].sort((a, b) => b.fecha.localeCompare(a.fecha) || a.id.localeCompare(b.id)));
 }
 
-async function getLanzamientosYT(artist: 'diosmasgym' | 'juan614'): Promise<LanzamientoYT[]> {
-  const body = await getSnapshotted(`lanzamientos-yt-${artist}`, () => fetchLanzamientosYT(artist), b => {
+// force: la revision automatica de estrenos espera la lista al dia (si la copia tiene mas de 1 h)
+async function getLanzamientosYT(artist: 'diosmasgym' | 'juan614', force = false): Promise<LanzamientoYT[]> {
+  const nombre = `lanzamientos-yt-${artist}`;
+  const copia = memSnapshots.get(nombre);
+  const body = await getSnapshotted(nombre, () => fetchLanzamientosYT(artist), b => {
     try { return JSON.parse(b).length > 0; } catch { return false; }
-  }, false, 6 * 60 * 60 * 1000);
+  }, force && !(copia && Date.now() - copia.savedAt < 60 * 60 * 1000), LANZAMIENTOS_YT_FRESH_MS);
   return JSON.parse(body);
 }
 
@@ -784,6 +842,7 @@ function agregarLanzamientosYT(csv: string, artist: 'diosmasgym' | 'juan614', la
     .map(l => [
       l.titulo, CANAL_TOPIC[artist].artista, `https://music.youtube.com/watch?v=${l.id}`,
       `https://i.ytimg.com/vi/${l.id}/maxresdefault.jpg`, 'Sencillo', l.fecha.slice(0, 19) + 'Z', '',
+      l.album || '', // columna sin encabezado: la usa check-releases para nombrar el disco
     ].map(campo).join(','));
   return filas.length ? `${csv.replace(/\s+$/, '')}\n${filas.join('\n')}` : csv;
 }
@@ -1220,12 +1279,26 @@ async function leerLanzamientos(): Promise<any[]> {
   if (dbActiva()) {
     try {
       await importarLanzamientosDeSheets();
+      await subirLanzamientosPendientes();
       return await dbLeerLanzamientos();
     } catch (e: any) {
       console.error('[db] lanzamientos:', e?.message);
     }
   }
-  return (await getMainSheetRows()).filter((r: any) => !esFilaConfig(r));
+  return conLanzamientosPendientes((await getMainSheetRows()).filter((r: any) => !esFilaConfig(r)));
+}
+
+// Si la base falla (p. ej. cuota gratis agotada) el lanzamiento queda en la lista de pendientes:
+// se muestra igual en el sitio y pasa a la base cuando vuelve.
+async function guardarLanzamiento(l: Omit<LanzamientoFila, 'id'>, id?: string): Promise<LanzamientoFila> {
+  try {
+    await importarLanzamientosDeSheets();
+    await subirLanzamientosPendientes();
+    return await dbGuardarLanzamiento({ ...l, id: esIdPendiente(id) ? undefined : id });
+  } catch (e: any) {
+    console.error('[db] lanzamiento a pendientes:', e?.message);
+    return anotarLanzamientoPendiente(l, id);
+  }
 }
 
 // Tras escribir en la hoja principal, releerla para que el cambio se vea sin esperar
@@ -2693,15 +2766,17 @@ export default async function handler(
     if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
     body = body || {};
     try {
-      await importarLanzamientosDeSheets();
+      const id = body.id ? String(body.id) : undefined;
       if (body.op === 'borrar') {
-        await dbBorrarLanzamiento(String(body.id || ''));
+        // Uno guardado mientras la base estaba caida solo existe en la lista de pendientes
+        if (id && await borrarLanzamientoPendiente(id)) return res.status(200).json({ success: true });
+        await importarLanzamientosDeSheets();
+        await dbBorrarLanzamiento(id || '');
         return res.status(200).json({ success: true });
       }
       const l = limpiarLanzamiento(body);
       if (!l) return res.status(400).json({ error: 'Falta el titulo o la fecha (AAAA-MM-DD)' });
-      const guardado = await dbGuardarLanzamiento({ ...l, id: body.id ? String(body.id) : undefined });
-      return res.status(200).json({ success: true, lanzamiento: guardado });
+      return res.status(200).json({ success: true, lanzamiento: await guardarLanzamiento(l, id) });
     } catch (e: any) {
       return res.status(500).json({ error: e?.message });
     }
@@ -2786,8 +2861,7 @@ export default async function handler(
           const l = limpiarLanzamiento(bodyData);
           if (!l) return res.status(400).json({ result: 'error', error: 'Falta el titulo o la fecha (AAAA-MM-DD)' });
           try {
-            await importarLanzamientosDeSheets();
-            const guardado = await dbGuardarLanzamiento(l);
+            const guardado = await guardarLanzamiento(l);
             return res.status(200).json({ result: 'success', success: true, lanzamiento: guardado });
           } catch (e: any) {
             return res.status(500).json({ result: 'error', error: e?.message });
