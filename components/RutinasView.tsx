@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CALENTAMIENTO_GENERAL, Ejercicio, Lugar, NIVELES, Nivel, Rutina, parteDeMusculo, parteDelDia, rutinaPrincipal, rutinasVisibles, zonasDeParte } from '../data/rutinas';
+import { CALENTAMIENTO_GENERAL, Ejercicio, Lugar, NIVELES, Nivel, Rutina, parteDeMusculo, parteDelDia, rutinaSugerida, rutinasVisibles, zonasDeParte } from '../data/rutinas';
 import BodyMap from './BodyMap';
 import BuscadorRutinas from './rutinas/BuscadorRutinas';
 import ProgresoPanel from './rutinas/ProgresoPanel';
@@ -68,6 +68,7 @@ const programar = (lista: { en: number; veces: number; freq: number }[]): (() =>
 const beep = (veces = 3, freq = 880) => { programar([{ en: 0, veces, freq }]); };
 
 const VOZ_KEY = 'dg_rutinas_voz';
+const NIVEL_KEY = 'dg_rutinas_nivel';
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 const fmtDescanso = (s: number) => (s >= 60 ? fmt(s) : `${s} s`);
@@ -142,10 +143,31 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
   const parte = data.partes.find(p => p.id === params.get('parte')) || data.partes.find(p => p.id === today) || data.partes[0];
   const lugar: Lugar = params.get('lugar') === 'gym' ? 'gym' : 'casa';
   const [nivelFiltro, setNivelFiltro] = useState<Nivel | 'todos'>('todos');
+  const [hist, setHist] = useState<Entreno[]>(() => getHistorial());
+  // Tu nivel: el último que elegiste; si no, el de tu último entreno
+  const [nivelPref, setNivelPref] = useState<Nivel | null>(() => { try { const n = localStorage.getItem(NIVEL_KEY); return NIVELES.includes(n as Nivel) ? (n as Nivel) : null; } catch { return null; } });
+  const nivelDeHist = (l: Entreno[]) => { for (const h of l) { const r = data.rutinas.find(x => x.id === h.id); if (r && !esMia(r)) return r.nivel; } return undefined; };
+  const nivelUltimo = nivelDeHist(hist);
+  const elegirNivel = (n: Nivel | 'todos') => {
+    setNivelFiltro(n);
+    if (n !== 'todos') { setNivelPref(n); try { localStorage.setItem(NIVEL_KEY, n); } catch { /* nada */ } }
+  };
 
   const lista = rutinasVisibles(data, parte.id, lugar);
   const filtradas = nivelFiltro === 'todos' ? lista : lista.filter(r => r.nivel === nivelFiltro);
-  const rutina = lista.find(r => r.id === params.get('r')) || (nivelFiltro !== 'todos' ? filtradas[0] : undefined) || rutinaPrincipal(data, parte.id, lugar);
+  // Se calcula al cambiar de parte, lugar o nivel (no al terminar), para no saltar a otra rutina justo al acabar
+  const sugerida = useMemo(() => {
+    const h = getHistorial();
+    return rutinaSugerida(data, parte.id, lugar, h, nivelFiltro !== 'todos' ? nivelFiltro : nivelPref || nivelDeHist(h));
+  }, [data, parte.id, lugar, nivelFiltro, nivelPref]);
+  const rutina = lista.find(r => r.id === params.get('r')) || sugerida;
+  const vecesHecha = (id: string) => hist.filter(h => h.id === id).length;
+  // Para el final: la siguiente de esta parte que no has hecho (o la que hiciste hace más tiempo)
+  const siguienteNueva = (() => {
+    const n = rutinaSugerida(data, parte.id, lugar, hist, rutina && !esMia(rutina) ? rutina.nivel : nivelPref || nivelUltimo);
+    return n && n.id !== rutina?.id ? n : undefined;
+  })();
+  const sinHacer = filtradas.filter(r => !esMia(r) && !hist.some(h => h.id === r.id)).length;
 
   const select = (next: { parte?: string; lugar?: Lugar; r?: string }) => {
     const p: Record<string, string> = { parte: next.parte || parte.id, lugar: next.lugar || lugar };
@@ -166,7 +188,6 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
   const [focus, setFocus] = useState(0);
   const [lightbox, setLightbox] = useState<{ src?: string; alt: string; tip?: string } | null>(null);
   const [video, setVideo] = useState<{ id: string; title: string } | null>(null);
-  const [hist, setHist] = useState<Entreno[]>(() => getHistorial());
   const [favs, setFavs] = useState<string[]>(() => getFavoritas());
   const [meta, setMetaState] = useState<number>(() => getMeta());
   const [anotar, setAnotar] = useState<Set<number>>(new Set());
@@ -215,7 +236,8 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
   const ejercicios = rutina?.ejercicios || [];
   const totalSets = ejercicios.reduce((a, e) => a + e.series, 0);
   const progress = totalSets ? done.size / totalSets : 0;
-  const finished = done.size === totalSets && totalSets > 0;
+  const [cerrada, setCerrada] = useState<string | null>(null);   // rutina que terminaste antes de marcar todo
+  const finished = (done.size === totalSets && totalSets > 0) || (!!rutina && cerrada === rutina.id && done.size > 0);
 
   // Lo que se anoto la ultima vez y el mejor peso de cada ejercicio (se relee al terminar)
   const previo = useMemo(
@@ -428,6 +450,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
     setRest(null);
     setResumen(null);
     registrado.current = null;
+    setCerrada(null);
     setSes({ rid: rutina?.id || '', done: new Set(), warm: new Set(), pesos: {}, inicio: null });
   };
 
@@ -680,10 +703,11 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
 
           {/* Rutinas disponibles para esta parte y lugar */}
           <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/50">{lista.length} {lista.length === 1 ? 'rutina' : 'rutinas'} de {parte.nombre.toLowerCase()} {lugar === 'casa' ? 'en casa' : 'en el gym'}</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-white/50">{lista.length} {lista.length === 1 ? 'rutina' : 'rutinas'} de {parte.nombre.toLowerCase()} {lugar === 'casa' ? 'en casa' : 'en el gym'}
+              <span className={sinHacer ? 'text-[#f2b33d]' : 'text-emerald-300'}> · {sinHacer ? `${sinHacer} sin hacer${nivelFiltro !== 'todos' ? ` en ${nivelFiltro.toLowerCase()}` : ''}` : '¡ya las hiciste todas!'}</span></p>
             <div className="flex gap-1.5 overflow-x-auto scrollbar-none">
               {(['todos', ...NIVELES] as const).map(n => (
-                <button key={n} onClick={() => { setNivelFiltro(n); const f = n === 'todos' ? null : lista.find(r => r.nivel === n); if (f) select({ r: f.id }); }} aria-pressed={nivelFiltro === n}
+                <button key={n} onClick={() => { elegirNivel(n); const f = n === 'todos' ? null : rutinaSugerida(data, parte.id, lugar, hist, n); if (f) select({ r: f.id }); }} aria-pressed={nivelFiltro === n}
                   className={`flex-shrink-0 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-[0.1em] border transition-colors ${nivelFiltro === n ? 'bg-[#f2b33d] text-black border-[#f2b33d]' : 'text-white/60 border-white/10 hover:border-white/30'}`}>
                   {n === 'todos' ? 'Todos' : n}
                 </button>
@@ -694,7 +718,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
             <div ref={carruselRef} className="relative flex gap-3 overflow-x-auto scrollbar-none -mx-5 px-5 md:mx-0 md:px-0 pb-2 mb-5 snap-x">
               {filtradas.map(r => {
                 const sel = rutina?.id === r.id;
-                const hecha = hist.some(h => h.id === r.id);
+                const hecha = vecesHecha(r.id);
                 return (
                   <button key={r.id} onClick={() => select({ r: r.id })} aria-pressed={sel}
                     className={`snap-start relative flex-shrink-0 w-[220px] h-[130px] rounded-2xl overflow-hidden border text-left transition-all ${sel ? 'border-[#f2b33d] ring-2 ring-[#f2b33d]/50' : 'border-white/10 hover:border-white/30 opacity-80 hover:opacity-100'}`}>
@@ -709,7 +733,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
                     <div className="absolute inset-x-0 bottom-0 p-3">
                       <span className={`inline-block px-2 py-0.5 rounded-full border text-[8px] font-black uppercase tracking-[0.15em] ${NIVEL_COLOR[r.nivel]}`}>{r.nivel}</span>
                       <p className="text-sm font-black text-white mt-1 leading-tight line-clamp-2">{r.titulo}</p>
-                      <p className="text-[10px] text-white/60 mt-0.5">{r.minutos} min · {r.ejercicios.length} ejercicios{hecha && <span className="text-emerald-300"> · <i className="fas fa-check"></i> hecha</span>}</p>
+                      <p className="text-[10px] text-white/60 mt-0.5">{r.minutos} min · {r.ejercicios.length} ejercicios{hecha > 0 ? <span className="text-emerald-300"> · <i className="fas fa-check"></i> hecha{hecha > 1 ? ` ×${hecha}` : ''}</span> : !esMia(r) && <span className="text-[#f2b33d]"> · nueva</span>}</p>
                     </div>
                     <span className="absolute top-2 right-2 flex gap-1">
                       {esMia(r) && <span className="px-2 h-6 rounded-full bg-[#f2b33d] text-black flex items-center justify-center text-[9px] font-black uppercase tracking-wider">Tuya</span>}
@@ -779,6 +803,7 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
                       <span>Progreso</span>
                       <span className="text-white">
                         {done.size} / {totalSets} series
+                        {done.size > 0 && !finished && rutina && <button onClick={() => { if (confirm('¿Terminar aquí? Se guarda en tu historial como hecha.')) setCerrada(rutina.id); }} className="ml-3 text-emerald-300/80 hover:text-emerald-200 normal-case tracking-normal font-bold" aria-label="Terminar y guardar"><i className="fas fa-check mr-1"></i>Ya terminé</button>}
                         {(done.size > 0 || finished) && <button onClick={reiniciar} className="ml-3 text-white/40 hover:text-white normal-case tracking-normal font-bold" aria-label="Reiniciar rutina"><i className="fas fa-rotate-left mr-1"></i>Reiniciar</button>}
                       </span>
                     </div>
@@ -811,6 +836,11 @@ const RutinasView: React.FC<Props> = ({ catalog, onPlaySong }) => {
                   <button onClick={share} className="mt-4 inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-500 text-black text-[11px] font-black uppercase tracking-[0.15em]">
                     <i className="fas fa-share-nodes"></i>Presúmelo
                   </button>
+                  {siguienteNueva && (
+                    <button onClick={() => { select({ r: siguienteNueva.id }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="mt-4 ml-2 inline-flex items-center gap-2 px-5 py-3 rounded-xl border border-white/20 text-white text-[11px] font-black uppercase tracking-[0.15em] hover:bg-white/10">
+                      <i className="fas fa-forward"></i>La próxima: {siguienteNueva.titulo}
+                    </button>
+                  )}
                 </div>
               )}
 

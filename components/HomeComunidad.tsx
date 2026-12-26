@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { parteDelDia, rutinaPrincipal, rutinasVisibles, Lugar } from '../data/rutinas';
-import { useRutinas } from '../services/rutinaService';
+import { parteDelDia, rutinaSugerida, rutinasVisibles, Lugar } from '../data/rutinas';
+import { getHistorial, useRutinas } from '../services/rutinaService';
 import { Oracion, fetchOraciones } from '../services/oracionService';
 import { OracionCard } from './OracionView';
 
@@ -11,7 +11,9 @@ const HomeComunidad: React.FC = () => {
   const data = useRutinas();
   const parte = parteDelDia(data);
   const [lugar, setLugar] = useState<Lugar>('casa');
-  const rutina = rutinaPrincipal(data, parte.id, lugar) || rutinaPrincipal(data, parte.id, lugar === 'casa' ? 'gym' : 'casa');
+  // La que no has hecho todavía (o la que hiciste hace más tiempo), no siempre la misma
+  const hechas = useMemo(() => getHistorial(), []);
+  const rutina = rutinaSugerida(data, parte.id, lugar, hechas) || rutinaSugerida(data, parte.id, lugar === 'casa' ? 'gym' : 'casa', hechas);
   const [oraciones, setOraciones] = useState<Oracion[]>([]);
 
   useEffect(() => { fetchOraciones().then(l => setOraciones(l.slice(0, 2))); }, []);
