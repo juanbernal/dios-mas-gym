@@ -1,7 +1,7 @@
 // Más variedad de ejercicios. Se compara por "familia" (el movimiento, sin agarres ni pausas):
 // en una rutina cada movimiento sale una vez y máximo 2 del mismo tipo (2 remos, 2 press);
 // en un nivel una familia sale máximo 2 veces y en toda la parte y lugar máximo 4.
-// El primer ejercicio (el principal) y el que da nombre a la rutina se quedan.
+// Solo se queda el ejercicio que da nombre a la rutina; el primero se cambia por otro principal.
 // El repetido se cambia por otro de la misma parte y lugar (de las rutinas o del banco de
 // data/ejerciciosExtra.ts, con más aparatos), del mismo tipo (estiramiento o no, por tiempo o
 // por repeticiones), de un nivel cercano y, si se puede, del mismo músculo. Siempre da el mismo resultado,
@@ -20,7 +20,7 @@ const partes = (nombre: string) => {
   const suf = sinAcentos(resto).match(TECNICA) ? resto.match(/\s*\([^)]*\)\s*$/)?.[0] || '' : '';
   return { pre, base: resto.slice(0, resto.length - suf.length), suf };
 };
-const norm = (nombre: string) => sinAcentos(partes(nombre).base).split(' ').map(w => (w.length > 3 ? w.replace(/(es|s)$/, '') : w)).join(' ');
+const norm = (nombre: string) => sinAcentos(partes(nombre).base).replace(/-/g, '').split(' ').map(w => (w.length > 3 ? w.replace(/(es|s)$/, '') : w)).join(' ');
 const esEstiramiento = (e: Ejercicio) => /estiramiento|postura del|movilidad|respiraci|rodillo de espuma|colgado pasivo|enfriar|calentar/.test(sinAcentos(e.nombre));
 const porTiempo = (e: Ejercicio) => /\d\s*(s|seg|min)\b/.test(sinAcentos(e.reps));
 const distanciaNivel = (a: Nivel, b: Nivel) => Math.abs(NIVELES.indexOf(a) - NIVELES.indexOf(b));
@@ -31,7 +31,7 @@ const distanciaNivel = (a: Nivel, b: Nivel) => Math.abs(NIVELES.indexOf(a) - NIV
 const VACIAS = new Set(['con', 'en', 'a', 'de', 'del', 'al', 'el', 'la', 'las', 'los', 'una', 'un', 'y', 'o', 'sin', 'por', 'para', 'sobre', 'bajo', 'tipo']);
 const MODIFICADORES = /^(agarre|ancho|abierto|cerrado|neutro|supino|supinas?|prono|pronacion|mixto|pesad[oa]s?|lastre|cargad[oa]|pausa|pausas|lent[oa]s?|fallo|explosiv[oa]s?|negativ[oa]s?|asistid[oa]s?|alternando|alterno|alternas?|isometric[oa]|sostenid[oa]|parciales|descendente|piramide|cluster|1\.5|\d+|s|seg|mano|manos|brazo|brazos|pierna|piernas|lado|dos|tres|pies|elevad[oa]s?|rectos?|estirad[oa]s?|inclinad[oa]|torso|alto|alta|muy|mas|v|w|y|t|frente|frontal|lateral)$/;
 const familia = (nombre: string) => {
-  const t = sinAcentos(partes(nombre).base).replace(/\([^)]*\)/g, ' ').replace(/[^a-z0-9. ]/g, ' ').split(' ')
+  const t = sinAcentos(partes(nombre).base).replace(/\([^)]*\)/g, ' ').replace(/-/g, '').replace(/[^a-z0-9. ]/g, ' ').split(' ')
     .filter(w => w && !VACIAS.has(w) && !MODIFICADORES.test(w));
   // Singular: "dominadas asistidas" y "dominada asistida" son lo mismo
   return t.slice(0, 2).map(w => (w.length > 3 ? w.replace(/(es|s)$/, '') : w)).join(' ') || sinAcentos(nombre);
@@ -81,7 +81,8 @@ const variarGrupo = (rutinas: Rutina[], extras: Extra[]): Map<string, Ejercicio[
     const propiosDelNivel = new Set(delNivel.flatMap(x => x.ejercicios.map(e => norm(e.nombre))));
     for (const r of delNivel) {
       const titulo = sinAcentos(r.titulo);
-      const tope = (fam: string) => (titulo.includes(fam.split(' ')[0].replace(/s$/, '')) ? 3 : MAX_FAM_RUTINA);
+      const deTema = (fam: string) => titulo.includes(tipoDe(fam).replace(/s$/, ''));
+      const tope = (fam: string) => (deTema(fam) ? 2 : MAX_FAM_RUTINA);
       const famEsta = new Map<string, number>();
       const tipoEsta = new Map<string, number>();
       const aparato = APARATOS.find(a => titulo.includes(a));
@@ -90,19 +91,23 @@ const variarGrupo = (rutinas: Rutina[], extras: Extra[]): Map<string, Ejercicio[
         !clavesNivel.has(clave) && !clavesEsta.has(clave) &&
         (famEsta.get(fam) || 0) < tope(fam) &&
         (tipoEsta.get(tipoDe(fam)) || 0) < Math.max(maxTipo(tipoDe(fam)), tope(fam)) &&
-        (famNivel.get(fam) || 0) < Math.max(MAX_FAM_NIVEL, tope(fam)) &&
-        (famLugar.get(fam) || 0) < Math.max(MAX_FAM_LUGAR, tope(fam));
+        (famNivel.get(fam) || 0) < MAX_FAM_NIVEL &&
+        (famLugar.get(fam) || 0) < MAX_FAM_LUGAR;
       const poner = (clave: string, fam: string) => { clavesNivel.add(clave); clavesEsta.add(clave); sumar(famEsta, fam); sumar(tipoEsta, tipoDe(fam)); sumar(famNivel, fam); sumar(famLugar, fam); };
       let cambio = false;
       const ejercicios = r.ejercicios.map((e, i) => {
         const clave = norm(e.nombre), fam = familia(e.nombre);
-        // El ejercicio principal (el primero) y el que le da nombre a la rutina se quedan; lo que varía son los accesorios
-        const firme = (i === 0 || titulo.includes(fam.split(' ')[0].replace(/s$/, ''))) && !clavesEsta.has(clave);
+                // Solo se queda fijo el ejercicio que le da nombre a la rutina (la primera vez que sale); todo lo demás varía
+        const firme = deTema(fam) && !tipoEsta.get(tipoDe(fam));
         if (firme || cabe(clave, fam)) { poner(clave, fam); return e; }
-        const opciones = [...catalogo.values()].filter(x => !propiosDelNivel.has(x.clave) && cabe(x.clave, x.fam) && (i > 0 || x.principal)
+        // Bloques combinados ("Bloque 1: dominadas + remo") no sirven de reemplazo
+        const opciones = [...catalogo.values()].filter(x => !propiosDelNivel.has(x.clave) && cabe(x.clave, x.fam)
+          && !x.e.nombre.includes('+') && !/^bloque/i.test(x.e.nombre)
           && esEstiramiento(x.e) === esEstiramiento(e) && distanciaNivel(x.nivel, nivel) <= 1);
         const conAparato = aparato ? opciones.filter(x => x.clave.includes(aparato)) : [];
-        const c = (conAparato.length ? conAparato : opciones).sort((a, b) =>
+        const principales = (l: Candidato[]) => (i === 0 ? l.filter(x => x.principal) : l);
+        const lista = [principales(conAparato), conAparato, principales(opciones)].find(l => l.length) || [];
+        const c = lista.sort((a, b) =>
             Number(a.e.musculo !== e.musculo) - Number(b.e.musculo !== e.musculo) ||
             Number(porTiempo(a.e) !== porTiempo(e)) - Number(porTiempo(b.e) !== porTiempo(e)) ||
             (famLugar.get(a.fam) || 0) + (usosOriginales.get(a.fam) || 0) - (famLugar.get(b.fam) || 0) - (usosOriginales.get(b.fam) || 0) ||
