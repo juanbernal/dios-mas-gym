@@ -1531,6 +1531,24 @@ export const parteDelDia = (data: RutinasData): ParteCuerpo => {
   return lista[diaLocal() % lista.length];
 };
 
+// La que conviene hacer ahora: una que todavía no has hecho (de tu nivel si se sabe);
+// si ya hiciste todas, la que hiciste hace más tiempo. Así no se repite siempre la misma.
+export const rutinaSugerida = (
+  data: RutinasData, parte: string, lugar: Lugar,
+  hechas: { id: string; fecha: string }[], nivel?: Nivel,
+): Rutina | undefined => {
+  let list = rutinasVisibles(data, parte, lugar);
+  const delSitio = list.filter(r => !r.id.startsWith('mia-'));
+  if (delSitio.length) list = delSitio;
+  if (nivel) { const n = list.filter(r => r.nivel === nivel); if (n.length) list = n; }
+  if (!list.length) return undefined;
+  const ultima = new Map<string, string>();
+  for (const h of hechas) if (!ultima.has(h.id) || h.fecha > (ultima.get(h.id) || '')) ultima.set(h.id, h.fecha);
+  const nuevas = list.filter(r => !ultima.has(r.id));
+  if (nuevas.length) return nuevas.find(r => r.destacada) || (nivel ? undefined : nuevas.find(r => r.nivel === 'Intermedio')) || nuevas[0];
+  return [...list].sort((a, b) => (ultima.get(a.id) || '').localeCompare(ultima.get(b.id) || ''))[0];
+};
+
 // La rutina que se abre primero: la destacada, si no la intermedia, si no la primera
 export const rutinaPrincipal = (data: RutinasData, parte: string, lugar: Lugar): Rutina | undefined => {
   const list = rutinasVisibles(data, parte, lugar);

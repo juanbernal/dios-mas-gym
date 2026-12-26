@@ -1,11 +1,18 @@
 import { useEffect, useState } from 'react';
 import { DEFAULT_RUTINAS, PLANTILLA_VERSION, RutinasData, aplicarPlantilla } from '../data/rutinas';
+import { conVariedad } from '../data/variedad';
 import { syncFetch } from './adminSync';
+import { guardarSeguro } from './misRutinas';
 
 // Las rutinas que edita el admin viven en /api/rutinas; si todavia no hay nada guardado
 // (o no hay conexion) se usa la plantilla de data/rutinas.ts.
 let cache: RutinasData | null = null;
 let inFlight: Promise<RutinasData> | null = null;
+
+// Lo público pasa por conVariedad para que un ejercicio no se repita en las rutinas del mismo nivel.
+// El admin ve y guarda las rutinas tal cual las escribió.
+let defaultVariado: RutinasData | null = null;
+const publicoPorDefecto = () => (defaultVariado ||= conVariedad(DEFAULT_RUTINAS));
 
 const isValid = (d: any): d is RutinasData => d && Array.isArray(d.partes) && Array.isArray(d.rutinas) && d.partes.length > 0;
 
@@ -14,8 +21,8 @@ export function fetchRutinas(): Promise<RutinasData> {
   if (!inFlight) {
     inFlight = fetch('/api/rutinas')
       .then(r => (r.ok ? r.json() : null))
-      .then(j => (cache = isValid(j?.data) ? aplicarPlantilla(j.data) : DEFAULT_RUTINAS))
-      .catch(() => DEFAULT_RUTINAS)
+      .then(j => (cache = isValid(j?.data) ? conVariedad(aplicarPlantilla(j.data)) : publicoPorDefecto()))
+      .catch(() => publicoPorDefecto())
       .finally(() => { inFlight = null; });
   }
   return inFlight;
@@ -23,7 +30,7 @@ export function fetchRutinas(): Promise<RutinasData> {
 
 // Arranca con la plantilla (o lo ya cargado) para pintar al instante y luego cambia a lo del admin
 export function useRutinas(): RutinasData {
-  const [data, setData] = useState<RutinasData>(cache || DEFAULT_RUTINAS);
+  const [data, setData] = useState<RutinasData>(() => cache || publicoPorDefecto());
   useEffect(() => {
     let alive = true;
     fetchRutinas().then(d => { if (alive) setData(d); });
@@ -49,7 +56,7 @@ export async function saveRutinas(data: RutinasData): Promise<void> {
     body: JSON.stringify({ op: 'guardar', data: { ...data, plantilla: PLANTILLA_VERSION } }),
   });
   if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error || `Error ${res.status}`);
-  cache = data;
+  cache = conVariedad(data);
 }
 
 // Reduce la foto en el navegador (max 1280 px, JPEG) para que suba rapido.
@@ -115,8 +122,9 @@ export const hoyLocal = (d = new Date()) => `${d.getFullYear()}-${String(d.getMo
 const leer = <T,>(key: string, fallback: T): T => {
   try { const v = JSON.parse(localStorage.getItem(key) || 'null'); return v ?? fallback; } catch { return fallback; }
 };
+// Si el teléfono está lleno, guardarSeguro libera copias de canciones/letras y reintenta
 const escribir = (key: string, v: unknown) => {
-  try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* sin almacenamiento */ }
+  try { guardarSeguro(key, JSON.stringify(v)); } catch { /* sin almacenamiento */ }
 };
 
 export const getHistorial = (): Entreno[] => {
