@@ -55,7 +55,7 @@ const variarGrupo = (rutinas: Rutina[], extras: Extra[]): Map<string, Ejercicio[
   const usosOriginales = new Map<string, number>();
   // "Principal": un ejercicio que abre alguna rutina (peso muerto, banca, dominadas...).
   // El primer ejercicio de una rutina solo se cambia por otro principal, no por uno de aislamiento.
-  const principales = new Set(rutinas.flatMap(r => r.ejercicios.slice(0, 2).map(e => norm(e.nombre))));
+  const principales = new Set(rutinas.flatMap(r => r.ejercicios.slice(0, 1).map(e => norm(e.nombre))));
   for (const r of rutinas) for (const e of r.ejercicios) {
     const fam = familia(e.nombre);
     usosOriginales.set(fam, (usosOriginales.get(fam) || 0) + 1);
@@ -106,7 +106,7 @@ const variarGrupo = (rutinas: Rutina[], extras: Extra[]): Map<string, Ejercicio[
           && esEstiramiento(x.e) === esEstiramiento(e) && distanciaNivel(x.nivel, nivel) <= 1);
         const conAparato = aparato ? opciones.filter(x => x.clave.includes(aparato)) : [];
         const principales = (l: Candidato[]) => (i === 0 ? l.filter(x => x.principal) : l);
-        const lista = [principales(conAparato), conAparato, principales(opciones)].find(l => l.length) || [];
+        const lista = [principales(conAparato), principales(opciones)].find(l => l.length) || [];
         const c = lista.sort((a, b) =>
             Number(a.e.musculo !== e.musculo) - Number(b.e.musculo !== e.musculo) ||
             Number(porTiempo(a.e) !== porTiempo(e)) - Number(porTiempo(b.e) !== porTiempo(e)) ||
@@ -128,6 +128,51 @@ const variarGrupo = (rutinas: Rutina[], extras: Extra[]): Map<string, Ejercicio[
 
 export const familiaDe = familia;
 
+// Las rutinas de pierna también trabajan glúteo: si una no trae ningún ejercicio de glúteo,
+// uno de cuádriceps (no el primero) se cambia por uno de glúteo del mismo lugar y nivel cercano,
+// tomado de las rutinas de glúteo y del banco extra, sin repetirlo entre rutinas de pierna del mismo nivel.
+const esDeGluteo = (e: Ejercicio) =>
+  /^glute/.test(sinAcentos(e.musculo || '')) || /hip thrust|puente|patada|abduc|pull-through|pull through|frog|almeja|sumo/.test(sinAcentos(e.nombre));
+const esDeCuadriceps = (e: Ejercicio) => /^cuadriceps$|^cuadriceps \(/.test(sinAcentos(e.musculo || '')) || sinAcentos(e.musculo || '') === 'cuadriceps';
+
+const conGluteoEnPierna = (rutinas: Rutina[], deGluteo: Rutina[], extras: Extra[]): Map<string, Ejercicio[]> => {
+  const banco = new Map<string, Candidato>();
+  for (const r of deGluteo) r.ejercicios.forEach((e, i) => {
+    const clave = norm(e.nombre);
+    if (esDeGluteo(e) && !esEstiramiento(e) && !banco.has(clave)) banco.set(clave, { e: { ...e, nombre: partes(e.nombre).base }, nivel: r.nivel, clave, fam: familia(e.nombre), principal: i < 2 });
+  });
+  for (const x of extras) { const clave = norm(x.e.nombre); if (!banco.has(clave)) banco.set(clave, { e: x.e, nivel: x.nivel, clave, fam: familia(x.e.nombre), principal: false }); }
+  const cambios = new Map<string, Ejercicio[]>();
+  const usadas = new Map<string, Set<string>>();   // familias de glúteo ya puestas en pierna, por nivel
+  for (const r of rutinas) {
+    const u = usadas.get(r.nivel) || usadas.set(r.nivel, new Set()).get(r.nivel)!;
+    r.ejercicios.filter(esDeGluteo).forEach(e => u.add(familia(e.nombre)));
+  }
+  for (const r of rutinas) {
+    if (r.ejercicios.some(esDeGluteo)) continue;
+    const enEsta = new Set(r.ejercicios.map(e => familia(e.nombre)));
+    // El último de cuádriceps que no sea el primero; si no hay, el último que no sea estiramiento
+    let i = -1;
+    r.ejercicios.forEach((e, j) => { if (j > 0 && esDeCuadriceps(e)) i = j; });
+    if (i < 0) r.ejercicios.forEach((e, j) => { if (j > 0 && !esEstiramiento(e)) i = j; });
+    if (i < 0) continue;
+    const u = usadas.get(r.nivel)!;
+    const e = r.ejercicios[i];
+    const c = [...banco.values()]
+      .filter(x => !enEsta.has(x.fam) && distanciaNivel(x.nivel, r.nivel) <= 1)
+      .sort((a, b) => Number(u.has(a.fam)) - Number(u.has(b.fam)) ||
+        Number(porTiempo(a.e) !== porTiempo(e)) - Number(porTiempo(b.e) !== porTiempo(e)) ||
+        distanciaNivel(a.nivel, r.nivel) - distanciaNivel(b.nivel, r.nivel) || a.clave.localeCompare(b.clave))[0];
+    if (!c) continue;
+    u.add(c.fam);
+    const { pre, suf } = partes(e.nombre);
+    const ejercicios = [...r.ejercicios];
+    ejercicios[i] = { ...c.e, nombre: `${pre}${c.e.nombre}${suf}`, series: e.series, descanso: e.descanso, reps: porTiempo(c.e) === porTiempo(e) ? e.reps : c.e.reps };
+    cambios.set(r.id, ejercicios);
+  }
+  return cambios;
+};
+
 export const conVariedad = (data: RutinasData): RutinasData => {
   const grupos = new Map<string, Rutina[]>();
   for (const r of data.rutinas) {
@@ -137,6 +182,12 @@ export const conVariedad = (data: RutinasData): RutinasData => {
   }
   const cambios = new Map<string, Ejercicio[]>();
   for (const [k, l] of grupos) { const [parte, lugar] = k.split('|'); for (const [id, ejs] of variarGrupo(l, extrasDe(parte, lugar as Lugar))) cambios.set(id, ejs); }
+  const ya = (r: Rutina): Rutina => (cambios.has(r.id) ? { ...r, ejercicios: cambios.get(r.id)! } : r);
+  for (const lugar of ['casa', 'gym'] as Lugar[]) {
+    const pierna = (grupos.get(`piernas|${lugar}`) || []).map(ya);
+    const gluteo = (grupos.get(`gluteo|${lugar}`) || []).map(ya);
+    for (const [id, ejs] of conGluteoEnPierna(pierna, gluteo, extrasDe('gluteo', lugar))) cambios.set(id, ejs);
+  }
   if (!cambios.size) return data;
-  return { ...data, rutinas: data.rutinas.map(r => (cambios.has(r.id) ? { ...r, ejercicios: cambios.get(r.id)! } : r)) };
+  return { ...data, rutinas: data.rutinas.map(ya) };
 };
