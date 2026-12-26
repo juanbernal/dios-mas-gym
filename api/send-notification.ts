@@ -105,6 +105,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             return res.status(400).json({ error: 'Title and message are required' });
         }
 
+        // Una prueba sin dispositivo nunca debe convertirse en un envío a todos los suscriptores
+        if (req.body.soloPrueba && (typeof testPlayerId !== 'string' || !testPlayerId.trim())) {
+            return res.status(400).json({ error: 'Falta el dispositivo para la prueba' });
+        }
+
         const payload: any = {
             app_id: APP_ID,
             headings: { 
