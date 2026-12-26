@@ -103,15 +103,15 @@ const PWAInstallPrompt: React.FC = () => {
         {/* Body */}
         <div className="px-5 py-4">
           <p style={{ color: 'rgba(232,224,210,0.6)', fontSize: '0.82rem', lineHeight: 1.6, marginBottom: '1rem' }}>
-            Instala la app para acceder al arsenal completo de música sin abrir el navegador.
+            Ten Diosmasgym en tu pantalla de inicio y entra con un toque.
           </p>
 
           {/* Features */}
           <div className="space-y-2 mb-5">
             {[
-              { icon: 'fa-bolt', text: 'Acceso instantáneo sin navegador' },
-              { icon: 'fa-music', text: 'Música disponible siempre' },
-              { icon: 'fa-cross', text: 'Versículos diarios' },
+              { icon: 'fa-dumbbell', text: 'Tus rutinas, aunque no tengas internet' },
+              { icon: 'fa-music', text: 'Toda la música y las letras' },
+              { icon: 'fa-cross', text: 'Versículos y muro de oración' },
             ].map(f => (
               <div key={f.text} className="flex items-center gap-2">
                 <i className={`fas ${f.icon} text-xs`} style={{ color: '#f2b33d', width: '14px' }} />

@@ -36,6 +36,7 @@ const TiendaAdmin = React.lazy(() => import('./components/admin/TiendaAdmin'));
 const MigracionTooLost = React.lazy(() => import('./components/admin/MigracionTooLost'));
 const DocumentacionIA = React.lazy(() => import('./components/admin/DocumentacionIA'));
 import PWAInstallPrompt from './components/PWAInstallPrompt';
+import AvisoSinInternet from './components/AvisoSinInternet';
 
 // Lazy load admin tools to reduce initial bundle size (Performance Audit)
 const AdminDashboard = React.lazy(() => import('./components/admin/AdminDashboard'));
@@ -506,6 +507,7 @@ const App: React.FC = () => {
       {!hideGlobalUI && <Navbar currentView={state.currentView} changeView={changeView} />}
       {!hideGlobalUI && <PWAInstallPrompt />}
       <main id="contenido" tabIndex={-1} className={!hideGlobalUI ? "pt-16 md:pt-[72px] pb-24 md:pb-0" : ""}>
+        {!hideGlobalUI && <AvisoSinInternet />}
         {/* Las paginas que no son la portada se descargan solo cuando se abren */}
         <React.Suspense fallback={<div className="min-h-screen" />}>
         <Routes>
