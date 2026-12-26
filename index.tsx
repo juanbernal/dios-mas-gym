@@ -31,12 +31,17 @@ if (import.meta.env.PROD) {
   window.addEventListener('unhandledrejection', (e) => report('promesa', e.reason));
 }
 
-// Service worker de assets estaticos (cache real) para todo el sitio.
+// Service worker unico: cache, abrir sin internet y notificaciones (ver public/OneSignalSDKWorker.js).
+// OneSignal registra este mismo archivo con parametros en la direccion (?appId=...): si ya esta
+// puesto no se vuelve a registrar, para no reemplazarlo en cada visita.
 // Solo en produccion: en dev interferiria con el HMR de Vite.
 // @ts-ignore - import.meta.env es de Vite, no esta en los tipos de TS por defecto
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw-v3.js', { scope: '/' }).catch(() => {});
+    navigator.serviceWorker.getRegistration('/').then((reg) => {
+      const actual = (reg?.installing || reg?.waiting || reg?.active)?.scriptURL || '';
+      if (!actual.includes('/OneSignalSDKWorker.js')) return navigator.serviceWorker.register('/OneSignalSDKWorker.js', { scope: '/' });
+    }).catch(() => {});
   });
 }
 

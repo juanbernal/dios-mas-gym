@@ -60,7 +60,7 @@ const AdminDashboard: React.FC = () => {
     };
 
     useEffect(() => {
-        // El SW (sw-v3.js) ya se registra para todo el sitio desde index.tsx con scope '/',
+        // El SW ya se registra para todo el sitio desde index.tsx con scope '/',
         // que cubre /admin. Aqui solo forzamos un chequeo de actualizacion al entrar al panel.
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.getRegistration('/').then(reg => reg?.update());
@@ -402,8 +402,8 @@ const AdminDashboard: React.FC = () => {
                                     <i className="fas fa-rocket text-black text-3xl"></i>
                                 </div>
                                 <div className="flex-1 text-center md:text-left">
-                                    <h3 className="text-2xl font-serif italic text-white mb-2">Sube de nivel tu flujo</h3>
-                                    <p className="text-white/40 text-sm max-w-md">Instala la App para eliminar la barra del navegador y trabajar a pantalla completa.</p>
+                                    <h3 className="text-2xl font-serif italic text-white mb-2">Instala la app de Diosmasgym</h3>
+                                    <p className="text-white/40 text-sm max-w-md">Es la misma app que usan tus visitantes. Para entrar aquí, deja presionado su ícono y toca Panel.</p>
                                 </div>
                                 <button 
                                     onClick={handleInstall}

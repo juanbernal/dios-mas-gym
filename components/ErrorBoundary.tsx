@@ -27,6 +27,8 @@ class ErrorBoundary extends React.Component<Props, State> {
 
   render() {
     if (this.state.hasError) {
+      // Sin internet, una pagina que no se habia guardado no es un error del sitio
+      const sinInternet = navigator.onLine === false;
       return (
         <div
           className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden"
@@ -57,20 +59,20 @@ class ErrorBoundary extends React.Component<Props, State> {
 
             {/* Label */}
             <div className="label-tag mb-4" style={{ color: '#dc2626' }}>
-              ✝ Error del Sistema ✝
+              {sinInternet ? '✝ Sin internet ✝' : '✝ Error del Sistema ✝'}
             </div>
 
             {/* Title */}
             <h1 className="h2-display text-white mb-4" style={{ fontSize: 'clamp(2rem, 6vw, 3.5rem)' }}>
-              Algo falló
+              {sinInternet ? 'Sin conexión' : 'Algo falló'}
             </h1>
 
             <p className="mb-6" style={{ color: 'rgba(232,224,210,0.5)', fontSize: '0.9rem', lineHeight: 1.7 }}>
-              Ocurrió un error inesperado. Intenta recargar la página.
+              {sinInternet ? 'Esta página necesita internet. Tus rutinas sí abren sin conexión.' : 'Ocurrió un error inesperado. Intenta recargar la página.'}
             </p>
 
             {/* Error detail */}
-            {this.state.error && (
+            {this.state.error && !sinInternet && (
               <div className="w-full mb-8 p-4 text-left"
                 style={{
                   background: 'rgba(220,38,38,0.06)',
@@ -103,11 +105,11 @@ class ErrorBoundary extends React.Component<Props, State> {
                 Recargar
               </button>
               <button
-                onClick={() => { window.location.href = '/'; }}
+                onClick={() => { window.location.href = sinInternet ? '/rutinas' : '/'; }}
                 className="btn-secondary"
               >
-                <i className="fas fa-house mr-2" />
-                Inicio
+                <i className={`fas ${sinInternet ? 'fa-dumbbell' : 'fa-house'} mr-2`} />
+                {sinInternet ? 'Mis rutinas' : 'Inicio'}
               </button>
             </div>
           </div>
