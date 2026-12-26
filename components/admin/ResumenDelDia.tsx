@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { syncFetch } from '../../services/adminSync';
-import { estadoAvisos, activarAvisos, desactivarAvisos } from '../../services/adminAvisos';
+import { estadoAvisos, activarAvisos, desactivarAvisos, enviarAvisoDePrueba } from '../../services/adminAvisos';
 
 // Portada del panel: lo que pasó en las últimas 24 horas, de un vistazo.
 // Los datos de oraciones, testimonios y pedidos llegan del panel (ya los descarga);
@@ -31,6 +31,7 @@ const AvisosToggle: React.FC = () => {
   const [estado, setEstado] = useState<'cargando' | 'activos' | 'inactivos' | 'bloqueados' | 'no-disponible'>('cargando');
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
+  const [prueba, setPrueba] = useState<'' | 'enviando' | 'enviada'>('');
 
   useEffect(() => { estadoAvisos().then(setEstado).catch(() => setEstado('inactivos')); }, []);
 
@@ -43,6 +44,18 @@ const AvisosToggle: React.FC = () => {
       setError(e?.message || 'No se pudo cambiar');
     } finally {
       setOcupado(false);
+    }
+  };
+
+  const probar = async () => {
+    setPrueba('enviando');
+    setError('');
+    try {
+      await enviarAvisoDePrueba();
+      setPrueba('enviada');
+    } catch (e: any) {
+      setPrueba('');
+      setError(e?.message || 'No se pudo enviar la prueba');
     }
   };
 
@@ -62,7 +75,12 @@ const AvisosToggle: React.FC = () => {
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-xs font-bold text-white">Avisos en este dispositivo</p>
-        <p className="text-[11px] leading-snug text-white/40">{error || texto}</p>
+        <p className="text-[11px] leading-snug text-white/40">{error || (prueba === 'enviada' ? 'Aviso enviado solo a este dispositivo. Debe llegar en unos segundos.' : texto)}</p>
+        {activos && (
+          <button type="button" onClick={probar} disabled={prueba === 'enviando'} className="mt-1.5 text-[11px] font-bold text-[#f2b33d] underline underline-offset-4 disabled:opacity-50">
+            {prueba === 'enviando' ? 'Enviando…' : 'Enviar aviso de prueba'}
+          </button>
+        )}
       </div>
       {(estado === 'activos' || estado === 'inactivos') && (
         <button

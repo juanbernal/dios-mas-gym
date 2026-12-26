@@ -1,6 +1,8 @@
 // Avisos al celular para el dueño (nueva oración, testimonio o venta).
 // Usa OneSignal, que ya está en el sitio: este dispositivo recibe la etiqueta avisos_admin = 1
 // y el servidor (api/_avisos.ts) manda los avisos solo a los dispositivos con esa etiqueta.
+import { syncFetch } from './adminSync';
+
 const TAG = 'avisos_admin';
 const LOCAL = 'admin_avisos_v1';
 
@@ -46,4 +48,22 @@ export const desactivarAvisos = async (): Promise<Estado> => {
   localStorage.removeItem(LOCAL);
   await conOneSignal(os => { os.User?.removeTag?.(TAG); }).catch(() => {});
   return 'inactivos';
+};
+
+// Manda un aviso real por OneSignal, solo a este dispositivo. No usa la base de datos.
+export const enviarAvisoDePrueba = async (): Promise<void> => {
+  const id = await conOneSignal<string | undefined>(os => os.User?.PushSubscription?.optedIn ? os.User.PushSubscription.id : undefined);
+  if (!id) throw new Error('Este dispositivo no está suscrito. Apaga y vuelve a prender los avisos.');
+  const res = await syncFetch('/api/send-notification', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      soloPrueba: true,
+      testPlayerId: id,
+      title: '🔔 Aviso de prueba',
+      message: 'Los avisos funcionan. Tócame: debo abrir tus rutinas.',
+      url: 'https://www.diosmasgym.com/rutinas',
+    }),
+  });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({})))?.error || `Error ${res.status}`);
 };
