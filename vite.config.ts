@@ -4,7 +4,7 @@ import react from '@vitejs/plugin-react';
 
 // Paginas que deben abrir sin internet. El resto se guarda conforme se visita.
 const PAGINAS_SIN_INTERNET = ['RutinasView', 'RetoView', 'OracionView', 'HomeComunidad', 'SearchView'];
-const ARCHIVOS_FIJOS = ['/fa-icons.css', '/logo-diosmasgym-sm.webp', '/logo-diosmasgym-md.webp', '/logo-juan614-v2-sm.webp', '/logo-juan614-v2-md.webp', '/icon-192.png'];
+const ARCHIVOS_FIJOS = ['/inicio.js', '/fa-icons.css', '/logo-diosmasgym-sm.webp', '/logo-diosmasgym-md.webp', '/logo-juan614-v2-sm.webp', '/logo-juan614-v2-md.webp', '/icon-192.png'];
 
 // Escribe /precache.json: la lista de archivos que public/sw-v3.js guarda en el telefono
 const listaSinInternet = (): Plugin => ({

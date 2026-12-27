@@ -4,7 +4,7 @@ import path from 'path';
 import https from 'https';
 import http from 'http';
 import crypto from 'crypto';
-import { requestHasAdminSession, verifyGoogleIdToken, createAdminSessionToken, googleClientId, PASSWORD_SESSION, adminSessionWho } from './_adminSession.js';
+import { requestHasAdminSession, verifyGoogleIdToken, startAdminSession, endAdminSession, googleClientId, PASSWORD_SESSION, adminSessionWho } from './_adminSession.js';
 import { get as blobGet, put as blobPut, list as blobList, del as blobDel } from '@vercel/blob';
 import { waitUntil } from '@vercel/functions';
 import { avisarAdmin } from './_avisos.js';
@@ -2795,8 +2795,10 @@ export default async function handler(
 
       // Letras: siempre admin. Hoja principal: escribir solo admin (si no, cualquiera podia
       // meter lanzamientos, publicar testimonios o activar el modo mantenimiento).
-      // Analytics queda abierto: lo usa el seguimiento de visitas publico.
-      const needsAdmin = script === 'lyrics' || (req.method === 'POST' && script !== 'analytics');
+      // Analytics: ese Apps Script tambien manda correos, y el sitio ya no lo usa desde el navegador.
+      // Abierto queda solo leer los lanzamientos (?read=true).
+      const lecturaPublica = script === 'main' && req.method === 'GET' && req.query.read === 'true';
+      const needsAdmin = !lecturaPublica;
       if (needsAdmin && !verifyAdminPassword(req)) {
         return res.status(401).json({ error: 'No autorizado' });
       }
@@ -2966,6 +2968,12 @@ export default async function handler(
     return res.status(200).json({ clientId: googleClientId() || null });
   }
 
+  if (action === 'admin-logout') {
+    if (req.method !== 'POST') return res.status(405).json({ error: 'Method Not Allowed' });
+    endAdminSession(res);
+    return res.status(200).json({ success: true });
+  }
+
   if (action === 'google-login') {
     if (req.method !== 'POST') {
       return res.status(405).json({ error: 'Method Not Allowed' });
@@ -2985,7 +2993,7 @@ export default async function handler(
       return res.status(401).json({ success: false, message: result.error });
     }
     try {
-      return res.status(200).json({ success: true, email: result.email, token: createAdminSessionToken(result.email!) });
+      return res.status(200).json({ success: true, email: result.email, token: startAdminSession(res, result.email!) });
     } catch (e: any) {
       console.error('google-login:', e?.message);
       return res.status(500).json({ success: false, message: 'Server configuration error' });
@@ -3025,9 +3033,9 @@ export default async function handler(
     }
 
     if (timingSafeCompare(INPUT_KEY, MASTER_KEY)) {
-      // Se devuelve una sesión firmada de 8 horas para que el navegador no guarde la clave real.
+      // La sesión firmada de 8 horas va en una cookie HttpOnly; al panel solo se le da la marca sin firma.
       let token: string | undefined;
-      try { token = createAdminSessionToken(PASSWORD_SESSION); } catch { token = undefined; }
+      try { token = startAdminSession(res, PASSWORD_SESSION); } catch { token = undefined; }
       return res.status(200).json({ success: true, message: 'Authenticated successfully', token });
     } else {
       registerLoginFail(loginIp);

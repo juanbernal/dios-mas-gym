@@ -71,7 +71,7 @@ const AnalyticsDashboard: React.FC = () => {
             const qs = params.toString();
             const res = await fetch(`/api/analytics${qs ? `?${qs}` : ''}`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', 'x-admin-password': getAdminKey() },
                 body: JSON.stringify({ action: 'getAnalytics' })
             });
             const json = await res.json().catch(() => null);

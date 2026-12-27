@@ -3,8 +3,9 @@
 //
 // Flujo: el navegador manda el "ID token" que da el botón de Google -> verifyGoogleIdToken lo
 // valida con Google y revisa que el correo sea el del dueño -> createAdminSessionToken firma una
-// sesión de 8 horas. El panel la guarda donde antes guardaba la clave (sessionStorage) y la manda en el mismo encabezado x-admin-password, así que las herramientas
-// del panel no cambian. La clave maestra (ADMIN_PASSWORD) sigue sirviendo como respaldo.
+// sesión de 8 horas. La sesión firmada viaja solo en una cookie HttpOnly (JavaScript no la puede leer).
+// Al panel se le da una "marca" sin firma: le sirve para saber cuándo vence y la manda en
+// x-admin-password, pero por sí sola no abre nada. La clave maestra (ADMIN_PASSWORD) sigue sirviendo como respaldo.
 //
 // Variables en Vercel (ninguna lleva la palabra ADMIN a propósito: el código viejo toma cualquier
 // variable con "ADMIN" en el nombre si falta ADMIN_PASSWORD):
@@ -14,8 +15,8 @@
 import crypto from 'crypto';
 
 const TOKEN_PREFIX = 'gs1.';
-// Corta a propósito: el panel además la guarda solo mientras la pestaña esté abierta.
 const SESSION_HOURS = 8;
+const COOKIE = 'dmg_admin';
 // Marca de las sesiones abiertas con la clave maestra (no traen correo de Google).
 export const PASSWORD_SESSION = 'clave-maestra';
 
@@ -69,8 +70,38 @@ export function isValidAdminSessionToken(value: string): boolean {
   }
 }
 
-// Lee x-admin-password o "Authorization: Bearer" y dice si trae una sesión de Google válida.
+const cookieHeader = (value: string, maxAge: number) =>
+  `${COOKIE}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Strict${process.env.VERCEL ? '; Secure' : ''}`;
+
+// Abre la sesión: deja la firmada en la cookie y devuelve la marca sin firma para el panel.
+export function startAdminSession(res: any, email: string): string {
+  const token = createAdminSessionToken(email);
+  res.setHeader('Set-Cookie', cookieHeader(token, SESSION_HOURS * 60 * 60));
+  res.setHeader('Cache-Control', 'no-store');
+  return token.slice(0, token.lastIndexOf('.') + 1);
+}
+
+export function endAdminSession(res: any): void {
+  res.setHeader('Set-Cookie', cookieHeader('', 0));
+  res.setHeader('Cache-Control', 'no-store');
+}
+
+// Sesión válida de la cookie, o ''. Se exige además el encabezado x-admin-password (la marca): otro
+// sitio no puede mandarlo sin permiso de CORS, así que no puede usar la cookie a espaldas del dueño.
+function cookieSession(req: any): string {
+  const get = (name: string) => String(
+    (typeof req?.headers?.get === 'function' ? req.headers.get(name) : req?.headers?.[name]) || ''
+  );
+  if (!get('x-admin-password')) return '';
+  const pair = get('cookie').split(';').map(c => c.trim()).find(c => c.startsWith(`${COOKIE}=`));
+  const token = pair ? pair.slice(COOKIE.length + 1) : '';
+  return isValidAdminSessionToken(token) ? token : '';
+}
+
+// Dice si la petición trae una sesión válida: en la cookie o, para sesiones abiertas antes de
+// este cambio, en x-admin-password o "Authorization: Bearer".
 export function requestHasAdminSession(req: any): boolean {
+  if (cookieSession(req)) return true;
   let provided = '';
   let auth = '';
   if (typeof req?.headers?.get === 'function') {
@@ -114,8 +145,9 @@ export async function verifyGoogleIdToken(idToken: string): Promise<{ ok: boolea
 
 // Quién hizo la petición: el correo de Google, "clave maestra" o '' si no hay sesión firmada.
 export function adminSessionWho(req: any): string {
-  let provided = '';
-  if (typeof req?.headers?.get === 'function') provided = req.headers.get('x-admin-password') || '';
+  let provided = cookieSession(req);
+  if (provided) { /* sesión de la cookie */ }
+  else if (typeof req?.headers?.get === 'function') provided = req.headers.get('x-admin-password') || '';
   else if (req?.headers) provided = String(req.headers['x-admin-password'] || '');
   if (!isValidAdminSessionToken(provided)) return provided ? 'clave maestra' : '';
   try {
