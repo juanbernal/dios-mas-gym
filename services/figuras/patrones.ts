@@ -3,25 +3,25 @@ import { Lim, Patron, Pose, Ref, eq } from './motor';
 // Biblioteca de movimientos. Coordenadas en un lienzo de 200x150 con el piso en y=132;
 // la figura mira a la derecha. Ver motor.ts para la convencion de angulos.
 
-const pie = (x: number, y = 129, b?: number): Lim => ({ x, y, b });
-const rel = (r: Ref, x: number, y: number, b?: number): Lim => ({ r, x, y, b });
-const po = (h: [number, number], t: number, o: Partial<Pose> = {}): Pose => ({ h, t, ...o });
+export const pie = (x: number, y = 129, b?: number): Lim => ({ x, y, b });
+export const rel = (r: Ref, x: number, y: number, b?: number): Lim => ({ r, x, y, b });
+export const po = (h: [number, number], t: number, o: Partial<Pose> = {}): Pose => ({ h, t, ...o });
 // Variante de una pose cambiando solo algunos campos
-const con = (p: Pose, o: Partial<Pose>): Pose => ({ ...p, ...o });
+export const con = (p: Pose, o: Partial<Pose>): Pose => ({ ...p, ...o });
 
 // ── Poses que se reutilizan ──
-const DE_PIE = po([98, 82], 180, { ln: pie(104), lf: pie(98), an: [2, 2], af: [-3, -3] });
-const SENT_ABAJO = po([82, 106], 142, { ln: pie(104), lf: pie(98), an: [94, 94], af: [90, 90] });
-const PLANCHA_ALTA = po([96.8, 110.6], 113.6, { ln: pie(52, 126), lf: pie(49, 126), an: { x: 130, y: 131 }, af: { x: 126, y: 131 }, fn: 20, ff: 20 });
-const PLANCHA_BAJA = po([100.4, 120.3], 99, { ln: pie(52, 126), lf: pie(49, 126), an: { x: 130, y: 131 }, af: { x: 126, y: 131 }, fn: 20, ff: 20 });
-const CUADRUPEDIA = po([82, 104], 103, { ln: [4, -90], lf: [0, -90], an: [0, 0], af: [-2, -2] });
-const ACOSTADO = po([86, 125], 270, { ln: pie(114, 129), lf: pie(110, 129), an: [90, 90], af: [88, 88] });
-const SENTADO = po([92, 104], 182, { ln: [90, 0], lf: [88, 2] });
-const SENTADO_PISO = po([78, 124], 178, { ln: [90, 90], lf: [90, 90] });
-const ASIENTO = (x1: number, x2: number, y = 108, resp = true) => eq.banco(x1, x2, y) + (resp ? eq.respaldo(x1 + 2, y, x1 - 4, y - 44) : '');
+export const DE_PIE = po([98, 82], 180, { ln: pie(104), lf: pie(98), an: [2, 2], af: [-3, -3] });
+export const SENT_ABAJO = po([82, 106], 142, { ln: pie(104), lf: pie(98), an: [94, 94], af: [90, 90] });
+export const PLANCHA_ALTA = po([96.8, 110.6], 113.6, { ln: pie(52, 126), lf: pie(49, 126), an: { x: 130, y: 131 }, af: { x: 126, y: 131 }, fn: 20, ff: 20 });
+export const PLANCHA_BAJA = po([100.4, 120.3], 99, { ln: pie(52, 126), lf: pie(49, 126), an: { x: 130, y: 131 }, af: { x: 126, y: 131 }, fn: 20, ff: 20 });
+export const CUADRUPEDIA = po([82, 104], 103, { ln: [4, -90], lf: [0, -90], an: [0, 0], af: [-2, -2] });
+export const ACOSTADO = po([86, 125], 270, { ln: pie(114, 129), lf: pie(110, 129), an: [90, 90], af: [88, 88] });
+export const SENTADO = po([92, 104], 182, { ln: [90, 0], lf: [88, 2] });
+export const SENTADO_PISO = po([78, 124], 178, { ln: [90, 90], lf: [90, 90] });
+export const ASIENTO = (x1: number, x2: number, y = 108, resp = true) => eq.banco(x1, x2, y) + (resp ? eq.respaldo(x1 + 2, y, x1 - 4, y - 44) : '');
 
-const piernasFrente = { ln: pie(106), lf: pie(94) };
-const DE_FRENTE = po([100, 82], 180, { ...piernasFrente, an: [10, 4], af: [-10, -4] });
+export const piernasFrente = { ln: pie(106), lf: pie(94) };
+export const DE_FRENTE = po([100, 82], 180, { ...piernasFrente, an: [10, 4], af: [-10, -4] });
 
 export const PATRONES: Record<string, Patron> = {
   // ── Piernas ──
@@ -60,7 +60,7 @@ export const PATRONES: Record<string, Patron> = {
     k: [po([98, 82], 180, { ln: pie(102), lf: [18, 6], an: [80, 80], af: [76, 76] }), po([84, 110], 136, { ln: pie(102), lf: [86, 88], an: [94, 94], af: [90, 90] })],
     foco: ['muslo', 'cadera'], dur: 3,
   },
-  zancada: {
+  zancada: { barraHombros: true,
     k: [po([104, 82], 180, { ln: pie(110), lf: pie(100), an: [2, 2], af: [-2, -2] }), po([96, 103], 180, { ln: pie(112), lf: { x: 64, y: 126 }, an: [2, 2], af: [-2, -2], ff: 15 })],
     foco: ['muslo', 'cadera'], carga: { at: 'manos', def: null },
   },
@@ -68,11 +68,11 @@ export const PATRONES: Record<string, Patron> = {
     k: [po([96, 103], 178, { ln: pie(112), lf: { x: 64, y: 126 }, an: [-30, 20], af: [40, 90], ff: 15 }), po([100, 103], 178, { lf: pie(116), ln: { x: 68, y: 126 }, af: [-30, 20], an: [40, 90], fn: 15 })],
     foco: ['muslo', 'cadera'], dur: 1.3,
   },
-  bulgara: {
+  bulgara: { barraHombros: true,
     k: [po([106, 84], 178, { ln: pie(118), lf: { x: 64, y: 102 }, ff: -100, an: [2, 2], af: [-2, -2] }), po([100, 104], 166, { ln: pie(118), lf: { x: 64, y: 102 }, ff: -100, an: [2, 2], af: [-2, -2] })],
     foco: ['muslo', 'cadera'], est: eq.banco(30, 72, 106), carga: { at: 'manos', def: null },
   },
-  stepUp: {
+  stepUp: { barraHombros: true,
     k: [po([92, 86], 178, { ln: pie(122, 105), lf: pie(90), an: [2, 2], af: [-2, -2] }), po([116, 60], 178, { ln: pie(122, 105), lf: { x: 112, y: 98 }, an: [2, 2], af: [-2, -2] })],
     foco: ['muslo', 'cadera'], est: eq.cajon(104, 48, 24), carga: { at: 'manos', def: null },
   },
@@ -90,7 +90,7 @@ export const PATRONES: Record<string, Patron> = {
     foco: ['muslo'], props: [{ k: 'almohadilla', at: 'pN', dx: 0, dy: -5 }], est: ASIENTO(64, 104),
   },
   curlFemAcostado: {
-    k: [po([82, 102], 90, { ln: [-90, -90], lf: [-90, -90], an: [10, 10], af: [8, 8] }), po([82, 102], 90, { ln: [-90, 150], lf: [-90, 146], an: [10, 10], af: [8, 8] })],
+    k: [po([82, 102], 90, { ln: [-90, -90], lf: [-90, -90], an: [10, 60], af: [8, 58] }), po([82, 102], 90, { ln: [-90, 150], lf: [-90, 146], an: [10, 60], af: [8, 58] })],
     foco: ['muslo'], props: [{ k: 'almohadilla', at: 'pN', dx: 0, dy: -5 }], est: eq.banco(38, 128, 108),
   },
   curlFemSentado: {
@@ -101,11 +101,11 @@ export const PATRONES: Record<string, Patron> = {
     k: [po([100, 102], 180, { ln: [0, -90], lf: [0, -90], an: [10, 10], af: [6, 6] }), po([115, 108], 140, { ln: [-40, -90], lf: [-40, -90], an: [110, 110], af: [106, 106] })],
     foco: ['muslo'], est: eq.colch(60, 140) + eq.ancla(76, 122), dur: 3,
   },
-  pantorrilla: {
+  pantorrilla: { barraHombros: true,
     k: [con(DE_PIE, { fn: 90, ff: 90 }), po([98, 76], 180, { ln: pie(104, 123), lf: pie(98, 123), an: [2, 2], af: [-3, -3], fn: 50, ff: 50 })],
     foco: ['pierna'], carga: { at: 'manos', def: null }, dur: 1.8,
   },
-  pantorrillaEscalon: {
+  pantorrillaEscalon: { barraHombros: true,
     k: [po([98, 66], 180, { ln: pie(104, 113), lf: pie(98, 113), an: [2, 2], af: [-3, -3], fn: 120, ff: 120 }), po([98, 58], 180, { ln: pie(104, 106), lf: pie(98, 106), an: [2, 2], af: [-3, -3], fn: 50, ff: 50 })],
     foco: ['pierna'], est: eq.cajon(100, 34, 16), dur: 1.8,
   },
@@ -151,7 +151,7 @@ export const PATRONES: Record<string, Patron> = {
   },
   abdSentadoFrente: {
     k: [po([100, 84], 180, { ln: [12, 2], lf: [-12, -2], an: [24, 10], af: [-24, -10] }), po([100, 84], 180, { ln: [36, 6], lf: [-36, -6], an: [24, 10], af: [-24, -10] })],
-    foco: ['cadera'], fr: true, est: `<rect x="80" y="88" width="40" height="6" rx="2" fill="#15243a" stroke="#4c6a8c" stroke-width="1.6"/><path d="M100 94 V132" stroke="#4c6a8c" stroke-width="3"/>`,
+    foco: ['cadera'], fr: true, est: `<rect x="86" y="44" width="28" height="46" rx="6" fill="#15243a" stroke="#4c6a8c" stroke-width="1.6"/><rect x="80" y="88" width="40" height="6" rx="2" fill="#15243a" stroke="#4c6a8c" stroke-width="1.6"/><path d="M100 94 V132" stroke="#4c6a8c" stroke-width="3"/>`,
   },
   caminataLateral: {
     k: [po([94, 100], 180, { ln: pie(106), lf: pie(84), an: [24, 160], af: [-24, -160] }), po([106, 100], 180, { ln: pie(122), lf: pie(96), an: [24, 160], af: [-24, -160] })],
@@ -189,10 +189,10 @@ export const PATRONES: Record<string, Patron> = {
   },
   buenosDias: {
     k: [con(DE_PIE, { an: rel('cab', -4, 2), af: rel('cab', -6, 2) }), po([82, 86], 104, { ln: pie(104), lf: pie(98), an: rel('cab', -4, 2), af: rel('cab', -6, 2) })],
-    foco: ['cadera', 'torso'], dur: 3,
+    foco: ['cadera', 'torso'], carga: { at: 'h', def: null, dx: -2, dy: -6 }, dur: 3,
   },
   jefferson: {
-    k: [po([98, 66], 180, { ln: pie(104, 105), lf: pie(98, 105), an: [0, 0], af: [-2, -2] }), po([94, 68], 18, { hd: 10, ln: pie(104, 105), lf: pie(98, 105), an: [0, 0], af: [-2, -2] })],
+    k: [po([98, 59], 180, { ln: pie(104, 105), lf: pie(98, 105), an: [0, 0], af: [-2, -2] }), po([92, 60], 18, { hd: 10, ln: pie(104, 105), lf: pie(98, 105), an: [0, 0], af: [-2, -2] })],
     foco: ['torso'], est: eq.cajon(84, 40, 24), carga: { at: 'manos', def: 'disco' }, dur: 4,
   },
   kbSwing: {
@@ -204,12 +204,12 @@ export const PATRONES: Record<string, Patron> = {
     foco: ['cadera'], est: eq.columna(24, 124), cables: [{ desde: [24, 124], at: 'm' }],
   },
   hiper: {
-    k: [po([92, 98], 22, { ar: true, ln: pie(60, 128), lf: pie(58, 128), an: [30, 150], af: [26, 146], fn: 10, ff: 10 }), po([92, 98], 134, { ar: true, ln: pie(60, 128), lf: pie(58, 128), an: [30, 150], af: [26, 146], fn: 10, ff: 10 })],
+    k: [po([92, 98], 54, { ar: true, ln: pie(60, 128), lf: pie(58, 128), an: [30, 150], af: [26, 146], fn: 10, ff: 10 }), po([92, 98], 134, { ar: true, ln: pie(60, 128), lf: pie(58, 128), an: [30, 150], af: [26, 146], fn: 10, ff: 10 })],
     foco: ['torso', 'cadera'], est: eq.respaldo(56, 128, 96, 100) + `<path d="M96 104 L108 132" stroke="#4c6a8c" stroke-width="3"/>`, carga: { at: 'm', def: null },
   },
 
   // ── Espalda ──
-  dominada: {
+  dominada: { sinBarra: true,
     k: [po([100, 92], 180, { an: { x: 108, y: 24 }, af: { x: 104, y: 24 }, ln: [0, -18], lf: [-4, -34] }), po([100, 62], 180, { an: { x: 108, y: 24 }, af: { x: 104, y: 24 }, ln: [6, -18], lf: [0, -34] })],
     foco: ['torso', 'brazo'], est: eq.barra(106, 22), carga: { at: 'c', def: null, dy: 14 }, dur: 2.8,
   },
@@ -217,7 +217,7 @@ export const PATRONES: Record<string, Patron> = {
     k: [po([100, 92], 180, { an: { x: 104, y: 24 }, af: { x: 102, y: 24 }, ln: [0, -10], lf: [-4, -18] }), po([100, 89], 180, { an: { x: 104, y: 24 }, af: { x: 102, y: 24 }, ln: [2, -10], lf: [-2, -18] })],
     foco: ['antebrazo', 'torso'], est: eq.barra(104, 22), dur: 3,
   },
-  elevPiernasColgado: {
+  elevPiernasColgado: { sinBarra: true,
     k: [po([100, 92], 180, { an: { x: 104, y: 24 }, af: { x: 102, y: 24 }, ln: [0, 0], lf: [-2, -2] }), po([100, 90], 176, { an: { x: 104, y: 24 }, af: { x: 102, y: 24 }, ln: [96, 96], lf: [92, 92] })],
     foco: ['torso'], est: eq.barra(104, 22), carga: { at: 'pN', def: null }, dur: 2.6,
   },
@@ -292,7 +292,7 @@ export const PATRONES: Record<string, Patron> = {
   },
   superman: {
     k: [po([84, 126], 90, { ln: [-90, -90], lf: [-90, -90], an: [90, 90], af: [90, 90] }), po([84, 126], 100, { ln: [-102, -102], lf: [-100, -100], an: [104, 104], af: [102, 102] })],
-    foco: ['torso', 'cadera'], est: eq.colch(20, 170), carga: { at: 'h', def: null, dx: -14, dy: -6 }, dur: 2.6,
+    foco: ['torso', 'cadera'], est: eq.colch(20, 170), carga: { at: 'm', def: null }, dur: 2.6,
   },
   angeles: {
     k: [po([84, 126], 90, { ln: [-90, -90], lf: [-90, -90], an: [-90, -90], af: [-90, -90] }), po([84, 126], 94, { ln: [-90, -90], lf: [-90, -90], an: [-262, -262], af: [-262, -262] })],
@@ -310,16 +310,16 @@ export const PATRONES: Record<string, Patron> = {
   },
   pressPechoMaquina: {
     k: [con(SENTADO, { h: [84, 104], an: rel('h', 8, 6), af: rel('h', 6, 6) }), con(SENTADO, { h: [84, 104], an: [92, 92], af: [90, 90] })],
-    foco: ['torso', 'brazo'], est: ASIENTO(66, 100),
+    foco: ['torso', 'brazo'], est: ASIENTO(66, 100), props: [{ k: 'almohadilla', at: 'm' }],
   },
   aperturasPiso: {
     k: [po([92, 125], 270, { ln: pie(118), lf: pie(114), an: [180, 180], af: [178, 178] }), po([92, 125], 270, { ln: pie(118), lf: pie(114), an: [240, 210], af: [236, 206] })],
     foco: ['torso'], est: eq.colch(20, 150), carga: { at: 'manos', def: 'mancuerna' },
   },
-  lagartija: { k: [PLANCHA_ALTA, PLANCHA_BAJA], foco: ['torso', 'brazo'], carga: { at: 'h', def: null, dx: -14, dy: -8 }, dur: 2.2 },
+  lagartija: { sinBarra: true, k: [PLANCHA_ALTA, PLANCHA_BAJA], foco: ['torso', 'brazo'], carga: { at: 'h', def: null, dx: -14, dy: -8 }, dur: 2.2 },
   lagartijaIso: { k: [PLANCHA_BAJA, con(PLANCHA_BAJA, { h: [100.4, 119.5] })], foco: ['torso', 'brazo'], dur: 2.5 },
   lagartijaPlio: { k: [PLANCHA_BAJA, con(PLANCHA_ALTA, { h: [96.8, 104], an: { x: 130, y: 122 }, af: { x: 126, y: 122 } })], foco: ['torso', 'brazo'], dur: 1.3 },
-  lagartijaRodillas: {
+  lagartijaRodillas: { sinBarra: true,
     k: [po([96, 110], 112, { ln: [-52, -150], lf: [-50, -150], an: { x: 128, y: 131 }, af: { x: 124, y: 131 } }), po([100, 121], 100, { ln: [-75, -150], lf: [-73, -150], an: { x: 128, y: 131 }, af: { x: 124, y: 131 } })],
     foco: ['torso', 'brazo'], est: eq.colch(50, 150), dur: 2.2,
   },
@@ -343,11 +343,11 @@ export const PATRONES: Record<string, Patron> = {
     k: [po([100, 63], 0, { ln: [180, 180], lf: [178, 178], an: { x: 104, y: 131 }, af: { x: 100, y: 131 } }), po([100, 78], 0, { ln: [180, 180], lf: [178, 178], an: { x: 104, y: 131 }, af: { x: 100, y: 131 } })],
     foco: ['hombro', 'brazo'], est: eq.pared(80), dur: 3,
   },
-  fondos: {
+  fondos: { sinBarra: true,
     k: [po([103, 74], 178, { an: { x: 110, y: 76 }, af: { x: 108, y: 76 }, ln: [0, -70], lf: [6, -80] }), po([96, 92], 160, { an: { x: 110, y: 76 }, af: { x: 108, y: 76 }, ln: [0, -70], lf: [6, -80] })],
     foco: ['brazo', 'torso'], est: eq.paralelas(98, 130, 78), carga: { at: 'c', def: null, dy: 14 }, dur: 2.4,
   },
-  fondosSilla: {
+  fondosSilla: { sinBarra: true,
     k: [po([90, 106], 183, { ln: pie(128), lf: pie(124), an: { x: 82, y: 104 }, af: { x: 80, y: 104 } }), po([92, 122], 182, { ln: pie(128), lf: pie(124), an: { x: 82, y: 104 }, af: { x: 80, y: 104 } })],
     foco: ['brazo'], est: eq.silla(56, 104, 28, 'izq'), carga: { at: 'c', def: null, dx: 10, dy: -6 }, dur: 2.2,
   },
@@ -538,7 +538,7 @@ export const PATRONES: Record<string, Patron> = {
     foco: ['torso'], est: eq.colch(20, 170), dur: 1.4,
   },
   girosRusos: {
-    k: [po([100, 116], 180, { ln: [60, -20], lf: [-60, 20], an: { x: 76, y: 104 }, af: { x: 78, y: 104 } }), po([100, 116], 180, { ln: [60, -20], lf: [-60, 20], an: { x: 124, y: 104 }, af: { x: 122, y: 104 } })],
+    k: [po([100, 116], 180, { ln: pie(124), lf: pie(76), an: { x: 76, y: 104 }, af: { x: 78, y: 104 } }), po([100, 116], 180, { ln: pie(124), lf: pie(76), an: { x: 124, y: 104 }, af: { x: 122, y: 104 } })],
     foco: ['torso'], fr: true, carga: { at: 'm', def: 'disco' }, dur: 1.6,
   },
   rueda: {
@@ -546,7 +546,7 @@ export const PATRONES: Record<string, Patron> = {
     foco: ['torso'], est: eq.colch(60, 180), carga: { at: 'm', def: 'rueda' }, dur: 3,
   },
   ruedaPie: {
-    k: [po([80, 82], 40, { ln: pie(90), lf: pie(86), an: { x: 110, y: 124 }, af: { x: 108, y: 124 } }), po([96, 104], 98, { ln: pie(70), lf: pie(66), an: { x: 168, y: 124 }, af: { x: 166, y: 124 } })],
+    k: [po([76, 83], 40, { ln: pie(66), lf: pie(62), an: { x: 112, y: 124 }, af: { x: 108, y: 124 } }), po([104, 106], 98, { ln: pie(64), lf: pie(60), an: { x: 168, y: 124 }, af: { x: 166, y: 124 } })],
     foco: ['torso'], carga: { at: 'm', def: 'rueda' }, dur: 3.2,
   },
   pallof: {
@@ -660,7 +660,7 @@ export const PATRONES: Record<string, Patron> = {
     foco: ['muslo'], est: eq.colch(40, 150), dur: 4,
   },
   noventa: {
-    k: [po([100, 122], 180, { ln: [96, 10], lf: [-96, -10], an: [30, 30], af: [-30, -30] }), po([100, 122], 166, { ln: [96, 10], lf: [-96, -10], an: [60, 60], af: [0, 0] })],
+    k: [po([100, 122], 180, { ln: [96, -72], lf: [-92, -98], an: [30, 30], af: [-30, -30] }), po([100, 122], 166, { ln: [96, -72], lf: [-92, -98], an: [60, 60], af: [0, 0] })],
     foco: ['cadera'], fr: true, est: eq.colch(40, 160), dur: 3.4,
   },
   libroAbierto: {

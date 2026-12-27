@@ -6,8 +6,8 @@ const sinMovimiento = () => {
 };
 
 // Figura animada del ejercicio (SVG generado por nosotros, sin datos del usuario)
-const FiguraEjercicio: React.FC<{ nombre: string; className?: string }> = ({ nombre, className }) => {
-  const svg = useMemo(() => figuraSVG(nombre, !sinMovimiento()), [nombre]);
+const FiguraEjercicio: React.FC<{ nombre: string; tip?: string; className?: string }> = ({ nombre, tip, className }) => {
+  const svg = useMemo(() => figuraSVG(nombre, !sinMovimiento(), tip), [nombre, tip]);
   if (!svg) return null;
   return <div className={`[&>svg]:w-full [&>svg]:h-full ${className || ''}`} aria-label={`Cómo se hace: ${nombre}`} role="img" dangerouslySetInnerHTML={{ __html: svg }} />;
 };

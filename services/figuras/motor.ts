@@ -18,24 +18,28 @@ export interface Pose {
   ln?: Lim; lf?: Lim; // pierna cercana / lejana
   fn?: number; ff?: number; // angulo de cada pie
   ar?: boolean;  // angulos de brazos relativos al torso
+  x?: P;         // punto libre que se mueve solo (balon lanzado, trineo, peso que cuelga)
 }
 
 export type Carga = 'barra' | 'mancuerna' | 'kb' | 'mochila' | 'garrafa' | 'botella' | 'disco' | 'balon' | 'rueda';
-export type Punto = 'm' | 'mN' | 'mF' | 'h' | 'c' | 'cab' | 'pN' | 'pF';
+export type Punto = 'm' | 'mN' | 'mF' | 'h' | 'c' | 'cab' | 'pN' | 'pF' | 'rN' | 'rF' | 'oN' | 'x'; // r = rodilla, o = codo
 export type Foco = 'torso' | 'brazo' | 'antebrazo' | 'muslo' | 'pierna' | 'cadera' | 'hombro';
 
-export interface Prop { k: Carga | 'plataforma' | 'almohadilla' | 'rodillo'; at: Punto; dx?: number; dy?: number }
-export interface Cable { desde: P; at: Punto; cuerda?: boolean }
+export interface Prop { k: Carga | 'plataforma' | 'almohadilla' | 'rodillo' | 'fitball' | 'trineo' | 'toalla'; at: Punto; dx?: number; dy?: number }
+// cuerda = soga suelta, liga = banda elastica, vara = barra rigida (landmine, palo)
+export interface Cable { desde: P | Punto; at: Punto; cuerda?: boolean; liga?: boolean; vara?: boolean }
 
 export interface Patron {
   k: Pose[];           // 2 poses = ida y vuelta; mas = secuencia en ciclo
   dur?: number;        // segundos por ciclo
   foco?: Foco[];
-  est?: string;        // equipo fijo (banco, barra, pared...)
+  est?: string | ((animado: boolean) => string); // equipo fijo (banco, barra, pared...)
   props?: Prop[];
   cables?: Cable[];
   carga?: { at: 'manos' | Punto; def: Carga | null; dx?: number; dy?: number };
   fr?: boolean;        // vista de frente
+  sinBarra?: boolean;  // si el nombre dice "barra" es el aparato (barra fija, Smith), no una carga
+  barraHombros?: boolean; // con barra, esta va sobre los hombros y no en las manos
   corto?: boolean;     // angulos por el camino mas corto (circulos de brazos)
 }
 
@@ -61,7 +65,7 @@ const ik = (root: P, target: P, l1: number, l2: number, b: number): [P, P] => {
   return [j, d < Math.abs(l1 - l2) ? mov(j, ang(j, target), l2) : target];
 };
 
-interface Esq { h: P; s: P; cuello: P; cab: P; aN: [P, P]; aF: [P, P]; lN: [P, P, P]; lF: [P, P, P] }
+interface Esq { h: P; s: P; cuello: P; cab: P; aN: [P, P]; aF: [P, P]; lN: [P, P, P]; lF: [P, P, P]; x: P }
 
 const esAng = (l: Lim | undefined): l is [number, number] => Array.isArray(l) || l === undefined;
 const angs = (l: Lim | undefined): [number, number] => (Array.isArray(l) ? l : [0, 0]);
@@ -118,6 +122,7 @@ const resolver = (p: Pose, ends: { an?: P; af?: P; ln?: P; lf?: P }, bends: { an
     aF: brazo(p.af, ends.af, bends.af),
     lN: pierna(p.ln, ends.ln, bends.ln, p.fn, 90),
     lF: pierna(p.lf, ends.lf, bends.lf, p.ff, 90),
+    x: p.x ?? p.h,
   };
 };
 
@@ -132,6 +137,7 @@ const mezclar = (A: Pose, B: Pose, u: number, corto: boolean, fr: boolean): Esq 
     h: lerpP(A.h, B.h, u), t: la(A.t, B.t), hd: la(A.hd, B.hd), tl: lerp(A.tl ?? 1, B.tl ?? 1, u),
     ar: A.ar && B.ar,
   };
+  if (A.x && B.x) P.x = lerpP(A.x, B.x, u);
   if (A.fn !== undefined || B.fn !== undefined) P.fn = la(A.fn, B.fn, 90);
   if (A.ff !== undefined || B.ff !== undefined) P.ff = la(A.ff, B.ff, fr ? -90 : 90);
   const ends: { an?: P; af?: P; ln?: P; lf?: P } = {};
@@ -195,6 +201,9 @@ const CARGAS: Record<string, string> = {
   rueda: `<circle r="7.5" fill="${COL.disco}" stroke="${COL.aro}" stroke-width="2"/><circle r="2" fill="${COL.aro}"/>`,
   plataforma: `<line x1="-10" y1="-10" x2="10" y2="10" stroke="${COL.aro}" stroke-width="4" stroke-linecap="round"/>`,
   almohadilla: `<circle r="4.5" fill="${COL.disco}" stroke="${COL.aro}" stroke-width="1.4"/>`,
+  fitball: `<circle r="15" fill="#1e3a5f" stroke="#93c5fd" stroke-width="1.8"/><path d="M-10 -8 Q0 -13 10 -8" stroke="#93c5fd" stroke-width="1" fill="none"/>`,
+  trineo: `<path d="M-16 8 H18 M-8 8 V-30 M10 8 V-10" stroke="${COL.aro}" stroke-width="3.5" stroke-linecap="round" fill="none"/><rect x="0" y="-8" width="14" height="13" rx="2" fill="${COL.disco}" stroke="${COL.aro}" stroke-width="1.6"/>`,
+  toalla: `<rect x="-9" y="-3" width="18" height="6" rx="3" fill="#a16207" stroke="#f59e0b" stroke-width="1"/>`,
   rodillo: `<circle r="7" fill="#1e3a5f" stroke="${COL.aro}" stroke-width="1.6"/>`,
 };
 
@@ -208,6 +217,10 @@ const puntoDe = (e: Esq, at: Punto): P => {
     case 'cab': return e.cab;
     case 'pN': return e.lN[1];
     case 'pF': return e.lF[1];
+    case 'rN': return e.lN[0];
+    case 'rF': return e.lF[0];
+    case 'oN': return e.aN[0];
+    case 'x': return e.x;
   }
 };
 
@@ -256,34 +269,38 @@ export function dibujar(pat: Patron, carga: Carga | null, animado: boolean, cuad
   let cargas = '';
   if (carga && pat.carga) {
     const c = pat.carga;
-    const unica = c.at !== 'manos' || carga === 'barra' || carga === 'mochila' || carga === 'disco' || carga === 'balon' || carga === 'rueda';
+    const unica = c.at !== 'manos' || carga === 'barra' || (!fr && (carga === 'mochila' || carga === 'disco')) || carga === 'balon' || carga === 'rueda';
     const ats: Punto[] = c.at === 'manos' ? (unica ? ['m'] : ['mF', 'mN']) : [c.at];
     cargas = ats.map(at => grupo(e => puntoDe(e, at), CARGAS[carga], c.dx ?? 0, c.dy ?? 0)).join('');
   }
   const props = (pat.props || []).map(p => grupo(e => puntoDe(e, p.at), CARGAS[p.k], p.dx ?? 0, p.dy ?? 0)).join('');
-  const cables = (pat.cables || []).map(c => {
+  const cable = (c: Cable) => {
     const d = (e: Esq) => {
       const p = puntoDe(e, c.at);
-      if (!c.cuerda) return `M${pt(c.desde)} L${pt(p)}`;
-      const m: P = [(p[0] + c.desde[0]) / 2, (p[1] + c.desde[1]) / 2 + (100 - p[1]) * 1.8];
-      return `M${pt(p)} Q${pt(m)} ${pt(c.desde)}`;
+      const o = typeof c.desde === 'string' ? puntoDe(e, c.desde) : c.desde;
+      if (!c.cuerda) return `M${pt(o)} L${pt(p)}`;
+      const m: P = [(p[0] + o[0]) / 2, (p[1] + o[1]) / 2 + (100 - p[1]) * 1.8];
+      return `M${pt(p)} Q${pt(m)} ${pt(o)}`;
     };
     const a = animado ? anim('d', cerrar(esq.map(d)), dur, kt) : '';
-    return `<path d="${d(fija)}" stroke="${c.cuerda ? '#a16207' : '#9aa9bb'}" stroke-width="${c.cuerda ? 3 : 1.3}" fill="none" stroke-linecap="round">${a}</path>`;
-  }).join('');
+    return `<path d="${d(fija)}" stroke="${c.cuerda ? '#a16207' : c.liga ? '#4ade80' : '#9aa9bb'}" stroke-width="${c.vara ? 4 : c.cuerda ? 3 : c.liga ? 2.4 : 1.3}" fill="none" stroke-linecap="round">${a}</path>`;
+  };
+  const cables = (pat.cables || []).filter(c => !c.liga).map(cable).join('');
+  const ligas = (pat.cables || []).filter(c => c.liga).map(cable).join(''); // la liga se ve por delante del cuerpo
 
   const torsoCol = foco.has('torso') ? COL.foco : COL.cerca;
   const extras = (foco.has('cadera') ? circ(e => e.h, 6.5, COL.foco, 'opacity=".9"') : '') + (foco.has('hombro') ? circ(e => e.s, 5.5, COL.foco, 'opacity=".9"') : '');
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 150" role="img">`
     + `<line x1="6" y1="${PISO}" x2="194" y2="${PISO}" stroke="rgba(255,255,255,.16)" stroke-width="1.5"/>`
-    + (pat.est || '')
+    + (typeof pat.est === 'function' ? pat.est(animado) : pat.est || '')
     + cables
     + F.brazo + F.pierna
     + seg(e => [e.h, e.s], torsoCol, 14) + seg(e => [e.s, e.cuello], COL.cerca, 6)
     + circ(e => e.cab, 8.5, COL.cerca)
     + extras
     + N.pierna + N.brazo
+    + ligas
     + props + cargas
     + `</svg>`;
 }
