@@ -28,92 +28,148 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): st
   return lines;
 }
 
+// Rectangulo con esquinas redondeadas (roundRect no existe en Safari viejo)
+function rounded(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+// Colores del rediseño: noche del desierto, dorado y brasa
+const FONDO = '#0a0908';
+const ORO = '#f2b33d';
+const ORO_CLARO = '#ffd27a';
+const BRASA = '#e5562b';
+const TEXTO = '#f6f1e7';
+
 async function drawVerse(verse: { t: string; r: string; m: string }): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d')!;
 
-  try { await Promise.all([document.fonts.load('80px "Pirata One"'), document.fonts.load('700 40px Oswald')]); } catch { /* se usan fuentes del sistema */ }
+  try {
+    await Promise.all([
+      document.fonts.load('80px Anton'),
+      document.fonts.load('400 60px Oswald'),
+      document.fonts.load('600 34px Inter'),
+      document.fonts.load('900 30px Inter'),
+    ]);
+  } catch { /* se usan fuentes del sistema */ }
 
-  // Fondo
-  const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, '#020d1a');
-  bg.addColorStop(0.55, '#071325');
-  bg.addColorStop(1, '#0b1929');
-  ctx.fillStyle = bg;
+  // Fondo negro con resplandor dorado arriba y brasa abajo
+  ctx.fillStyle = FONDO;
+  ctx.fillRect(0, 0, W, H);
+  const oro = ctx.createRadialGradient(W * 0.85, H * 0.08, 0, W * 0.85, H * 0.08, 900);
+  oro.addColorStop(0, 'rgba(242,179,61,0.30)');
+  oro.addColorStop(0.45, 'rgba(201,138,30,0.10)');
+  oro.addColorStop(1, 'rgba(242,179,61,0)');
+  ctx.fillStyle = oro;
+  ctx.fillRect(0, 0, W, H);
+  const brasa = ctx.createRadialGradient(0, H, 0, 0, H, 800);
+  brasa.addColorStop(0, 'rgba(229,86,43,0.20)');
+  brasa.addColorStop(1, 'rgba(229,86,43,0)');
+  ctx.fillStyle = brasa;
   ctx.fillRect(0, 0, W, H);
 
-  const glow = ctx.createRadialGradient(W * 0.8, H * 0.15, 0, W * 0.8, H * 0.15, 700);
-  glow.addColorStop(0, 'rgba(74,144,217,0.28)');
-  glow.addColorStop(1, 'rgba(74,144,217,0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, W, H);
+  // Marco fino dorado y franja de abajo
+  ctx.strokeStyle = 'rgba(242,179,61,0.28)';
+  ctx.lineWidth = 2;
+  rounded(ctx, 36, 36, W - 72, H - 72, 28);
+  ctx.stroke();
+  const franja = ctx.createLinearGradient(0, 0, W, 0);
+  franja.addColorStop(0, '#c98a1e');
+  franja.addColorStop(0.45, ORO);
+  franja.addColorStop(1, BRASA);
+  ctx.fillStyle = franja;
+  ctx.fillRect(0, H - 12, W, 12);
 
-  // Cuadricula sutil
-  ctx.strokeStyle = 'rgba(74,144,217,0.05)';
-  ctx.lineWidth = 1;
-  for (let x = 0; x <= W; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-  for (let y = 0; y <= H; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-
-  // Barra lateral
-  ctx.fillStyle = '#2563a8';
-  ctx.fillRect(90, 260, 8, 760);
-
-  // Encabezado
-  ctx.fillStyle = '#4a90d9';
-  ctx.font = '700 34px Oswald, Arial, sans-serif';
+  // Comillas grandes de fondo
+  ctx.fillStyle = 'rgba(242,179,61,0.08)';
+  ctx.font = '420px Anton, Georgia, serif';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillText('✝  VERSÍCULO DEL DÍA', 90, 190);
+  ctx.fillText('“', W - 300, 470);
+
+  // Etiqueta "Versiculo del dia"
+  const X = 110;
+  ctx.font = '900 30px Inter, Arial, sans-serif';
+  const kicker = 'VERSÍCULO DEL DÍA';
+  try { (ctx as any).letterSpacing = '5px'; } catch { /* sin espaciado */ }
+  const kW = ctx.measureText(kicker).width + 52;
+  ctx.fillStyle = ORO;
+  rounded(ctx, X, 140, kW, 60, 30);
+  ctx.fill();
+  ctx.fillStyle = FONDO;
+  ctx.fillText(kicker, X + 28, 182);
+  try { (ctx as any).letterSpacing = '0px'; } catch { /* sin espaciado */ }
 
   // Versiculo: se ajusta el tamaño para que siempre quepa
   const text = `“${verse.t}”`;
-  let size = 84;
+  let size = 78;
   let lines: string[] = [];
   do {
-    ctx.font = `${size}px "Pirata One", Georgia, serif`;
-    lines = wrap(ctx, text, W - 240);
-    size -= 4;
-  } while (lines.length * size * 1.25 > 620 && size > 40);
-  const lineH = (size + 4) * 1.2;
-  ctx.fillStyle = '#ffffff';
-  ctx.shadowColor = 'rgba(37,99,168,0.6)';
-  ctx.shadowBlur = 30;
-  let y = 330;
-  for (const l of lines) { ctx.fillText(l, 140, y); y += lineH; }
-  ctx.shadowBlur = 0;
+    ctx.font = `400 ${size}px Oswald, Arial, sans-serif`;
+    lines = wrap(ctx, text, W - 2 * X - 20);
+    size -= 3;
+  } while (lines.length * size * 1.25 > 640 && size > 38);
+  size += 3;
+  const lineH = size * 1.25;
+  // Se centra el bloque (versiculo + cita + motivacion) entre la etiqueta y el pie
+  ctx.font = '600 32px Inter, Arial, sans-serif';
+  const motivo = verse.m ? wrap(ctx, verse.m, W - 2 * X).slice(0, 3) : [];
+  const alto = lines.length * lineH + 112 + (motivo.length ? 54 + motivo.length * 46 : 0);
+  const arriba = 250, abajo = H - 250;
+  ctx.font = `400 ${size}px Oswald, Arial, sans-serif`;
+  ctx.fillStyle = TEXTO;
+  let y = Math.max(arriba, arriba + (abajo - arriba - alto) / 2) + size;
+  for (const l of lines) { ctx.fillText(l, X, y); y += lineH; }
 
-  // Referencia
-  y += 30;
-  ctx.font = '700 40px Oswald, Arial, sans-serif';
-  const refW = ctx.measureText(verse.r).width + 60;
-  ctx.fillStyle = 'rgba(37,99,168,0.25)';
-  ctx.fillRect(140, y - 46, refW, 66);
-  ctx.strokeStyle = 'rgba(74,144,217,0.5)';
-  ctx.strokeRect(140, y - 46, refW, 66);
-  ctx.fillStyle = '#7eb8f7';
-  ctx.fillText(verse.r, 170, y);
+  // Referencia en pastilla dorada con borde
+  y += 40;
+  ctx.font = '400 42px Anton, Oswald, Arial, sans-serif';
+  const ref = verse.r.toUpperCase();
+  try { (ctx as any).letterSpacing = '3px'; } catch { /* sin espaciado */ }
+  const refW = ctx.measureText(ref).width + 64;
+  ctx.strokeStyle = 'rgba(242,179,61,0.6)';
+  ctx.lineWidth = 2;
+  rounded(ctx, X, y - 50, refW, 72, 36);
+  ctx.stroke();
+  ctx.fillStyle = ORO_CLARO;
+  ctx.fillText(ref, X + 32, y + 2);
+  try { (ctx as any).letterSpacing = '0px'; } catch { /* sin espaciado */ }
 
   // Motivacion
-  if (verse.m) {
-    y += 90;
-    ctx.font = '34px Arial, sans-serif';
-    ctx.fillStyle = 'rgba(200,205,212,0.75)';
-    for (const l of wrap(ctx, verse.m, W - 280).slice(0, 3)) { ctx.fillText(l, 140, y); y += 48; }
+  if (motivo.length) {
+    y += 100;
+    ctx.font = '600 32px Inter, Arial, sans-serif';
+    ctx.fillStyle = 'rgba(232,224,210,0.72)';
+    for (const l of motivo) { ctx.fillText(l, X, y); y += 46; }
   }
 
-  // Pie con logo y sitio
+  // Pie con logo y sitio (el logo mide 1024x571)
   const logo = await loadImage('/logo-diosmasgym-md.webp') || await loadImage('/logo-diosmasgym.png');
-  const footY = H - 170;
-  ctx.fillStyle = 'rgba(255,255,255,0.08)';
-  ctx.fillRect(90, footY - 30, W - 180, 2);
-  if (logo) ctx.drawImage(logo, 90, footY, 100, 100);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = '52px "Pirata One", Georgia, serif';
-  ctx.fillText('Diosmasgym', logo ? 215 : 90, footY + 55);
-  ctx.fillStyle = '#4a90d9';
-  ctx.font = '700 28px Oswald, Arial, sans-serif';
-  ctx.fillText('DIOSMASGYM.COM', logo ? 215 : 90, footY + 95);
+  const footY = H - 210;
+  ctx.fillStyle = 'rgba(242,179,61,0.25)';
+  ctx.fillRect(X, footY - 20, W - 2 * X, 2);
+  let tx = X;
+  if (logo) {
+    const lh = 96;
+    const lw = Math.round(lh * (logo.naturalWidth || 1024) / (logo.naturalHeight || 571));
+    ctx.drawImage(logo, X - 34, footY + 12, lw, lh);
+    tx = X - 34 + lw + 4;
+  }
+  ctx.fillStyle = ORO;
+  ctx.font = '400 56px Anton, Oswald, Arial, sans-serif';
+  try { (ctx as any).letterSpacing = '3px'; } catch { /* sin espaciado */ }
+  ctx.fillText('DIOSMASGYM', tx, footY + 72);
+  try { (ctx as any).letterSpacing = '0px'; } catch { /* sin espaciado */ }
+  ctx.fillStyle = 'rgba(232,224,210,0.65)';
+  ctx.font = '600 28px Inter, Arial, sans-serif';
+  ctx.fillText('diosmasgym.com · Fe + Gym + Música', tx, footY + 114);
 
   return new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('canvas')), 'image/png'));
 }
