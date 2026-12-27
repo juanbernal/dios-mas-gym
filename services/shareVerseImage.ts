@@ -107,23 +107,27 @@ async function drawVerse(verse: { t: string; r: string; m: string }): Promise<Bl
   ctx.fillText(kicker, X + 28, 182);
   try { (ctx as any).letterSpacing = '0px'; } catch { /* sin espaciado */ }
 
-  // Versiculo: se ajusta el tamaño para que siempre quepa
+  // Espacio libre entre la etiqueta y el pie (el pie empieza en FOOT_Y)
+  const FOOT_Y = H - 200;
+  const arriba = 250, abajo = FOOT_Y - 70;
+  ctx.font = '600 32px Inter, Arial, sans-serif';
+  const motivo = verse.m ? wrap(ctx, verse.m, W - 2 * X).slice(0, 3) : [];
+  const altoMotivo = motivo.length ? 54 + motivo.length * 46 : 0;
+
+  // Versiculo: se achica la letra hasta que todo el bloque (versiculo + cita +
+  // motivacion) quepa sin tocar el pie
   const text = `“${verse.t}”`;
   let size = 78;
   let lines: string[] = [];
-  do {
+  const altoBloque = (n: number, sz: number) => n * sz * 1.25 + 112 + altoMotivo;
+  for (;;) {
     ctx.font = `400 ${size}px Oswald, Arial, sans-serif`;
     lines = wrap(ctx, text, W - 2 * X - 20);
-    size -= 3;
-  } while (lines.length * size * 1.25 > 640 && size > 38);
-  size += 3;
+    if (altoBloque(lines.length, size) <= abajo - arriba || size <= 34) break;
+    size -= 2;
+  }
   const lineH = size * 1.25;
-  // Se centra el bloque (versiculo + cita + motivacion) entre la etiqueta y el pie
-  ctx.font = '600 32px Inter, Arial, sans-serif';
-  const motivo = verse.m ? wrap(ctx, verse.m, W - 2 * X).slice(0, 3) : [];
-  const alto = lines.length * lineH + 112 + (motivo.length ? 54 + motivo.length * 46 : 0);
-  const arriba = 250, abajo = H - 250;
-  ctx.font = `400 ${size}px Oswald, Arial, sans-serif`;
+  const alto = altoBloque(lines.length, size);
   ctx.fillStyle = TEXTO;
   let y = Math.max(arriba, arriba + (abajo - arriba - alto) / 2) + size;
   for (const l of lines) { ctx.fillText(l, X, y); y += lineH; }
@@ -150,26 +154,49 @@ async function drawVerse(verse: { t: string; r: string; m: string }): Promise<Bl
     for (const l of motivo) { ctx.fillText(l, X, y); y += 46; }
   }
 
-  // Pie con logo y sitio (el logo mide 1024x571)
-  const logo = await loadImage('/logo-diosmasgym-md.webp') || await loadImage('/logo-diosmasgym.png');
-  const footY = H - 210;
+  // Pie: logos de Diosmasgym y Juan 614, y el sitio a la derecha con aire de por medio
+  const [logoDmg, logoJuan] = await Promise.all([
+    (async () => await loadImage('/logo-diosmasgym-md.webp') || await loadImage('/logo-diosmasgym.png'))(),
+    (async () => await loadImage('/logo-juan614-v2-md.webp') || await loadImage('/logo-juan614-v2.png'))(),
+  ]);
   ctx.fillStyle = 'rgba(242,179,61,0.25)';
-  ctx.fillRect(X, footY - 20, W - 2 * X, 2);
+  ctx.fillRect(X, FOOT_Y, W - 2 * X, 2);
+  const LH = 104;                 // alto de los logos
+  const ly = FOOT_Y + 36;
   let tx = X;
-  if (logo) {
-    const lh = 96;
-    const lw = Math.round(lh * (logo.naturalWidth || 1024) / (logo.naturalHeight || 571));
-    ctx.drawImage(logo, X - 34, footY + 12, lw, lh);
-    tx = X - 34 + lw + 4;
+  if (logoDmg) {
+    // El archivo trae aire transparente a los lados: se recorta al dibujo (26%-74% del ancho)
+    const nw = logoDmg.naturalWidth || 320, nh = logoDmg.naturalHeight || 178;
+    const sx = nw * 0.26, sw = nw * 0.48;
+    const dw = Math.round(LH * sw / nh);
+    ctx.drawImage(logoDmg, sx, 0, sw, nh, tx, ly, dw, LH);
+    tx += dw + 22;
   }
+  if (logoJuan) {
+    // Igual que en el sitio: circulo negro con aro dorado y el logo al centro
+    const r = LH / 2, cx = tx + r, cy = ly + r;
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.closePath();
+    ctx.fillStyle = '#000'; ctx.fill();
+    ctx.clip();
+    const nw = logoJuan.naturalWidth || 320, nh = logoJuan.naturalHeight || 320;
+    const lado = nw * 0.62;
+    ctx.drawImage(logoJuan, nw * 0.547 - lado / 2, nh * 0.516 - lado / 2, lado, lado, tx + 6, ly + 6, LH - 12, LH - 12);
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(242,179,61,0.7)';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    tx += LH;
+  }
+  tx += tx > X ? 40 : 0;
   ctx.fillStyle = ORO;
-  ctx.font = '400 56px Anton, Oswald, Arial, sans-serif';
+  ctx.font = '400 50px Anton, Oswald, Arial, sans-serif';
   try { (ctx as any).letterSpacing = '3px'; } catch { /* sin espaciado */ }
-  ctx.fillText('DIOSMASGYM', tx, footY + 72);
+  ctx.fillText('DIOSMASGYM · JUAN 614', tx, ly + 56);
   try { (ctx as any).letterSpacing = '0px'; } catch { /* sin espaciado */ }
   ctx.fillStyle = 'rgba(232,224,210,0.65)';
   ctx.font = '600 28px Inter, Arial, sans-serif';
-  ctx.fillText('diosmasgym.com · Fe + Gym + Música', tx, footY + 114);
+  ctx.fillText('diosmasgym.com', tx, ly + 98);
 
   return new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('canvas')), 'image/png'));
 }
