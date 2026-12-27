@@ -88,7 +88,7 @@ const Hero: React.FC<HeroProps> = ({ verse: initialVerse, catalog = [], onPlaySo
     if (sharing === 'busy') return;
     setSharing('busy');
     try {
-      const r = await shareVerseImage(verse);
+      const r = await shareVerseImage({ ...verse, t: verseLeible });
       setSharing(r === 'cancelled' ? 'idle' : 'done');
       if (r !== 'cancelled') setTimeout(() => setSharing('idle'), 3000);
     } catch {
