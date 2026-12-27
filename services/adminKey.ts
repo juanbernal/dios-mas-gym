@@ -1,21 +1,19 @@
-// Llave de sesión del panel /admin.
-// Se guarda en localStorage: dura las 8 horas que firma el servidor aunque cierres la pestaña
-// o el navegador, así no hay que iniciar sesión a cada rato. Pasadas las 8 horas se pide otra vez.
-// Solo se aceptan sesiones firmadas ("gs1."), que traen su vencimiento; nunca la clave tal cual.
+// Marca de sesión del panel /admin.
+// La sesión de verdad vive en una cookie HttpOnly que JavaScript no puede leer. Aquí se guarda solo
+// una marca sin firma ("gs1.<datos>."): dice cuándo vence (8 horas) para saber si mostrar el panel.
+// Quien se la lleve no puede entrar con ella.
 const KEY = 'admin_key';
 
 // Limpia lo que dejaban las versiones anteriores (la clave en texto plano y la sesión por pestaña).
 try {
   localStorage.removeItem('admin_password');
   localStorage.removeItem('admin_session');
-  const dePestana = sessionStorage.getItem(KEY);
-  if (dePestana) {
-    if (dePestana.startsWith('gs1.') && !localStorage.getItem(KEY)) localStorage.setItem(KEY, dePestana);
-    sessionStorage.removeItem(KEY);
-  }
+  sessionStorage.removeItem(KEY);
+  // Sesiones de antes de la cookie: traían la firma y servían para entrar. Se borran (hay que entrar una vez más).
+  if (/^gs1\.[^.]+\.[^.]+/.test(localStorage.getItem(KEY) || '')) localStorage.removeItem(KEY);
 } catch { /* sin storage */ }
 
-// Las sesiones firmadas ("gs1.<datos>.<firma>") traen su vencimiento: si ya pasó, no sirven.
+// Las sesiones firmadas ("gs1.<datos>.") traen su vencimiento: si ya pasó, no sirven.
 export const isExpiredAdminKey = (value: string): boolean => {
   if (!value.startsWith('gs1.')) return false;
   try {
@@ -65,6 +63,8 @@ export const getAdminSessionExpiry = (): Date | null => {
 export const ADMIN_LOGOUT_EVENT = 'admin-logout';
 export const logoutAdmin = (): void => {
   clearAdminKey();
+  // La cookie solo la puede borrar el servidor
+  fetch('/api/common?action=admin-logout', { method: 'POST', keepalive: true }).catch(() => {});
   try { (window as any).google?.accounts?.id?.disableAutoSelect?.(); } catch { /* sin Google */ }
   window.dispatchEvent(new Event(ADMIN_LOGOUT_EVENT));
 };

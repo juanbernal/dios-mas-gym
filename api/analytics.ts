@@ -162,6 +162,21 @@ export function isAdminRequest(req: any): boolean {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
+// Vercel manda "Authorization: Bearer <CRON_SECRET>" en sus tareas programadas
+export function isCronRequest(req: any): boolean {
+  const secret = (process.env.CRON_SECRET || '').trim();
+  const a = Buffer.from(String(req.headers?.authorization || ''));
+  const b = Buffer.from(`Bearer ${secret}`);
+  return !!secret && a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+// Clave opcional del Apps Script que manda los correos (Propiedad del script SECRET). Sin ella,
+// cualquiera que conozca la direccion del script podria mandar correos con el.
+const emailSecret = () => {
+  const secret = (process.env.GS_CORREO_SECRET || '').trim();
+  return secret ? { secret } : {};
+};
+
 // ── Alertas de errores del sitio ──
 // El navegador de los visitantes reporta aqui los errores de JavaScript y se manda un correo
 // al admin. Limites para no llenar el buzon: el mismo error se avisa una vez cada 6 h por
@@ -230,6 +245,7 @@ async function handleClientError(req: VercelRequest, res: VercelResponse) {
       headers: { 'Content-Type': 'text/plain' },
       body: JSON.stringify({
         action: 'sendEmailReport',
+        ...emailSecret(),
         to: process.env.ADMIN_REPORT_EMAIL || 'administrador@diosmasgym.com',
         subject: `⚠️ Error en el sitio: ${message.slice(0, 80)}`,
         htmlBody
@@ -243,15 +259,7 @@ async function handleClientError(req: VercelRequest, res: VercelResponse) {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  // Configuración de CORS
-  res.setHeader('Access-Control-Allow-Credentials', 'true');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS,PATCH,DELETE,POST,PUT');
-  res.setHeader(
-    'Access-Control-Allow-Headers',
-    'X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version'
-  );
-
+  // CORS: lo pone vercel.json para todo /api (solo www.diosmasgym.com)
   if (req.method === 'OPTIONS') {
     res.status(200).end();
     return;
@@ -261,7 +269,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return handleClientError(req, res);
   }
 
-  if (['smartlinks', 'realtime', 'resumen'].includes(String(req.query.action)) && !isAdminRequest(req)) {
+  const isReportAction = req.query.action === 'sendReport' || (typeof req.body === 'object' && req.body?.action === 'sendReport');
+
+  // Publico: solo GET sin accion, y devuelve nada mas los titulos populares que usa la portada.
+  // Las cifras completas, el tiempo real y el correo del reporte son del panel (o del cron de Vercel).
+  // La respuesta publica se guarda en la CDN: nunca debe depender de quien pregunta.
+  const soloTitulos = req.method === 'GET' && !req.query.action;
+  if (!soloTitulos && !isAdminRequest(req) && !(isReportAction && isCronRequest(req))) {
     return res.status(401).json({ status: 'error', message: 'No autorizado' });
   }
 
@@ -388,8 +402,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return await analyticsDataClient.runReport(request);
       }
     };
-
-    const isReportAction = req.query.action === 'sendReport' || (typeof req.body === 'object' && req.body?.action === 'sendReport');
 
     // ── Si la acción es Enviar Reporte por Correo (11 PM o manual) ──
     if (isReportAction) {
@@ -714,6 +726,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           headers: { 'Content-Type': 'text/plain' },
           body: JSON.stringify({
             action: 'sendEmailReport',
+            ...emailSecret(),
             to: recipientEmail,
             subject: `📊 Reporte Diosmasgym — Hoy te visitaron ${todayUsers} ${todayUsers === 1 ? 'persona' : 'personas'} (${todayViews} paginas abiertas) | ${totalMonth30.toLocaleString('es-MX')} paginas en 30 dias (${todayDateFormatted})`,
             htmlBody: htmlEmail
@@ -750,6 +763,36 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
     }
 
+    const pedirCanciones = () => runPublic({
+      property: `properties/${propertyId}`,
+      dateRanges: [{ startDate: `${topDays}daysAgo`, endDate: 'today' }],
+      dimensions: [{ name: 'customEvent:song_title' }, { name: 'customEvent:song_artist' }],
+      metrics: [{ name: 'eventCount' }],
+      dimensionFilter: {
+        filter: { fieldName: 'eventName', inListFilter: { values: ['play_song', 'song_play'] } },
+      },
+      orderBys: [{ metric: { metricName: 'eventCount' }, desc: true }],
+      limit: 10,
+    });
+    const pedirPaginas = () => runPublic({
+      property: `properties/${propertyId}`,
+      dateRanges: [{ startDate: '30daysAgo', endDate: 'today' }],
+      dimensions: [{ name: 'pageTitle' }],
+      metrics: [{ name: 'screenPageViews' }],
+      orderBys: [{ metric: { metricName: 'screenPageViews' }, desc: true }],
+      limit: 10,
+    });
+    const limpiarTitulo = (t: string) => t.replace(' | El Arsenal', '').replace(/ \| Dios ?M[aá]s ?Gym/gi, '');
+
+    if (soloTitulos) {
+      const [[canciones], [paginas]] = await Promise.all([pedirCanciones(), pedirPaginas()]);
+      const titulos = (r: any) => (r?.rows || [])
+        .map((row: any) => ({ title: limpiarTitulo(row.dimensionValues?.[0]?.value || '') }))
+        .filter((x: any) => x.title && x.title !== '(not set)');
+      res.setHeader('Cache-Control', 'public, s-maxage=21600, stale-while-revalidate=86400');
+      return res.status(200).json({ status: 'success', data: { topSongs: titulos(canciones), topPages: titulos(paginas) } });
+    }
+
     // Ejecutar todas las consultas en paralelo para mejorar radicalmente el tiempo de respuesta
     const [
       [pageViewsResponse],
@@ -770,17 +813,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         orderBys: [{ dimension: { dimensionName: 'date' } }],
       }),
       // 2. Obtener Top Canciones
-      runPublic({
-        property: `properties/${propertyId}`,
-        dateRanges: [{ startDate: `${topDays}daysAgo`, endDate: 'today' }],
-        dimensions: [{ name: 'customEvent:song_title' }, { name: 'customEvent:song_artist' }],
-        metrics: [{ name: 'eventCount' }],
-        dimensionFilter: {
-          filter: { fieldName: 'eventName', inListFilter: { values: ['play_song', 'song_play'] } },
-        },
-        orderBys: [{ metric: { metricName: 'eventCount' }, desc: true }],
-        limit: 10,
-      }),
+      pedirCanciones(),
       // 3. Obtener Top Reflexiones
       runPublic({
         property: `properties/${propertyId}`,
@@ -794,14 +827,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         limit: 10,
       }),
       // 4. Obtener Top Páginas
-      runPublic({
-        property: `properties/${propertyId}`,
-        dateRanges: [{ startDate: '30daysAgo', endDate: 'today' }],
-        dimensions: [{ name: 'pageTitle' }],
-        metrics: [{ name: 'screenPageViews' }],
-        orderBys: [{ metric: { metricName: 'screenPageViews' }, desc: true }],
-        limit: 10,
-      }),
+      pedirPaginas(),
       // 5. Estadísticas Generales (Duración y Rebote)
       runPublic({
         property: `properties/${propertyId}`,
@@ -951,12 +977,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       };
     }).filter(s => s.source !== '(not set)');
 
-    const isRefresh = req.query.refresh === 'true' || req.query.refresh === '1';
-    if (isRefresh) {
-      res.setHeader('Cache-Control', 'no-store, max-age=0');
-    } else {
-      res.setHeader('Cache-Control', 'public, s-maxage=21600, stale-while-revalidate=86400');
-    }
+    // Cifras del panel: nunca en la cache publica
+    res.setHeader('Cache-Control', 'private, no-store');
 
     return res.status(200).json({
       status: 'success',
