@@ -493,6 +493,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         }),
         // Visitas de hoy por dominio (para el desglose "dominio principal / sitios externos")
         runPublic({
+          property: `properties/${propertyId}`,
           dateRanges: [{ startDate: 'today', endDate: 'today' }],
           dimensions: [{ name: 'hostName' }],
           metrics: [{ name: 'screenPageViews' }],
