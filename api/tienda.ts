@@ -110,6 +110,7 @@ let catalogoCache: { data: Catalogo; at: number } | null = null;
 async function leer<T>(clave: string, rutaBlob: string): Promise<T | null> {
   if (!dbActiva()) return readJson<T>(rutaBlob);
   try {
+    await pasarRespaldosALaBase();
     const enDb = await dbLeerDoc<T>(clave);
     if (enDb) return enDb;
   } catch (e: any) {
@@ -122,8 +123,50 @@ async function leer<T>(clave: string, rutaBlob: string): Promise<T | null> {
 }
 
 async function guardar(clave: string, rutaBlob: string, data: unknown): Promise<void> {
-  if (dbActiva()) return dbGuardarDoc(clave, data);
-  return writeJson(rutaBlob, data);
+  if (!dbActiva()) return writeJson(rutaBlob, data);
+  try {
+    await dbGuardarDoc(clave, data);
+  } catch (e: any) {
+    // La base fallo (p. ej. se agoto el limite gratis de Neon): se guarda en Blob y se anota
+    // para copiarlo a la base cuando vuelva. Asi no se pierde ningun pedido ni pago.
+    console.error('[db] guardar', clave, '-> respaldo en Blob:', e?.message);
+    await writeJson(rutaBlob, data);
+    await anotarRespaldo(clave, rutaBlob);
+  }
+}
+
+// ── Respaldos mientras la base no responde ──
+// Lista de lo que se guardo solo en Blob. Al volver la base se copia y la lista se vacia.
+const RESPALDOS_PATH = 'tienda/respaldos-pendientes.json';
+type Respaldo = { clave: string; rutaBlob: string };
+const REVISAR_RESPALDOS_MS = 10 * 60 * 1000;
+let respaldosRevisados = 0;
+let hayRespaldos = false;
+
+async function anotarRespaldo(clave: string, rutaBlob: string): Promise<void> {
+  const lista = (await readJson<Respaldo[]>(RESPALDOS_PATH)) || [];
+  if (!lista.some(r => r.clave === clave)) lista.push({ clave, rutaBlob });
+  await writeJson(RESPALDOS_PATH, lista);
+  hayRespaldos = true;
+}
+
+// Se revisa a lo mas cada 10 minutos por instancia (cada lectura de Blob cuenta en el plan gratis)
+async function pasarRespaldosALaBase(): Promise<void> {
+  if (!hayRespaldos && Date.now() - respaldosRevisados < REVISAR_RESPALDOS_MS) return;
+  respaldosRevisados = Date.now();
+  const lista = (await readJson<Respaldo[]>(RESPALDOS_PATH)) || [];
+  hayRespaldos = false;
+  if (!lista.length) return;
+  for (const r of lista) {
+    const data = await readJson<any>(r.rutaBlob);
+    if (data) await dbGuardarDoc(r.clave, data);
+  }
+  // Si mientras tanto se anoto otro, se conserva para la siguiente vuelta
+  const ahora = (await readJson<Respaldo[]>(RESPALDOS_PATH)) || [];
+  const resto = ahora.filter(a => !lista.some(r => r.clave === a.clave));
+  await writeJson(RESPALDOS_PATH, resto);
+  if (resto.length) hayRespaldos = true;
+  console.log(`[db] ${lista.length} respaldo(s) de la tienda copiados a la base`);
 }
 
 const CLAVE_CATALOGO = 'tienda/catalogo';
@@ -141,6 +184,7 @@ async function readPedido(id: string): Promise<Pedido | null> {
   if (!/^DMG[0-9a-f]{16}$/.test(id)) return null;
   if (dbActiva()) {
     try {
+      await pasarRespaldosALaBase();
       const enDb = await dbLeerDoc<Pedido>(clavePedido(id));
       if (enDb) return enDb;
     } catch (e: any) { console.error('[db] pedido', id, e?.message); }
@@ -497,7 +541,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       // aun no se copiaron se leen uno por uno (y quedan copiados para la proxima vez)
       const enDb = new Map<string, Pedido>();
       if (dbActiva()) {
-        try { for (const p of await dbListarDocs<Pedido>('tienda/pedidos/')) if (p?.id) enDb.set(p.id, p); }
+        try {
+          await pasarRespaldosALaBase();
+          for (const p of await dbListarDocs<Pedido>('tienda/pedidos/')) if (p?.id) enDb.set(p.id, p);
+        }
         catch (e: any) { console.error('[db] pedidos:', e?.message); }
       }
       if (process.env.BLOB_READ_WRITE_TOKEN) {
