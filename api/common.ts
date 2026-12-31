@@ -114,11 +114,46 @@ async function importarOracionesDeBlob(): Promise<void> {
   oracionesImportadas = true;
 }
 
+// ── Peticiones guardadas en Blob mientras la base no responde ──
+// Si Neon falla (p. ej. se agoto el limite gratis), la peticion nueva se guarda en Blob y,
+// cuando la base vuelve, se copia a la tabla y la lista de Blob se vacia.
+const ORACIONES_PENDIENTES = 'oraciones-pendientes';
+const REVISAR_PENDIENTES_MS = 10 * 60 * 1000;
+let pendientesRevisadas = 0;
+let hayPendientes = false;
+
+async function leerOracionesPendientes(): Promise<Oracion[]> {
+  const snap = await readBlobSnapshotRaw(ORACIONES_PENDIENTES);
+  try { const l = snap ? JSON.parse(snap.body) : []; return Array.isArray(l) ? l : []; } catch { return []; }
+}
+
+async function guardarOracionPendiente(item: Oracion): Promise<void> {
+  const lista = await leerOracionesPendientes();
+  await writeBlobSnapshot(ORACIONES_PENDIENTES, { savedAt: Date.now(), body: JSON.stringify([item, ...lista].slice(0, 500)) });
+  hayPendientes = true;
+}
+
+// Se revisa a lo mas cada 10 minutos por instancia (cada lectura de Blob cuenta en el plan gratis)
+async function pasarOracionesPendientes(): Promise<void> {
+  if (!hayPendientes && Date.now() - pendientesRevisadas < REVISAR_PENDIENTES_MS) return;
+  pendientesRevisadas = Date.now();
+  const lista = await leerOracionesPendientes();
+  hayPendientes = false;
+  if (!lista.length) return;
+  await dbAgregarOraciones(lista);
+  // Si mientras tanto llego otra, se conserva para la siguiente vuelta
+  const resto = (await leerOracionesPendientes()).filter(o => !lista.some(x => x.id === o.id));
+  await writeBlobSnapshot(ORACIONES_PENDIENTES, { savedAt: Date.now(), body: JSON.stringify(resto) });
+  if (resto.length) hayPendientes = true;
+  console.log(`[db] ${lista.length} peticion(es) de oracion copiadas a la base`);
+}
+
 async function readOraciones(fresh = false): Promise<Oracion[]> {
   if (!fresh && oracionesCache && Date.now() - oracionesCache.at < 30000) return oracionesCache.list;
   if (dbActiva()) {
     try {
       await importarOracionesDeBlob();
+      await pasarOracionesPendientes();
       const list = await dbLeerOraciones(300);
       oracionesCache = { list, at: Date.now() };
       return list;
@@ -126,6 +161,14 @@ async function readOraciones(fresh = false): Promise<Oracion[]> {
       // Si la base de datos falla se muestra lo ultimo que habia (memoria o Blob)
       console.error('[db] oraciones:', e?.message);
       if (oracionesCache) return oracionesCache.list;
+      // Sin la base: la ultima copia de Blob mas las peticiones nuevas que esperan
+      const snap = await readBlobSnapshot('oraciones');
+      let viejas: Oracion[] = [];
+      try { viejas = snap ? JSON.parse(snap.body) : []; } catch { viejas = []; }
+      const pendientes = await leerOracionesPendientes();
+      const list = [...pendientes, ...(Array.isArray(viejas) ? viejas : []).filter(o => !pendientes.some(p => p.id === o.id))];
+      oracionesCache = { list, at: Date.now() };
+      return list;
     }
   }
   const snap = await readBlobSnapshot('oraciones');
@@ -2453,11 +2496,16 @@ export default async function handler(
       if (!rateLimit(oracionPrayMap, ip, 60, 3600000)) return res.status(429).json({ error: 'Demasiados intentos.' });
       if (dbActiva()) {
         // En la base de datos cada "Estoy orando" se suma al momento, sin perder ninguno
-        await importarOracionesDeBlob();
-        const count = await dbOrar(id);
-        if (count === null) return res.status(404).json({ error: 'No encontrada' });
-        oracionesCache = null;
-        return res.status(200).json({ count });
+        try {
+          await importarOracionesDeBlob();
+          const count = await dbOrar(id);
+          if (count === null) return res.status(404).json({ error: 'No encontrada' });
+          oracionesCache = null;
+          return res.status(200).json({ count });
+        } catch (e: any) {
+          console.error('[oraciones] orar:', e?.message);
+          return res.status(503).json({ error: 'No pudimos sumar tu oración ahora. Intenta más tarde.' });
+        }
       }
       const list = await readOraciones();
       if (!list.some(o => o.id === id && o.status === 'aprobada')) return res.status(404).json({ error: 'No encontrada' });
@@ -2470,11 +2518,17 @@ export default async function handler(
     if (op === 'aprobar' || op === 'borrar') {
       if (!isAdmin) return res.status(401).json({ error: 'No autorizado' });
       if (dbActiva()) {
-        await importarOracionesDeBlob();
-        const id = String(body.id || '');
-        if (op === 'borrar') await dbBorrarOracion(id); else await dbAprobarOracion(id);
-        oracionesCache = null;
-        return res.status(200).json({ success: true });
+        try {
+          await importarOracionesDeBlob();
+          await pasarOracionesPendientes();
+          const id = String(body.id || '');
+          if (op === 'borrar') await dbBorrarOracion(id); else await dbAprobarOracion(id);
+          oracionesCache = null;
+          return res.status(200).json({ success: true });
+        } catch (e: any) {
+          console.error('[oraciones] aprobar/borrar:', e?.message);
+          return res.status(503).json({ error: 'La base de datos no responde por ahora; intenta más tarde.' });
+        }
       }
       await flushOracionDeltas(true);
       const list = await readOraciones(true);
@@ -2495,8 +2549,13 @@ export default async function handler(
     try {
       const item: Oracion = { id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, name, text, createdAt: Date.now(), status: 'pendiente', count: 0 };
       if (dbActiva()) {
-        await importarOracionesDeBlob();
-        await dbAgregarOraciones([item]);
+        try {
+          await importarOracionesDeBlob();
+          await dbAgregarOraciones([item]);
+        } catch (e: any) {
+          console.error('[oraciones] base de datos, se guarda en Blob:', e?.message);
+          await guardarOracionPendiente(item);
+        }
         oracionesCache = null;
       } else {
         await flushOracionDeltas(true);
