@@ -945,7 +945,7 @@ function camposFila(fila: string): string[] {
 const sinComillas = (v = '') => v.trim().replace(/^"|"$/g, '').replace(/""/g, '"').trim();
 
 // Migracion a TooLost (empezo el 13 oct 2026): las canciones de la distribuidora anterior ya no estan
-// en las plataformas y su letra se oculta hasta volver a publicarlas (algunas cambian de cantante).
+// en las plataformas y su letra lleva un aviso hasta volver a publicarlas (algunas cambian de cantante).
 // Una cancion cuenta como publicada otra vez si se marco subida en Admin > Migracion o si su video
 // nuevo (con fecha desde el inicio de la migracion) ya entro al catalogo. Las letras de canciones que
 // no estaban en el catalogo viejo no se tocan.
@@ -1148,12 +1148,13 @@ async function getLyricsListRaw(force = false): Promise<any[]> {
   }
 }
 
-// Letras que se muestran en el sitio: sin las de canciones que aun no se vuelven a publicar
+// Letras que se muestran en el sitio. Las de canciones que aun no se vuelven a publicar tambien salen, marcadas
+// con enActualizacion: ocultarlas devolvia 404 en paginas que Google ya mostraba y se perdian esas visitas.
 async function getLetrasPublicas(force = false): Promise<any[]> {
   const [lista, vigencia] = await Promise.all([getLyricsList(force), getVigencia()]);
   const lista0 = letrasPublicasListas.get(lista);
   if (lista0 && lista0.vigencia === vigencia) return lista0.lista;
-  const publicas = lista.filter(l => !letraOculta(String(l.title || ''), vigencia));
+  const publicas = lista.map(l => letraOculta(String(l.title || ''), vigencia) ? { ...l, enActualizacion: true } : l);
   letrasPublicasListas.set(lista, { vigencia, lista: publicas });
   return publicas;
 }
@@ -3651,6 +3652,18 @@ export default async function handler(
           sections += '</ul></section>';
         });
 
+      // Letras guardadas de canciones que no estan en el catalogo: sin estos enlaces Google solo las veria en el sitemap
+      const enCatalogo = new Set(songs.map(s => generateSlug(s.name || '')));
+      const otras = new Map<string, string>();
+      storedLyrics.forEach((l: any) => {
+        if (!l || !hasText(l.content) || !l.title || enCatalogo.has(generateSlug(String(l.title)))) return;
+        const slug = generateSlug(String(l.id || l.title));
+        if (slug && !enCatalogo.has(slug)) otras.set(slug, String(l.title));
+      });
+      if (otras.size) {
+        sections += `<section><h2>M\u00e1s letras <small>(${otras.size})</small></h2><ul>${Array.from(otras).map(([slug, t]) => `<li><a href="/letra/${esc(slug)}">${esc(t)}</a></li>`).join('')}</ul></section>`;
+      }
+
       const title = 'Catálogo completo de canciones y letras | Diosmasgym';
       const desc = `Todas las canciones de Diosmasgym y Juan 614: ${songs.length} temas de música cristiana, rap cristiano y corridos de fe, con enlaces para escucharlos y leer sus letras.`;
       const html = `<!DOCTYPE html>
@@ -4531,6 +4544,7 @@ ${JSON.stringify(breadcrumbJsonLd, null, 2)}
         <h2 style="font-size: 1.25rem; color: #94a3b8; font-weight: 600; margin: 0;">${escapeXml(songArtist)}</h2>
       </header>
       <article style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(59, 130, 246, 0.2); border-radius: 12px; padding: 2rem; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);">
+        ${matchedStored?.enActualizacion && !song ? '<p style="margin-bottom: 1.5rem; color: #facc15; font-size: 0.9rem;">Esta canci\u00f3n regresa pronto a las plataformas. Mientras tanto, aqu\u00ed tienes la letra.</p>' : ''}
         ${versesHtml}
       </article>
       <footer style="margin-top: 2rem;">

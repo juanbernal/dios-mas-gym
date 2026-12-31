@@ -108,7 +108,8 @@ const LyricsView: React.FC<LyricsViewProps> = ({ catalog, onPlaySong }) => {
         url: '',
         type: 'Single',
         lyrics: lyricHtmlToText(matchedSaved.content),
-        date: matchedSaved.date || new Date().toISOString()
+        date: matchedSaved.date || new Date().toISOString(),
+        enActualizacion: !!matchedSaved.enActualizacion,
       } as MusicItem;
     }
 
@@ -256,7 +257,7 @@ const LyricsView: React.FC<LyricsViewProps> = ({ catalog, onPlaySong }) => {
                 <div className="absolute inset-0"
                   style={{ background: 'linear-gradient(to top, rgba(11,10,8,0.85) 0%, transparent 55%)' }} />
                 {/* Play button overlay */}
-                <button
+                {song.url && <button
                   onClick={() => onPlaySong(song)}
                   className="absolute bottom-4 right-4 w-14 h-14 rounded-2xl flex items-center justify-center transition-all hover:scale-110"
                   style={{
@@ -265,7 +266,7 @@ const LyricsView: React.FC<LyricsViewProps> = ({ catalog, onPlaySong }) => {
                   }}
                 >
                   <i className="fas fa-play text-white text-lg ml-1" />
-                </button>
+                </button>}
                 <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/50 backdrop-blur-sm border border-white/10 text-[8px] font-black uppercase tracking-widest text-[#f2b33d] flex items-center gap-1.5">
                   <i className="fas fa-music text-[8px]" />
                   {song.type || 'Single'}
@@ -306,13 +307,13 @@ const LyricsView: React.FC<LyricsViewProps> = ({ catalog, onPlaySong }) => {
 
               {/* Action buttons */}
               <div className="flex flex-col gap-2.5">
-                <button
+                {song.url && <button
                   onClick={() => onPlaySong(song)}
                   className="w-full py-3.5 px-4 rounded-xl bg-[#f2b33d] text-black text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-white hover:scale-[1.02] active:scale-[0.98] transition-all shadow-[0_4px_15px_rgba(242,179,61,0.3)]"
                 >
                   <i className="fas fa-play text-xs" />
                   Reproducir
-                </button>
+                </button>}
                 <button
                   onClick={handleShare}
                   className="w-full py-3.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 hover:border-[#f2b33d]/40 text-white text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 transition-all"
@@ -333,8 +334,14 @@ const LyricsView: React.FC<LyricsViewProps> = ({ catalog, onPlaySong }) => {
                 )}
               </div>
 
+              {song.enActualizacion && (
+                <p className="mt-5 pt-5 border-t border-white/5 text-xs text-[#f2b33d] leading-relaxed">
+                  Esta canción regresa pronto a las plataformas. Mientras tanto, aquí tienes la letra.
+                </p>
+              )}
+
               {/* Donde escucharla completa: sitio oficial + plataformas de streaming */}
-              <div className="mt-5 pt-5 border-t border-white/5">
+              {!song.enActualizacion && <div className="mt-5 pt-5 border-t border-white/5">
                 <p className="text-[9px] font-black uppercase tracking-[0.2em] text-white/40 mb-3">Escúchala completa en</p>
                 {/* Diosmasgym se escucha completa aqui mismo; solo Juan 614 conserva su sitio aparte */}
                 {officialSite && (
@@ -370,7 +377,7 @@ const LyricsView: React.FC<LyricsViewProps> = ({ catalog, onPlaySong }) => {
                     Ver todas las plataformas →
                   </a>
                 )}
-              </div>
+              </div>}
             </div>
           </div>
 
