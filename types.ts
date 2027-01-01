@@ -10,6 +10,7 @@ export interface MusicItem {
   date: string;
   album?: string;
   lyrics?: string;
+  enActualizacion?: boolean; // la cancion aun no se vuelve a publicar en las plataformas
 }
 
 export interface AppState {
