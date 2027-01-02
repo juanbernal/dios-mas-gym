@@ -156,7 +156,9 @@ const RedesAuto: React.FC = () => {
                   <Pasos />
                   <form onSubmit={guardarClave} className="mt-6 space-y-4">
                     <label className="block text-sm font-bold">Clave de Buffer
-                      <input value={clave} onChange={e => setClave(e.target.value)} type="password" autoComplete="off" required className={CAMPO} />
+                      <input value={clave} onChange={e => setClave(e.target.value)} name="clave-buffer" autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false} required
+                        // No es type="password": Chrome lo rellenaba con la contraseña del panel
+                        className={CAMPO} style={{ WebkitTextSecurity: 'disc' } as React.CSSProperties} />
                     </label>
                     <p className="text-xs text-white/60">Se guarda cifrada. No la mandes por chat ni la compartas.</p>
                     <div className="flex items-center gap-5">
