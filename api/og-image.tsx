@@ -405,6 +405,10 @@ export default async function handler(req: Request) {
     }
 
     const title = q('title', 80);
+    // La tarjeta general del sitio ya es un archivo fijo: los enlaces viejos no la vuelven a dibujar
+    if (!type && !title && !searchParams.get('cover') && !searchParams.has('t') && !searchParams.has('t2')) {
+      return Response.redirect(`${BASE}/img/og/portada.jpg`, 301);
+    }
     // Sin cancion (portada del sitio y secciones): tarjeta de marca
     if (type === 'pagina' || (!title && !searchParams.get('cover'))) {
       const conTextos = searchParams.has('t') || searchParams.has('t2');

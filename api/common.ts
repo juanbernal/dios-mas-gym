@@ -1384,6 +1384,13 @@ function upsertMeta(src: string, attr: 'name' | 'property', key: string, value: 
   return rx.test(src) ? src.replace(rx, tag) : src.replace('</head>', `${tag}\n</head>`);
 }
 
+// Firma y direccion de la vista previa de una cancion del catalogo (ver action=vista-previa)
+const firmaVistaPrevia = (titulo: string, artista: string, portada: string) => crypto
+  .createHmac('sha256', `${process.env.BLOB_READ_WRITE_TOKEN || ''}|vista4`)
+  .update(JSON.stringify([titulo, artista, portada])).digest('hex').slice(0, 24);
+const urlVistaPrevia = (titulo: string, artista: string, portada: string) =>
+  `https://www.diosmasgym.com/vista/${firmaVistaPrevia(titulo, artista, portada)}.jpg?${new URLSearchParams({ title: titulo, artist: artista, cover: portada })}`;
+
 interface PageMeta {
   title: string;
   description: string;
@@ -1398,8 +1405,8 @@ interface PageMeta {
 
 function applyPageMeta(html: string, m: PageMeta): string {
   // v= cambia la URL para que WhatsApp/Facebook no reusen la imagen vieja guardada
-  const image = m.image || 'https://www.diosmasgym.com/api/og-image?v=4';
-  const isGenerated = image.includes('/api/og-image');
+  const image = m.image || 'https://www.diosmasgym.com/img/og/portada.jpg';
+  const isGenerated = /\/(api\/og-image|img\/og\/|vista\/)/.test(image);
   const imageType = isGenerated || /\.jpe?g(\?|$)/i.test(image) ? 'image/jpeg'
     : /\.webp(\?|$)/i.test(image) ? 'image/webp' : 'image/png';
   const width = m.imageWidth ?? (isGenerated ? 1200 : undefined);
@@ -3404,6 +3411,52 @@ export default async function handler(
   // DELETE ?songId= -> borra las de esa cancion (al terminar de publicarla)
   // Las de mas de 30 dias se borran solas en cada guardado.
   // -------------------------------------------------------------
+  // Vista previa de una cancion (/vista/<firma>.jpg). Dibujarla cuesta varios segundos de CPU, asi que
+  // se hace una sola vez y queda en Blob: la cache del CDN se borra en cada publicacion, esta no.
+  // La firma evita que alguien llene Blob con titulos inventados.
+  if (action === 'vista-previa') {
+    const q = (k: string) => String(req.query[k] || '');
+    const [title, artist, cover] = [q('title'), q('artist'), q('cover')];
+    const firma = firmaVistaPrevia(title, artist, cover);
+    if (q('firma') !== firma) {
+      res.setHeader('Cache-Control', 'public, s-maxage=86400');
+      return res.redirect(302, '/img/og/portada.jpg');
+    }
+    const ruta = `vistas/${firma}.jpg`;
+    const enviarJpg = (buf: Buffer) => {
+      res.setHeader('Content-Type', 'image/jpeg');
+      res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=2592000, stale-while-revalidate=86400');
+      return res.status(200).send(buf);
+    };
+    const modos: Array<'public' | 'private'> = process.env.BLOB_READ_WRITE_TOKEN ? ['public', 'private'] : [];
+    for (const access of modos) {
+      try {
+        const r: any = await blobGet(ruta, { access, useCache: false, abortSignal: AbortSignal.timeout(4000) });
+        if (r && r.statusCode === 200 && r.stream) return enviarJpg(Buffer.from(await new Response(r.stream).arrayBuffer()));
+      } catch (_) { /* probar el otro modo */ }
+    }
+    const original = `https://www.diosmasgym.com/api/og-image?${new URLSearchParams({ title, artist, cover, type: 'song', v: '4' })}`;
+    try {
+      const r = await fetch(original, { signal: AbortSignal.timeout(25000) });
+      // Si falla, og-image manda al icono (PNG): eso no se guarda
+      if (r.ok && (r.headers.get('content-type') || '').includes('jpeg')) {
+        const buf = Buffer.from(await r.arrayBuffer());
+        // Se guarda despues de responder: si Blob tarda o falla, la imagen sale igual
+        waitUntil((async () => {
+          for (const access of modos) {
+            try {
+              await blobPut(ruta, buf, { access, contentType: 'image/jpeg', allowOverwrite: true, addRandomSuffix: false });
+              return;
+            } catch (_) { /* probar el otro modo */ }
+          }
+        })());
+        return enviarJpg(buf);
+      }
+    } catch (e: any) { console.warn('[vista-previa]', e?.message); }
+    res.setHeader('Cache-Control', 'no-store');
+    return res.redirect(302, original);
+  }
+
   if (action === 'generated-images') {
     if (!verifyAdminPassword(req)) return res.status(401).json({ error: 'No autorizado' });
     if (!process.env.BLOB_READ_WRITE_TOKEN) return res.status(501).json({ error: 'Falta BLOB_READ_WRITE_TOKEN' });
@@ -3689,7 +3742,7 @@ export default async function handler(
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="${BASE}/catalogo">
 <meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
-<meta property="og:url" content="${BASE}/catalogo"><meta property="og:type" content="website"><meta property="og:image" content="${BASE}/api/og-image?v=4">
+<meta property="og:url" content="${BASE}/catalogo"><meta property="og:type" content="website"><meta property="og:image" content="${BASE}/img/og/portada.jpg">
 <style>body{background:#05070a;color:#e5e7eb;font:16px/1.6 system-ui,sans-serif;padding:24px;max-width:900px;margin:auto}a{color:#facc15;text-decoration:none}a:hover{text-decoration:underline}h1{font-size:1.8rem}h2{margin-top:2rem;border-bottom:1px solid #222;padding-bottom:.3rem}small{color:#888}ul{columns:2 280px;padding-left:1.2rem}li{margin:.2rem 0;break-inside:avoid}</style>
 </head><body>
 <p><a href="/">&larr; Diosmasgym</a> &middot; <a href="/buscar">Buscar</a> &middot; <a href="/bio">Bio</a></p>
@@ -3817,28 +3870,28 @@ ${sections}
         title: 'Buscar canciones y letras | Diosmasgym',
         description: 'Busca entre todas las canciones y letras de Diosmasgym y Juan 614: música cristiana, rap cristiano y corridos de fe.',
         canonical: `${BASE}/buscar`,
-        image: `${BASE}/api/og-image?type=pagina&k=M%C3%BAsica%20%2B%20Letras&t=Canciones&t2=y%20letras&s=Rap%20cristiano%20y%20corridos%20de%20fe%20de%20Diosmasgym%20y%20Juan%20614.&v=4`,
+        image: `${BASE}/img/og/buscar.jpg`,
         imageAlt: 'Canciones y letras de Diosmasgym',
       },
       '/rutinas': {
         title: 'Rutinas de ejercicio en casa y en el gym | Fe + Gym | Diosmasgym',
         description: 'Rutinas por parte del cuerpo (pecho, espalda, piernas, hombros, brazos, abdomen y cuerpo completo) para entrenar en casa o en el gym, con versículo y música cristiana para entrenar.',
         canonical: `${BASE}/rutinas`,
-        image: `${BASE}/api/og-image?type=pagina&k=Fe%20%2B%20Gym&t=Rutinas&t2=para%20guerreros&s=En%20casa%20o%20en%20el%20gym%2C%20con%20vers%C3%ADculo%20y%20m%C3%BAsica%20para%20entrenar.&v=4`,
+        image: `${BASE}/img/og/rutinas.jpg`,
         imageAlt: 'Rutinas de ejercicio Diosmasgym',
       },
       '/reto': {
         title: 'Reto de 30 días Fe + Gym | Diosmasgym',
         description: 'Treinta días para entrenar el cuerpo y el espíritu: cada día una rutina en casa o en el gym, un versículo y una canción para entrenar. Gratis y sin cuenta.',
         canonical: `${BASE}/reto`,
-        image: `${BASE}/api/og-image?type=pagina&k=Reto%2030%20d%C3%ADas&t=30%20d%C3%ADas&t2=de%20fe%20%2B%20gym&s=Una%20rutina%2C%20un%20vers%C3%ADculo%20y%20una%20canci%C3%B3n%20cada%20d%C3%ADa.%20Gratis.&v=4`,
+        image: `${BASE}/img/og/reto.jpg`,
         imageAlt: 'Reto de 30 días Fe + Gym',
       },
       '/oracion': {
         title: 'Muro de oración | Diosmasgym',
         description: 'Deja tu petición de oración y ora por otros. Una comunidad de fe que se levanta unida.',
         canonical: `${BASE}/oracion`,
-        image: `${BASE}/api/og-image?type=pagina&k=Muro%20de%20oraci%C3%B3n&t=Oremos&t2=juntos&s=Deja%20tu%20petici%C3%B3n%20y%20ora%20por%20otros.&v=4`,
+        image: `${BASE}/img/og/oracion.jpg`,
         imageAlt: 'Muro de oración Diosmasgym',
       },
       '/tienda': {
@@ -3853,14 +3906,14 @@ ${sections}
         title: 'Testimonios | Diosmasgym',
         description: 'Testimonios reales de personas a las que la música de Diosmasgym ha ayudado en su fe, su disciplina y su vida diaria.',
         canonical: `${BASE}/testimonios`,
-        image: `${BASE}/api/og-image?type=pagina&k=Testimonios&t=Lo%20que%20Dios&t2=ha%20hecho&s=Historias%20reales%20de%20fe%2C%20disciplina%20y%20vida%20diaria.&v=4`,
+        image: `${BASE}/img/og/testimonios.jpg`,
         imageAlt: 'Testimonios Diosmasgym',
       },
       '/privacidad': {
         title: 'Privacidad | Diosmasgym',
         description: 'Qué datos usa diosmasgym.com y cómo pedir que los borremos.',
         canonical: `${BASE}/privacidad`,
-        image: `${BASE}/api/og-image?v=4`,
+        image: `${BASE}/img/og/portada.jpg`,
         imageAlt: 'Diosmasgym',
       },
     };
@@ -4181,7 +4234,7 @@ ${sections}
         }
 
         // Use branded OG image endpoint for better social sharing
-        const ogImageUrl = `https://www.diosmasgym.com/api/og-image?title=${encodeURIComponent(song.name)}&artist=${encodeURIComponent(song.artist)}&cover=${encodeURIComponent(song.cover || '')}&type=song&v=4`;
+        const ogImageUrl = urlVistaPrevia(song.name, song.artist, song.cover || '');
 
         jsonLdBlock = `
 <script type="application/ld+json">

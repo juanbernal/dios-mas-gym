@@ -31,7 +31,7 @@
   "redirects": [
     {
       "source": "/((?!robots\\.txt|robot-bloqueado\\.txt).*)",
-      "has": [{ "type": "header", "key": "user-agent", "value": ".*[mM]eta-[eE]xternal[aA]gent.*" }],
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*([mM]eta-[eE]xternal[aA]gent|AhrefsBot|SemrushBot|MJ12bot|DotBot|PetalBot|Bytespider|GPTBot|CCBot).*" }],
       "destination": "/robot-bloqueado.txt",
       "permanent": false
     },
@@ -78,6 +78,10 @@
     {
       "source": "/feed.xml",
       "destination": "/api/common?action=rss"
+    },
+    {
+      "source": "/vista/:firma.jpg",
+      "destination": "/api/common?action=vista-previa&firma=:firma"
     },
     {
       "source": "/link/:id",
