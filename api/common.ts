@@ -8,9 +8,8 @@ import { requestHasAdminSession, verifyGoogleIdToken, startAdminSession, endAdmi
 import { get as blobGet, put as blobPut, list as blobList, del as blobDel } from '@vercel/blob';
 import { waitUntil } from '@vercel/functions';
 import { avisarAdmin } from './_avisos.js';
-import { alojarImagen, estadoCuenta, publicarEnMeta, tokenMeta, type Red, type Resultados } from './_meta.js';
+import { desvincular, elegirCuenta, ErrorRedes, estadoCuenta, guardarClave, hayClave, publicarEnRedes, type Red, type Resultados } from './_buffer.js';
 import { cambiarActivo, estadoPanel, proximaDelDia, publicarAhora, reintentar } from './_redesAuto.js';
-import { ErrorRedes, elegirPagina, desvincular, guardarApp, terminarConexion, urlConexion } from './_metaVincular.js';
 import { describirCambio, registrarAlResponder } from './_registro.js';
 import {
   dbActiva, dbLeerDoc, dbGuardarDoc, dbEstado,
@@ -3487,43 +3486,35 @@ export default async function handler(
   }
 
   // -------------------------------------------------------------
-  // ACTION: SOCIAL PUBLISH (Instagram + pagina de Facebook via Meta Graph API)
+  // ACTION: SOCIAL PUBLISH (Instagram + pagina de Facebook por Buffer)
   // -------------------------------------------------------------
   if (action === 'social-publish') {
     if (!verifyAdminPassword(req)) return res.status(401).json({ error: 'No autorizado' });
     res.setHeader('Cache-Control', 'no-store');
     // GET: si la cuenta esta conectada (para pintar los botones)
     if (req.method === 'GET') {
-      return res.status(200).json(await estadoCuenta());
+      return res.status(200).json(dbActiva() ? await estadoCuenta() : { connected: false });
     }
 
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method Not Allowed' });
     let body: any = req.body;
     if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
-    if (!(await tokenMeta())) return res.status(501).json({ error: 'Vincula tu cuenta en Admin > Redes en Automático' });
+    if (!dbActiva() || !(await hayClave())) return res.status(501).json({ error: 'Vincula tu cuenta en Admin > Redes en Automático' });
     const caption = String(body?.caption || '').slice(0, 2200);
     const targets: string[] = Array.isArray(body?.targets) ? body.targets.filter((t: any) => t === 'ig' || t === 'fb') : ['ig', 'fb'];
     if (targets.length === 0) return res.status(400).json({ error: 'Sin redes seleccionadas' });
 
-    // Meta descarga la imagen desde una URL publica: se sube el JPG a Blob (o ImgBB si Blob es privado)
-    let imageUrl = '';
-    try {
-      const b64 = String(body?.imageBase64 || '').replace(/^data:image\/\w+;base64,/, '');
-      if (!b64) return res.status(400).json({ error: 'Falta la imagen' });
-      const buffer = Buffer.from(b64, 'base64');
-      if (buffer.length > 8 * 1024 * 1024) return res.status(413).json({ error: 'Imagen demasiado pesada (máx. 8 MB)' });
-      imageUrl = (await alojarImagen(buffer)).url;
-      if (!imageUrl) return res.status(500).json({ error: 'No se pudo alojar la imagen (Blob público o IMGBB_API_KEY)' });
-    } catch (e: any) {
-      return res.status(500).json({ error: 'Error al subir la imagen', details: e.message });
-    }
+    const b64 = String(body?.imageBase64 || '').replace(/^data:image\/\w+;base64,/, '');
+    if (!b64) return res.status(400).json({ error: 'Falta la imagen' });
+    const jpg = Buffer.from(b64, 'base64');
+    if (jpg.length > 8 * 1024 * 1024) return res.status(413).json({ error: 'Imagen demasiado pesada (máx. 8 MB)' });
 
     let results: Resultados;
-    try { results = await publicarEnMeta({ imageUrl, caption, targets: targets as Red[] }); }
-    catch (e: any) { return res.status(401).json({ error: `Token de Meta inválido o vencido: ${e.message}` }); }
+    try { results = await publicarEnRedes({ jpg, caption, targets: targets as Red[] }); }
+    catch (e: any) { return res.status(502).json({ error: e?.message || 'Buffer no respondió' }); }
 
     const anyOk = Object.values(results).some(r => r.ok);
-    return res.status(anyOk ? 200 : 502).json({ imageUrl, results });
+    return res.status(anyOk ? 200 : 502).json({ results });
   }
 
   // -------------------------------------------------------------
@@ -3543,11 +3534,9 @@ export default async function handler(
         await cambiarActivo(body.op === 'activar');
         return res.status(200).json(await estadoPanel());
       }
-      if (body?.op === 'conectar') return res.status(200).json({ url: await urlConexion() });
-      if (['app', 'terminar', 'pagina', 'desvincular'].includes(body?.op)) {
-        if (body.op === 'app') await guardarApp(String(body?.appId || ''), String(body?.secreto || ''));
-        else if (body.op === 'terminar') await terminarConexion(String(body?.code || ''), String(body?.state || ''));
-        else if (body.op === 'pagina') await elegirPagina(String(body?.pagina || ''));
+      if (['clave', 'cuenta', 'desvincular'].includes(body?.op)) {
+        if (body.op === 'clave') await guardarClave(String(body?.clave || ''));
+        else if (body.op === 'cuenta') await elegirCuenta(String(body?.cuenta || ''));
         else await desvincular();
         return res.status(200).json(await estadoPanel());
       }

@@ -61,10 +61,9 @@ export function describirCambio(action: string, req: any): Cambio | null {
     case 'redes-auto':
       if (b.op === 'activar') return { area: 'Redes', accion: 'Encendió la publicación automática' };
       if (b.op === 'desactivar') return { area: 'Redes', accion: 'Apagó la publicación automática' };
-      if (b.op === 'terminar') return { area: 'Redes', accion: 'Conectó Facebook e Instagram' };
-      if (b.op === 'app') return { area: 'Redes', accion: 'Guardó la app de Meta' };
-      if (b.op === 'pagina') return { area: 'Redes', accion: 'Cambió la página vinculada' };
-      if (b.op === 'desvincular') return { area: 'Redes', accion: 'Desconectó Facebook e Instagram' };
+      if (b.op === 'clave') return { area: 'Redes', accion: 'Conectó Buffer' };
+      if (b.op === 'cuenta') return { area: 'Redes', accion: 'Cambió la cuenta donde se publica' };
+      if (b.op === 'desvincular') return { area: 'Redes', accion: 'Desconectó Buffer' };
       if (b.op === 'publicar' || b.op === 'reintentar') return { area: 'Redes', accion: 'Publicó desde Redes en Automático' };
       return null;
     case 'sheet-proxy': {

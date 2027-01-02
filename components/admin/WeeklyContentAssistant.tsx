@@ -16,7 +16,7 @@ const PLATFORMS: { id: Platform; label: string; icon: string; color: string; upl
 ];
 const isMobileDevice = () => typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
-type MetaAccount = { connected: boolean; pageName?: string; igUser?: string; igId?: string; error?: string };
+type CuentaRedes = { connected: boolean; redes?: ('ig' | 'fb')[]; error?: string };
 type DirectResult = { ok: boolean; url?: string; error?: string };
 
 // La API de Instagram solo acepta JPG con proporcion entre 4:5 y 1.91:1.
@@ -181,8 +181,8 @@ const WeeklyContentAssistant: React.FC<{ catalog: MusicItem[] }> = ({ catalog = 
     const [publishedTo, setPublishedTo] = useState<Platform[]>([]);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    // PUBLICACION DIRECTA (Meta Graph API desde el servidor)
-    const [meta, setMeta] = useState<MetaAccount | null>(null);
+    // PUBLICACION DIRECTA (por Buffer, desde el servidor)
+    const [meta, setMeta] = useState<CuentaRedes | null>(null);
     const [directPublishing, setDirectPublishing] = useState(false);
     const [directResults, setDirectResults] = useState<Partial<Record<Platform, DirectResult>>>({});
 
@@ -522,11 +522,14 @@ const WeeklyContentAssistant: React.FC<{ catalog: MusicItem[] }> = ({ catalog = 
 
     useEffect(() => { setDirectResults({}); }, [songKey]);
 
-    const directReady = !!meta?.connected;
+    const redesListas = meta?.redes || [];
+    const directReady = !!meta?.connected && redesListas.length > 0;
+    const nombresRedes = (r: ('ig' | 'fb')[]) => r.map(t => (t === 'ig' ? 'Instagram' : 'Facebook')).join(' y ');
+    const directDone = directReady && redesListas.every(t => directResults[t]?.ok);
 
     const publishDirect = async (targets: ('ig' | 'fb')[]) => {
         if (!suggestion?.song || !shareBlob || directPublishing) return;
-        const where = targets.map(t => (t === 'ig' ? `Instagram${meta?.igUser ? ` (@${meta.igUser})` : ''}` : `Facebook${meta?.pageName ? ` (${meta.pageName})` : ''}`)).join(' y ');
+        const where = nombresRedes(targets);
         if (!window.confirm(`¿Publicar ahora en ${where}?\n\nSe publica de inmediato y queda visible para todos.`)) return;
         setDirectPublishing(true);
         try {
@@ -940,7 +943,7 @@ const WeeklyContentAssistant: React.FC<{ catalog: MusicItem[] }> = ({ catalog = 
                                     />
                                     <p className="text-[9px] text-white/50 leading-relaxed">
                                         <b className="text-white/80">Para que se mande sola con imagen a todas las apps</b>, escanea con el celular y usa este mismo botón ahí.
-                                        O conecta Meta para que Instagram y Facebook se publiquen directo.
+                                        O conecta Buffer en Redes en Automático para que Instagram y Facebook se publiquen directo.
                                     </p>
                                 </div>
                                 {canShareFilesHere && (
@@ -957,17 +960,17 @@ const WeeklyContentAssistant: React.FC<{ catalog: MusicItem[] }> = ({ catalog = 
                         {/* PUBLICACION DIRECTA EN INSTAGRAM + FACEBOOK */}
                         {directReady ? (
                             <button
-                                onClick={() => publishDirect(['ig', 'fb'].filter(t => !directResults[t as Platform]?.ok) as ('ig' | 'fb')[])}
-                                disabled={directPublishing || !shareBlob || (!!directResults.ig?.ok && !!directResults.fb?.ok)}
+                                onClick={() => publishDirect(redesListas.filter(t => !directResults[t]?.ok))}
+                                disabled={directPublishing || !shareBlob || directDone}
                                 className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#E1306C] to-[#1877F2] text-white text-[10px] font-black uppercase tracking-widest flex items-center justify-center gap-2 disabled:opacity-40 transition-all"
                             >
                                 <i className={`fas ${directPublishing ? 'fa-spinner fa-spin' : 'fa-bolt'}`}></i>
-                                {directPublishing ? 'Publicando…' : (directResults.ig?.ok && directResults.fb?.ok) ? 'Publicado en Instagram y Facebook' : 'Publicar directo en Instagram + Facebook'}
+                                {directPublishing ? 'Publicando…' : directDone ? `Publicado en ${nombresRedes(redesListas)}` : `Publicar directo en ${nombresRedes(redesListas)}`}
                             </button>
                         ) : (
                             <p className="text-[9px] text-white/30 leading-relaxed border border-white/5 rounded-xl p-2.5">
                                 <i className="fas fa-plug mr-1"></i>
-                                {meta?.error ? `Conexión con Meta falló: ${meta.error}` : 'Instagram y Facebook aún no están conectados para publicar directo (vincúlalos en Redes en Automático).'}
+                                {meta?.error ? `La conexión con Buffer falló: ${meta.error}` : 'Instagram y Facebook aún no están conectados para publicar directo (vincúlalos en Redes en Automático).'}
                             </p>
                         )}
 

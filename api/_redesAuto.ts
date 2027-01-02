@@ -1,11 +1,10 @@
 import { dbActiva, dbApartarDoc, dbGuardarDoc, dbLeerDoc, dbLeerLanzamientos, dbListarDocs } from './_db.js';
 import { avisarAdmin } from './_avisos.js';
 import { parseCatalogCSV } from './_catalogo.js';
-import { ErrorRedes, estadoVinculo } from './_metaVincular.js';
-import { alojarImagen, estadoCuenta, publicarEnMeta, tokenMeta, type Red, type Resultados } from './_meta.js';
+import { consultarPost, ErrorRedes, estadoCuenta, hayClave, publicarEnRedes, redesConectadas, type Red, type Resultados } from './_buffer.js';
 
 // ── Publicacion automatica en Instagram y Facebook ──
-// Los dos artistas salen en la misma cuenta. Cada estreno se publica una vez; los dias sin estreno
+// Sale por Buffer (api/_buffer.ts). Los dos artistas salen en la misma cuenta. Cada estreno se publica una vez; los dias sin estreno
 // sale una cancion del catalogo, un dia de cada artista.
 // Antes de publicar se aparta la clave en la base de datos: si el cron corre dos veces o la funcion
 // se corta a medias, no se repite. Sin base de datos no se publica nada, por lo mismo.
@@ -16,6 +15,7 @@ const PREFIJO = 'redes/pub/';
 const MIGRACION_INICIO = '2026-10-13';
 const DIAS_ESTRENO = 3; // un estreno que aparece tarde en YouTube todavia cuenta
 const REDES: Red[] = ['ig', 'fb'];
+const NOMBRE_RED: Record<Red, string> = { ig: 'Instagram', fb: 'Facebook' };
 const DIA_MS = 86400000;
 
 type Artista = 'diosmasgym' | 'juan614';
@@ -154,31 +154,46 @@ async function elegirCancion(historial: Publicacion[], dia: string): Promise<Pro
 
 async function enviar(p: Propuesta, targets: Red[]): Promise<Resultados> {
   const fallo = (error: string): Resultados => Object.fromEntries(targets.map(t => [t, { ok: false, error }]));
-  let imagen: Awaited<ReturnType<typeof alojarImagen>> | null = null;
   try {
     // Si falla, og-image manda al icono del sitio (PNG): eso no se publica
     const r = await pedirAlSitio(p.imagen, x => x.ok && (x.headers.get('content-type') || '').includes('jpeg'));
     if (!r) return fallo('No se pudo crear la imagen');
-    imagen = await alojarImagen(Buffer.from(await r.arrayBuffer()));
-    if (!imagen.url) return fallo('No se pudo alojar la imagen');
-    return await publicarEnMeta({ imageUrl: imagen.url, caption: p.caption, targets });
+    return await publicarEnRedes({ jpg: Buffer.from(await r.arrayBuffer()), caption: p.caption, targets });
   } catch (e: any) {
     return fallo(e?.message || 'Error');
-  } finally {
-    await imagen?.borrar();
   }
 }
 
+// Cuentan las redes donde se intento: si solo hay una conectada, con esa queda lista
 const estadoDe = (r: Resultados): Publicacion['estado'] => {
-  const buenas = REDES.filter(t => r[t]?.ok).length;
-  return buenas === REDES.length ? 'listo' : buenas ? 'parcial' : 'fallo';
+  const todas = Object.values(r);
+  const buenas = todas.filter(x => x.ok).length;
+  return !buenas ? 'fallo' : buenas === todas.length ? 'listo' : 'parcial';
 };
 
+// Buffer a veces confirma despues: se vuelve a preguntar por lo que quedo pendiente. Devuelve lo que fallo
+async function revisarPendientes(historial: Publicacion[]): Promise<string[]> {
+  const fallas: string[] = [];
+  await Promise.all(historial.filter(h => h.en > Date.now() - 3 * DIA_MS && h.estado !== 'publicando').map(async h => {
+    let cambio = false;
+    for (const t of REDES) {
+      const antes = h.resultados[t];
+      const ahora = antes?.ok && antes.pendiente && antes.id ? await consultarPost(antes.id) : null;
+      if (!ahora || (ahora.ok && ahora.pendiente)) continue;
+      h.resultados[t] = ahora;
+      cambio = true;
+      if (!ahora.ok) fallas.push(`“${h.titulo}” en ${NOMBRE_RED[t]}: ${ahora.error}`);
+    }
+    if (cambio) { h.estado = estadoDe(h.resultados); await dbGuardarDoc(h.clave, h); }
+  }));
+  return fallas;
+}
+
 // null si otra corrida ya la habia apartado
-async function publicar(p: Propuesta): Promise<Publicacion | null> {
+async function publicar(p: Propuesta, targets: Red[]): Promise<Publicacion | null> {
   const pub: Publicacion = { ...p, dia: diaLocal(), en: Date.now(), estado: 'publicando', resultados: {} };
   if (!(await dbApartarDoc(p.clave, pub))) return null;
-  pub.resultados = await enviar(p, REDES);
+  pub.resultados = await enviar(p, targets);
   pub.estado = estadoDe(pub.resultados);
   await dbGuardarDoc(p.clave, pub);
   return pub;
@@ -187,14 +202,22 @@ async function publicar(p: Propuesta): Promise<Publicacion | null> {
 export async function correrRedesAuto({ conCancionDelDia }: { conCancionDelDia: boolean }): Promise<any> {
   if (!dbActiva()) return { activo: false };
   const config = await leerConfig();
-  if (!config.activo || !(await tokenMeta())) return { activo: config.activo, vinculada: false };
+  if (!config.activo || !(await hayClave())) return { activo: config.activo, vinculada: false };
   const hoy = diaLocal();
   const [historial, lanzamientos] = await Promise.all([leerHistorial(), dbLeerLanzamientos()]);
   const hechas: Publicacion[] = [];
-  const errores: string[] = [];
+  let targets: Red[] = [];
+  try {
+    targets = await redesConectadas();
+    if (!targets.length) throw new Error('Buffer no tiene conectado ni Instagram ni Facebook');
+  } catch (e: any) {
+    await avisarAdmin('⚠️ No se publicó en redes', e?.message || 'Buffer no respondió', '/admin/redes');
+    return { activo: true, publicadas: [], errores: [e?.message] };
+  }
+  const errores = await revisarPendientes(historial);
 
   for (const p of estrenosPendientes(lanzamientos, historial, hoy, config.desde)) {
-    const pub = await publicar(p);
+    const pub = await publicar(p, targets);
     if (pub) hechas.push(pub);
   }
 
@@ -203,14 +226,14 @@ export async function correrRedesAuto({ conCancionDelDia }: { conCancionDelDia: 
       // Se vuelve a leer: otra corrida pudo apartar un estreno de hoy mientras tanto
       const actual = await leerHistorial();
       const p = actual.some(h => h.dia === hoy) ? null : await elegirCancion(actual, hoy);
-      const pub = p && await publicar(p);
+      const pub = p && await publicar(p, targets);
       if (pub) hechas.push(pub);
     } catch (e: any) { errores.push(`Canción del día: ${e?.message}`); }
   }
 
   for (const h of hechas) {
-    for (const t of REDES) {
-      if (!h.resultados[t]?.ok) errores.push(`“${h.titulo}” en ${t === 'ig' ? 'Instagram' : 'Facebook'}: ${h.resultados[t]?.error}`);
+    for (const t of targets) {
+      if (!h.resultados[t]?.ok) errores.push(`“${h.titulo}” en ${NOMBRE_RED[t]}: ${h.resultados[t]?.error}`);
     }
   }
   if (errores.length) await avisarAdmin('⚠️ No se publicó en redes', errores.join('\n'), '/admin/redes');
@@ -219,8 +242,9 @@ export async function correrRedesAuto({ conCancionDelDia }: { conCancionDelDia: 
 
 // ── Panel ──
 export async function estadoPanel(): Promise<any> {
-  const [config, historial, cuenta, vinculo] = await Promise.all([leerConfig(), leerHistorial(), estadoCuenta(), estadoVinculo()]);
-  return { activo: config.activo, cuenta, vinculo, historial: historial.sort((a, b) => b.en - a.en).slice(0, 30) };
+  const [config, historial, cuenta] = await Promise.all([leerConfig(), leerHistorial(), estadoCuenta()]);
+  if (cuenta.connected) await revisarPendientes(historial);
+  return { activo: config.activo, cuenta, historial: historial.sort((a, b) => b.en - a.en).slice(0, 30) };
 }
 
 // Va aparte porque lee el catalogo: si tarda o falla, el panel se ve igual
@@ -231,7 +255,7 @@ export async function proximaDelDia(): Promise<Propuesta | null> {
 }
 
 export async function cambiarActivo(activo: boolean): Promise<void> {
-  if (activo && !(await tokenMeta())) throw new ErrorRedes('Primero conecta tu cuenta');
+  if (activo && !(await redesConectadas()).length) throw new ErrorRedes('Primero conecta tus redes');
   const antes = await leerConfig();
   // Al encender, los estrenos anteriores a hoy no se publican
   await dbGuardarDoc(CONFIG, { activo, desde: activo && !antes.activo ? diaLocal() : antes.desde });
@@ -239,10 +263,11 @@ export async function cambiarActivo(activo: boolean): Promise<void> {
 
 // Publica ya la cancion que se ve en la vista previa
 export async function publicarAhora(id: string): Promise<Publicacion> {
-  if (!(await tokenMeta())) throw new ErrorRedes('Primero conecta tu cuenta');
+  const targets = await redesConectadas();
+  if (!targets.length) throw new ErrorRedes('Primero conecta tus redes');
   const p = await proximaDelDia();
   if (!p || p.id !== id) throw new ErrorRedes('La canción cambió: recarga la página');
-  const pub = await publicar(p);
+  const pub = await publicar(p, targets);
   if (!pub) throw new ErrorRedes('Esa publicación ya se hizo');
   return pub;
 }
@@ -252,8 +277,8 @@ export async function reintentar(clave: string): Promise<Publicacion> {
   const pub = clave.startsWith(PREFIJO) ? await dbLeerDoc<Publicacion>(clave) : null;
   if (!pub) throw new ErrorRedes('No se encontró esa publicación');
   if (pub.estado === 'publicando') throw new ErrorRedes('Se está publicando o se cortó a medias: revisa tus redes antes de repetirla');
-  const faltan = REDES.filter(t => !pub.resultados[t]?.ok);
-  if (!faltan.length) throw new ErrorRedes('Ya está publicada en las dos redes');
+  const faltan = REDES.filter(t => pub.resultados[t] && !pub.resultados[t]!.ok);
+  if (!faltan.length) throw new ErrorRedes('Esa publicación ya salió');
   await dbGuardarDoc(clave, { ...pub, estado: 'publicando' });
   pub.resultados = { ...pub.resultados, ...(await enviar(pub, faltan)) };
   pub.estado = estadoDe(pub.resultados);
