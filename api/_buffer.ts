@@ -15,6 +15,7 @@ export interface Canal { id: string; red: Red; nombre: string; org: string; prob
 const DOC = 'redes/buffer';
 const SERVICIOS: Record<string, Red> = { instagram: 'ig', facebook: 'fb' };
 const CLAVE_MALA = 'Buffer ya no acepta la clave (venció o se borró). Crea otra en Buffer y pégala en el panel';
+const NINGUNA = 'no'; // red apagada desde el panel
 const ESPERA_MS = 45000;
 const dormir = (ms: number) => new Promise(r => setTimeout(r, ms));
 const txt = (v: unknown) => JSON.stringify(String(v)); // texto dentro de una consulta GraphQL
@@ -67,17 +68,19 @@ async function leerCanales(clave: string): Promise<Canal[]> {
   const listas = await Promise.all(orgs.map(async o => {
     const d = await pedir(clave, `{ channels(input: { organizationId: ${txt(o.id)} }) { id name displayName service isDisconnected isLocked } }`);
     return (d.channels || []).filter((c: any) => SERVICIOS[c.service]).map((c: any): Canal => ({
-      id: String(c.id), red: SERVICIOS[c.service], org: String(o.id), nombre: String(c.displayName || c.name || ''),
+      id: String(c.id), red: SERVICIOS[c.service], org: String(o.id), // En Instagram, el usuario: el nombre visible puede ser igual en dos cuentas
+      nombre: String((c.service === 'instagram' ? c.name : c.displayName) || c.name || ''),
       problema: c.isDisconnected ? 'Buffer perdió la conexión: vuelve a conectarla en Buffer' : c.isLocked ? 'bloqueada en Buffer por el límite de 3 cuentas' : '',
     }));
   }));
   return listas.flat();
 }
 
-// La que se eligio en el panel; si no, la de Diosmasgym; si no, la unica que haya. Con duda, ninguna
+// La que se eligio en el panel; si no, la que se llama Diosmasgym. Con otro nombre (p. ej. dios_masgym) no se publica hasta elegirla
 export function elegirCanal(canales: Canal[], red: Red, elegido = ''): Canal | undefined {
+  if (elegido === NINGUNA) return undefined;
   const suyos = canales.filter(c => c.red === red);
-  return suyos.find(c => c.id === elegido) || suyos.find(c => /dios[\s_.]*mas[\s_.]*gym/i.test(c.nombre)) || (suyos.length === 1 ? suyos[0] : undefined);
+  return suyos.find(c => c.id === elegido) || suyos.find(c => /^dios\s*mas\s*gym$/i.test(c.nombre.trim()));
 }
 
 async function leerCuentas(): Promise<{ clave: string; canales: Canal[]; cuentas: Partial<Record<Red, Canal>> }> {
@@ -113,8 +116,9 @@ export async function guardarClave(valor: string): Promise<void> {
   catch (e: any) { throw new ErrorRedes(e?.message === CLAVE_MALA ? 'Buffer no aceptó esa clave. Cópiala otra vez completa' : e?.message || 'Buffer no respondió'); }
   await guardar({ clave, elegidos: (await leer()).elegidos });
 }
-export async function elegirCuenta(id: string): Promise<void> {
+export async function elegirCuenta(red: string, id: string): Promise<void> {
   const g = await leer();
+  if (!id && (red === 'ig' || red === 'fb')) return guardar({ ...g, elegidos: { ...g.elegidos, [red]: NINGUNA } });
   const canal = g.clave ? (await leerCanales(g.clave)).find(c => c.id === id) : undefined;
   if (!canal) throw new ErrorRedes('Esa cuenta ya no está en Buffer');
   await guardar({ ...g, elegidos: { ...g.elegidos, [canal.red]: id } });

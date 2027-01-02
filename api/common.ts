@@ -3536,7 +3536,7 @@ export default async function handler(
       }
       if (['clave', 'cuenta', 'desvincular'].includes(body?.op)) {
         if (body.op === 'clave') await guardarClave(String(body?.clave || ''));
-        else if (body.op === 'cuenta') await elegirCuenta(String(body?.cuenta || ''));
+        else if (body.op === 'cuenta') await elegirCuenta(String(body?.red || ''), String(body?.cuenta || ''));
         else await desvincular();
         return res.status(200).json(await estadoPanel());
       }

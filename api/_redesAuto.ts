@@ -209,7 +209,7 @@ export async function correrRedesAuto({ conCancionDelDia }: { conCancionDelDia: 
   let targets: Red[] = [];
   try {
     targets = await redesConectadas();
-    if (!targets.length) throw new Error('Buffer no tiene conectado ni Instagram ni Facebook');
+    if (!targets.length) throw new Error('No hay ninguna red elegida para publicar');
   } catch (e: any) {
     await avisarAdmin('⚠️ No se publicó en redes', e?.message || 'Buffer no respondió', '/admin/redes');
     return { activo: true, publicadas: [], errores: [e?.message] };

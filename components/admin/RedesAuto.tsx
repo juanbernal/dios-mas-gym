@@ -104,7 +104,7 @@ const RedesAuto: React.FC = () => {
               <div>
                 <h2 className="font-bold">{estado.activo ? 'Encendido' : 'Apagado'}</h2>
                 <p className="text-sm text-white/60 mt-1">
-                  {!hayCuenta && !estado.activo ? 'Conecta tus redes para poder encenderlo.'
+                  {!hayCuenta && !estado.activo ? 'Conecta y elige al menos una red para poder encenderlo.'
                     : estado.activo ? 'Publica entre 9 y 10 AM. Si sale un estreno en la tarde, entre 6 y 7 PM.'
                     : 'No se publica nada hasta que lo enciendas.'}
                 </p>
@@ -129,13 +129,13 @@ const RedesAuto: React.FC = () => {
                     return (
                       <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                         <span className="w-28 shrink-0 font-bold"><i className={`${r.icono} mr-2`}></i>{r.nombre}</span>
-                        {suyos.length > 1 ? (
-                          <select aria-label={`Cuenta de ${r.nombre}`} value={actual?.id || ''} disabled={!!ocupado} onChange={e => { const cuenta = e.target.value; hacer('cuenta', async () => setEstado(await pedir({ op: 'cuenta', cuenta }))); }}
+                        {suyos.length > 0 ? (
+                          <select aria-label={`Cuenta de ${r.nombre}`} value={actual?.id || ''} disabled={!!ocupado} onChange={e => { const cuenta = e.target.value; hacer('cuenta', async () => setEstado(await pedir({ op: 'cuenta', red: r.id, cuenta }))); }}
                             className="min-w-0 rounded-xl border border-white/15 bg-[#0f111a] px-3 py-2 text-sm">
-                            {!actual && <option value="">Elige una cuenta</option>}
+                            <option value="">No publicar aquí</option>
                             {suyos.map(x => <option key={x.id} value={x.id}>{x.nombre}</option>)}
                           </select>
-                        ) : <span className={`min-w-0 break-words ${actual && !actual.problema ? 'text-green-400' : 'text-amber-300'}`}>{actual ? actual.nombre : 'Falta conectarla en Buffer'}</span>}
+                        ) : <span className="min-w-0 text-amber-300">Falta conectarla en Buffer</span>}
                         {actual?.problema && <span className="text-amber-300">{actual.problema}</span>}
                       </li>
                     );
