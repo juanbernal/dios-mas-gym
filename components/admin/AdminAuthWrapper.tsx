@@ -330,7 +330,8 @@ const AdminAuthWrapper: React.FC<{ children: React.ReactNode }> = ({ children })
   }
 
   // Botón fijo para volver al panel desde cualquier sección (algunas no traían el suyo o quedaba oculto)
-  const isDashboard = location.pathname.replace(/\/+$/, '') === '/admin';
+  // Redes en Automático ya trae el suyo arriba y este tapaba el texto en el celular
+  const isDashboard = ['/admin', '/admin/redes'].includes(location.pathname.replace(/\/+$/, ''));
   return (
     <>
       {children}

@@ -76,7 +76,7 @@ const Footer: React.FC = () => {
         </div>
 
         <div className="mt-16 pt-7 border-t border-[#ffecc8]/[0.08] flex flex-col md:flex-row items-center justify-between gap-3 text-[11px] uppercase tracking-[0.2em] text-white/35" style={{ fontFamily: 'var(--font-bold)' }}>
-          <p>© {new Date().getFullYear()} Diosmasgym · Todos los derechos reservados</p>
+          <p>© {new Date().getFullYear()} Diosmasgym · Todos los derechos reservados · <a href="/privacidad" className="underline hover:text-white">Privacidad</a></p>
           <p className="text-[#f2b33d]/60">✝ Puro Señor Jesucristo compa ✝</p>
         </div>
       </div>

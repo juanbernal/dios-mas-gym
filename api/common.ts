@@ -8,8 +8,9 @@ import { requestHasAdminSession, verifyGoogleIdToken, startAdminSession, endAdmi
 import { get as blobGet, put as blobPut, list as blobList, del as blobDel } from '@vercel/blob';
 import { waitUntil } from '@vercel/functions';
 import { avisarAdmin } from './_avisos.js';
-import { alojarImagen, estadoCuentas, publicarEnMeta, tokenDe, type Cuenta, type Red, type Resultados } from './_meta.js';
-import { ErrorRedes, cambiarActivo, estadoPanel, publicarAhora, reintentar } from './_redesAuto.js';
+import { alojarImagen, estadoCuenta, publicarEnMeta, tokenMeta, type Red, type Resultados } from './_meta.js';
+import { cambiarActivo, estadoPanel, proximaDelDia, publicarAhora, reintentar } from './_redesAuto.js';
+import { ErrorRedes, elegirPagina, desvincular, guardarApp, terminarConexion, urlConexion } from './_metaVincular.js';
 import { describirCambio, registrarAlResponder } from './_registro.js';
 import {
   dbActiva, dbLeerDoc, dbGuardarDoc, dbEstado,
@@ -3487,23 +3488,19 @@ export default async function handler(
 
   // -------------------------------------------------------------
   // ACTION: SOCIAL PUBLISH (Instagram + pagina de Facebook via Meta Graph API)
-  // Variables: META_PAGE_TOKEN (Diosmasgym) y META_PAGE_TOKEN_JUAN614 (opcional).
-  // Es un token de PAGINA (no caduca si sale de un token de usuario de larga duracion)
-  // con permisos pages_manage_posts, pages_read_engagement, instagram_basic e instagram_content_publish.
   // -------------------------------------------------------------
   if (action === 'social-publish') {
     if (!verifyAdminPassword(req)) return res.status(401).json({ error: 'No autorizado' });
     res.setHeader('Cache-Control', 'no-store');
-    // GET: que cuentas estan conectadas (para pintar los botones)
+    // GET: si la cuenta esta conectada (para pintar los botones)
     if (req.method === 'GET') {
-      return res.status(200).json(await estadoCuentas());
+      return res.status(200).json(await estadoCuenta());
     }
 
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method Not Allowed' });
     let body: any = req.body;
     if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
-    const account: Cuenta = body?.account === 'juan614' ? 'juan614' : 'diosmasgym';
-    if (!tokenDe(account)) return res.status(501).json({ error: `Falta configurar ${account === 'juan614' ? 'META_PAGE_TOKEN_JUAN614' : 'META_PAGE_TOKEN'} en Vercel` });
+    if (!(await tokenMeta())) return res.status(501).json({ error: 'Vincula tu cuenta en Admin > Redes en Automático' });
     const caption = String(body?.caption || '').slice(0, 2200);
     const targets: string[] = Array.isArray(body?.targets) ? body.targets.filter((t: any) => t === 'ig' || t === 'fb') : ['ig', 'fb'];
     if (targets.length === 0) return res.status(400).json({ error: 'Sin redes seleccionadas' });
@@ -3515,18 +3512,18 @@ export default async function handler(
       if (!b64) return res.status(400).json({ error: 'Falta la imagen' });
       const buffer = Buffer.from(b64, 'base64');
       if (buffer.length > 8 * 1024 * 1024) return res.status(413).json({ error: 'Imagen demasiado pesada (máx. 8 MB)' });
-      imageUrl = (await alojarImagen(buffer, account)).url;
+      imageUrl = (await alojarImagen(buffer)).url;
       if (!imageUrl) return res.status(500).json({ error: 'No se pudo alojar la imagen (Blob público o IMGBB_API_KEY)' });
     } catch (e: any) {
       return res.status(500).json({ error: 'Error al subir la imagen', details: e.message });
     }
 
     let results: Resultados;
-    try { results = await publicarEnMeta(account, { imageUrl, caption, targets: targets as Red[] }); }
+    try { results = await publicarEnMeta({ imageUrl, caption, targets: targets as Red[] }); }
     catch (e: any) { return res.status(401).json({ error: `Token de Meta inválido o vencido: ${e.message}` }); }
 
     const anyOk = Object.values(results).some(r => r.ok);
-    return res.status(anyOk ? 200 : 502).json({ account, imageUrl, results });
+    return res.status(anyOk ? 200 : 502).json({ imageUrl, results });
   }
 
   // -------------------------------------------------------------
@@ -3538,16 +3535,23 @@ export default async function handler(
     res.setHeader('Cache-Control', 'no-store');
     if (!dbActiva()) return res.status(501).json({ error: 'La base de datos no está conectada' });
     try {
-      if (req.method === 'GET') return res.status(200).json(await estadoPanel());
+      if (req.method === 'GET') return res.status(200).json(req.query.ver === 'proximas' ? { proxima: await proximaDelDia() } : await estadoPanel());
       if (req.method !== 'POST') return res.status(405).json({ error: 'Method Not Allowed' });
       let body: any = req.body;
       if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
-      const cuenta: Cuenta = body?.cuenta === 'juan614' ? 'juan614' : 'diosmasgym';
       if (body?.op === 'activar' || body?.op === 'desactivar') {
         await cambiarActivo(body.op === 'activar');
         return res.status(200).json(await estadoPanel());
       }
-      if (body?.op === 'publicar') return res.status(200).json({ publicacion: await publicarAhora(cuenta, String(body?.id || '')) });
+      if (body?.op === 'conectar') return res.status(200).json({ url: await urlConexion() });
+      if (['app', 'terminar', 'pagina', 'desvincular'].includes(body?.op)) {
+        if (body.op === 'app') await guardarApp(String(body?.appId || ''), String(body?.secreto || ''));
+        else if (body.op === 'terminar') await terminarConexion(String(body?.code || ''), String(body?.state || ''));
+        else if (body.op === 'pagina') await elegirPagina(String(body?.pagina || ''));
+        else await desvincular();
+        return res.status(200).json(await estadoPanel());
+      }
+      if (body?.op === 'publicar') return res.status(200).json({ publicacion: await publicarAhora(String(body?.id || '')) });
       if (body?.op === 'reintentar') return res.status(200).json({ publicacion: await reintentar(String(body?.clave || '')) });
       return res.status(400).json({ error: 'Operación desconocida' });
     } catch (e: any) {
@@ -3861,6 +3865,13 @@ ${sections}
         canonical: `${BASE}/testimonios`,
         image: `${BASE}/api/og-image?type=pagina&k=Testimonios&t=Lo%20que%20Dios&t2=ha%20hecho&s=Historias%20reales%20de%20fe%2C%20disciplina%20y%20vida%20diaria.&v=4`,
         imageAlt: 'Testimonios Diosmasgym',
+      },
+      '/privacidad': {
+        title: 'Privacidad | Diosmasgym',
+        description: 'Qué datos usa diosmasgym.com y cómo pedir que los borremos.',
+        canonical: `${BASE}/privacidad`,
+        image: `${BASE}/api/og-image?v=4`,
+        imageAlt: 'Diosmasgym',
       },
     };
     // /letras, /letra y /lyrics muestran el mismo buscador

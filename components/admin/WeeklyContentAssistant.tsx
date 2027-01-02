@@ -182,7 +182,7 @@ const WeeklyContentAssistant: React.FC<{ catalog: MusicItem[] }> = ({ catalog = 
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     // PUBLICACION DIRECTA (Meta Graph API desde el servidor)
-    const [metaAccounts, setMetaAccounts] = useState<Record<string, MetaAccount>>({});
+    const [meta, setMeta] = useState<MetaAccount | null>(null);
     const [directPublishing, setDirectPublishing] = useState(false);
     const [directResults, setDirectResults] = useState<Partial<Record<Platform, DirectResult>>>({});
 
@@ -515,15 +515,13 @@ const WeeklyContentAssistant: React.FC<{ catalog: MusicItem[] }> = ({ catalog = 
 
     useEffect(() => {
         fetch('/api/common?action=social-publish', { headers: adminHeaders() })
-            .then(r => (r.ok ? r.json() : {}))
-            .then(data => setMetaAccounts(data || {}))
+            .then(r => (r.ok ? r.json() : null))
+            .then(setMeta)
             .catch(() => { /* sin conexion directa: queda el modo manual */ });
     }, []);
 
     useEffect(() => { setDirectResults({}); }, [songKey]);
 
-    const metaKey = suggestion?.song?.artist?.toLowerCase().includes('juan') ? 'juan614' : 'diosmasgym';
-    const meta = metaAccounts[metaKey];
     const directReady = !!meta?.connected;
 
     const publishDirect = async (targets: ('ig' | 'fb')[]) => {
@@ -536,7 +534,7 @@ const WeeklyContentAssistant: React.FC<{ catalog: MusicItem[] }> = ({ catalog = 
             const res = await fetch('/api/common?action=social-publish', {
                 method: 'POST',
                 headers: adminHeaders({ 'Content-Type': 'application/json' }),
-                body: JSON.stringify({ account: metaKey, targets, caption: getPostText('ig'), imageBase64 })
+                body: JSON.stringify({ targets, caption: getPostText('ig'), imageBase64 })
             });
             const data = await res.json().catch(() => ({}));
             if (!data?.results) throw new Error(data?.error || `Error ${res.status}`);
@@ -969,7 +967,7 @@ const WeeklyContentAssistant: React.FC<{ catalog: MusicItem[] }> = ({ catalog = 
                         ) : (
                             <p className="text-[9px] text-white/30 leading-relaxed border border-white/5 rounded-xl p-2.5">
                                 <i className="fas fa-plug mr-1"></i>
-                                {meta?.error ? `Conexión con Meta falló: ${meta.error}` : 'Instagram y Facebook aún no están conectados para publicar directo (falta el token de Meta en Vercel).'}
+                                {meta?.error ? `Conexión con Meta falló: ${meta.error}` : 'Instagram y Facebook aún no están conectados para publicar directo (vincúlalos en Redes en Automático).'}
                             </p>
                         )}
 
