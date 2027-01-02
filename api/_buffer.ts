@@ -193,14 +193,14 @@ export async function consultarPost(id: string): Promise<Resultado | null> {
 }
 
 // Los fallos de cada red van en el resultado. Las dos salen a la vez para no tardar el doble
-export async function publicarEnRedes(p: { jpg: Buffer; captions: Record<Red, string>; targets: Red[] }): Promise<Resultados> {
+export async function publicarEnRedes(p: { jpg: Buffer; caption: string; targets: Red[] }): Promise<Resultados> {
   const { clave, cuentas } = await leerCuentas();
   if (!clave) throw new ErrorRedes('Conecta Buffer en Admin > Redes en Automático');
   return Object.fromEntries(await Promise.all(p.targets.map(async (red): Promise<[Red, Resultado]> => {
     try {
       const canal = cuentas[red];
       if (!canal) throw new ErrorRedes(`Falta conectar ${red === 'ig' ? 'Instagram' : 'Facebook'} en Buffer`);
-      return [red, await publicarEn(clave, canal, p.jpg, p.captions[red])];
+      return [red, await publicarEn(clave, canal, p.jpg, p.caption)];
     } catch (e: any) { return [red, { ok: false, error: e?.message || 'Error' }]; }
   })));
 }
