@@ -1,11 +1,13 @@
 import { dbActiva, dbApartarDoc, dbGuardarDoc, dbLeerDoc, dbLeerLanzamientos, dbLeerLetras, dbListarDocs } from './_db.js';
 import { avisarAdmin } from './_avisos.js';
 import { parseCatalogCSV } from './_catalogo.js';
+import { VERSICULOS_PREDEFINIDOS } from './_municionFe.js';
+import { citaNormal } from './_citas.js';
 import { consultarPost, ErrorRedes, estadoCuenta, hayClave, NOMBRE_RED, publicarEnRedes, REDES, redesConectadas, type Red, type Resultados } from './_buffer.js';
 
 // ── Publicacion automatica en Instagram, Facebook y TikTok ──
 // Sale por Buffer (api/_buffer.ts). Los dos artistas salen en la misma cuenta. Cada estreno se publica una vez; los dias sin estreno
-// sale una cancion del catalogo, un dia de cada artista.
+// sale un dia una cancion del catalogo (se turnan los artistas) y al siguiente un versiculo de Munición de Fe.
 // Antes de publicar se aparta la clave en la base de datos: si el cron corre dos veces o la funcion
 // se corta a medias, no se repite. Sin base de datos no se publica nada, por lo mismo.
 const BASE = 'https://www.diosmasgym.com';
@@ -18,7 +20,7 @@ const DIA_MS = 86400000;
 
 type Artista = 'diosmasgym' | 'juan614';
 interface Config { activo: boolean; desde: string }
-interface Propuesta { clave: string; tipo: 'estreno' | 'dia'; id: string; titulo: string; artista: string; caption: string; album?: boolean; imagen: string }
+interface Propuesta { clave: string; tipo: 'estreno' | 'dia' | 'versiculo'; id: string; titulo: string; artista: string; caption: string; album?: boolean; imagen: string }
 export interface Publicacion extends Propuesta { dia: string; en: number; estado: 'publicando' | 'listo' | 'parcial' | 'fallo'; resultados: Resultados }
 
 // Chihuahua: UTC-6 todo el año
@@ -35,12 +37,18 @@ export function limpiarTitulo(s: string): string {
   return /^¿[^?]*_$/.test(t) ? `${t.slice(0, -1)}?` : t;
 }
 
-// Los diseños se van turnando por dia (api/_postEstilos.ts). El artista tambien se turna cada dia:
-// el brinco de cada vuelta evita que a cada uno le toquen siempre los mismos
-const ESTILOS = ['oro', 'cine', 'neon', 'revista', 'vinilo', 'cartel'];
+const numeroDia = (dia: string): number => Math.round(Date.parse(dia) / DIA_MS);
+// Un dia cancion y otro versiculo: cada uno lleva su propia cuenta
+export const tocaVersiculo = (dia: string): boolean => numeroDia(dia) % 2 === 1;
+const vuelta = (dia: string): number => Math.floor(numeroDia(dia) / 2);
+
+// Diseños del panel (api/_postEstilos.ts) por turnos: portada, Studio PRO y SmartLink. Studio PRO cambia de look
+// cada vez; el brinco de cada vuelta evita que a cada artista le toquen siempre los mismos
+const LOOKS = ['gold', 'crimson', 'cyber', 'platinum', 'toxic', 'limpio'];
 export function estiloDelDia(dia: string, extra = 0): string {
-  const n = Math.round(Date.parse(dia) / DIA_MS);
-  return ESTILOS[(n + Math.floor(n / ESTILOS.length) + extra) % ESTILOS.length];
+  const n = vuelta(dia) + extra;
+  const k = Math.floor(n / 3);
+  return ['oro', LOOKS[(k + Math.floor(k / LOOKS.length)) % LOOKS.length], 'smartlink'][n % 3];
 }
 const urlImagen = (k: string, titulo: string, artista: string, portada: string, estilo: string): string =>
   `${BASE}/api/og-image?${new URLSearchParams({ type: 'post', estilo, k, title: titulo, artist: artista, cover: portada })}`;
@@ -204,8 +212,28 @@ export function cancionDelDia(quien: Artista, catalogo: any[], historial: Public
   };
 }
 
-// Un dia cada artista
-export const artistaDelDia = (dia: string): Artista => (Math.round(Date.parse(dia) / DIA_MS) % 2 ? 'juan614' : 'diosmasgym');
+// ── Versiculo del dia ──
+const FONDOS = ['diosmasgym', 'sangre', 'juan614', 'abismo', 'dual', 'oro_imperial', 'bosque', 'neon_cyber', 'metal'];
+const TEXTOS_VERSICULO = [
+  'Guárdalo para cuando te falten fuerzas.',
+  'Mándaselo a quien lo necesite hoy.',
+  'Léelo otra vez, despacio, antes de empezar tu día.',
+  'Escribe “Amén” si lo crees.',
+];
+// Se recorren todos antes de repetir alguno
+export function versiculoDelDia(dia: string): Propuesta {
+  const n = vuelta(dia);
+  const v = VERSICULOS_PREDEFINIDOS[(n * 7) % VERSICULOS_PREDEFINIDOS.length];
+  const cita = citaNormal(v.cita);
+  return {
+    clave: `${PREFIJO}d/${dia}`, tipo: 'versiculo', id: `v-${llano(cita)}`, titulo: cita, artista: 'Munición de Fe',
+    caption: `📖 “${v.versiculo}”\n${cita}\n\n🙏 ${TEXTOS_VERSICULO[n % TEXTOS_VERSICULO.length]}\n\n👉 ${BASE}\n\n#versiculodeldia #palabradedios #fe #diosmasgym #juan614`,
+    imagen: `${BASE}/api/og-image?${new URLSearchParams({ type: 'versiculo', fondo: FONDOS[n % FONDOS.length], cita: v.cita, texto: v.versiculo })}`,
+  };
+}
+
+// Se turnan en cada dia de cancion
+export const artistaDelDia = (dia: string): Artista => (vuelta(dia) % 2 ? 'juan614' : 'diosmasgym');
 
 const leerConfig = async (): Promise<Config> => ({ activo: false, desde: '', ...((await dbLeerDoc<Config>(CONFIG)) || {}) });
 const leerHistorial = (): Promise<Publicacion[]> => dbListarDocs<Publicacion>(PREFIJO);
@@ -233,7 +261,8 @@ async function leerCatalogo(quien: Artista): Promise<any[]> {
 }
 
 // Si al artista del dia no le quedan canciones se usa el otro
-async function elegirCancion(historial: Publicacion[], dia: string): Promise<Propuesta | null> {
+async function elegirDelDia(historial: Publicacion[], dia: string): Promise<Propuesta | null> {
+  if (tocaVersiculo(dia)) return versiculoDelDia(dia);
   const usadas = await leerUsadas();
   const primero = artistaDelDia(dia);
   for (const quien of [primero, primero === 'juan614' ? 'diosmasgym' : 'juan614'] as Artista[]) {
@@ -316,10 +345,10 @@ export async function correrRedesAuto({ conCancionDelDia }: { conCancionDelDia: 
     try {
       // Se vuelve a leer: otra corrida pudo apartar un estreno de hoy mientras tanto
       const actual = await leerHistorial();
-      const p = actual.some(h => h.dia === hoy) ? null : await elegirCancion(actual, hoy);
+      const p = actual.some(h => h.dia === hoy) ? null : await elegirDelDia(actual, hoy);
       const pub = p && await publicar(p, targets);
       if (pub) hechas.push(pub);
-    } catch (e: any) { errores.push(`Canción del día: ${e?.message}`); }
+    } catch (e: any) { errores.push(`Publicación del día: ${e?.message}`); }
   }
 
   for (const h of hechas) {
@@ -342,7 +371,7 @@ export async function estadoPanel(): Promise<any> {
 export async function proximaDelDia(): Promise<Propuesta | null> {
   const historial = await leerHistorial();
   const hoy = diaLocal();
-  return elegirCancion(historial, historial.some(h => h.dia === hoy) ? diaLocal(Date.now() + DIA_MS) : hoy);
+  return elegirDelDia(historial, historial.some(h => h.dia === hoy) ? diaLocal(Date.now() + DIA_MS) : hoy);
 }
 
 export async function cambiarActivo(activo: boolean): Promise<void> {
@@ -352,12 +381,12 @@ export async function cambiarActivo(activo: boolean): Promise<void> {
   await dbGuardarDoc(CONFIG, { activo, desde: activo && !antes.activo ? diaLocal() : antes.desde });
 }
 
-// Publica ya la cancion que se ve en la vista previa
+// Publica ya lo que se ve en la vista previa
 export async function publicarAhora(id: string): Promise<Publicacion> {
   const targets = await redesConectadas();
   if (!targets.length) throw new ErrorRedes('Primero conecta tus redes');
   const p = await proximaDelDia();
-  if (!p || p.id !== id) throw new ErrorRedes('La canción cambió: recarga la página');
+  if (!p || p.id !== id) throw new ErrorRedes('La publicación cambió: recarga la página');
   const pub = await publicar(p, targets);
   if (!pub) throw new ErrorRedes('Esa publicación ya se hizo');
   return pub;
@@ -379,5 +408,5 @@ export async function reintentar(clave: string): Promise<Publicacion> {
 
 // Como se veria la publicacion de otro dia. No se publica ni se aparta
 export async function muestra(dias: number): Promise<Propuesta | null> {
-  return elegirCancion(await leerHistorial(), diaLocal(Date.now() + Math.min(Math.max(1, dias), 30) * DIA_MS));
+  return elegirDelDia(await leerHistorial(), diaLocal(Date.now() + Math.min(Math.max(1, dias), 30) * DIA_MS));
 }

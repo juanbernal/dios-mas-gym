@@ -4,7 +4,7 @@ import { Buffer } from 'node:buffer';
 import { decode as decodePng } from 'fast-png';
 // @ts-ignore - jpeg-js no trae tipos
 import encodeJpeg from 'jpeg-js/lib/encoder.js';
-import { ESTILOS } from './_postEstilos.js';
+import { ESTILOS, versiculoImage } from './_postEstilos.js';
 
 export const config = {
   runtime: 'edge',
@@ -128,10 +128,18 @@ const FUENTES = [
   { name: 'Anton', weight: 400, archivo: 'Anton-Regular.ttf', respaldo: `${GSTATIC}/anton/v27/1Ptgg87LROyAm0K0.ttf` },
   { name: 'Inter', weight: 600, archivo: 'Inter-SemiBold.ttf', respaldo: `${GSTATIC}/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYMZg.ttf` },
   { name: 'Inter', weight: 800, archivo: 'Inter-ExtraBold.ttf', respaldo: `${GSTATIC}/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuDyYMZg.ttf` },
-] as const;
+];
+// Solo para las publicaciones automáticas (type=post y type=versiculo)
+const FUENTES_POST = [
+  { name: 'Anton Inclinada', weight: 400, archivo: 'Anton-Inclinada.ttf', respaldo: '' },
+  { name: 'Bebas Neue', weight: 400, archivo: 'BebasNeue-Regular.ttf', respaldo: '' },
+  { name: 'DM Serif', weight: 400, archivo: 'DMSerifDisplay-Regular.ttf', respaldo: '' },
+  { name: 'DM Serif Italic', weight: 400, archivo: 'DMSerifDisplay-Italic.ttf', respaldo: '' },
+  { name: 'Space Grotesk', weight: 800, archivo: 'SpaceGrotesk-Bold.ttf', respaldo: '' },
+];
 
 type Fuente = { name: string; data: ArrayBuffer; weight: 400 | 600 | 800; style: 'normal' };
-let fuentesPromesa: Promise<Fuente[]> | null = null;
+const fuentesPromesas = new Map<typeof FUENTES, Promise<Fuente[]>>();
 
 async function bajarFuente(urls: string[]): Promise<ArrayBuffer | null> {
   for (const u of urls) {
@@ -143,18 +151,22 @@ async function bajarFuente(urls: string[]): Promise<ArrayBuffer | null> {
   return null;
 }
 
-function cargarFuentes(): Promise<Fuente[]> {
-  fuentesPromesa ??= (async () => {
-    const datos = await Promise.all(FUENTES.map(f => bajarFuente([`${BASE}/fonts/${f.archivo}`, f.respaldo])));
-    const listas = FUENTES.flatMap((f, i) => datos[i] ? [{ name: f.name, data: datos[i]!, weight: f.weight, style: 'normal' as const }] : []);
-    if (listas.length < FUENTES.length) fuentesPromesa = null; // reintentar en la siguiente peticion
-    return listas;
-  })();
-  return fuentesPromesa;
+function cargarFuentes(lista: typeof FUENTES): Promise<Fuente[]> {
+  let promesa = fuentesPromesas.get(lista);
+  if (!promesa) {
+    promesa = (async () => {
+      const datos = await Promise.all(lista.map(f => bajarFuente([`${BASE}/fonts/${f.archivo}`, f.respaldo].filter(Boolean))));
+      const listas = lista.flatMap((f, i) => datos[i] ? [{ name: f.name, data: datos[i]!, weight: f.weight as Fuente['weight'], style: 'normal' as const }] : []);
+      if (listas.length < lista.length) fuentesPromesas.delete(lista); // reintentar en la siguiente peticion
+      return listas;
+    })();
+    fuentesPromesas.set(lista, promesa);
+  }
+  return promesa;
 }
 
-async function render(el: React.ReactElement, width = 1200, height = 630): Promise<Uint8Array> {
-  const fonts = await cargarFuentes();
+async function render(el: React.ReactElement, width = 1200, height = 630, extra?: typeof FUENTES): Promise<Uint8Array> {
+  const fonts = (await Promise.all([FUENTES, ...(extra ? [extra] : [])].map(cargarFuentes))).flat();
   const png = new ImageResponse(el, { width, height, fonts: fonts.length ? fonts : undefined });
   return pngToJpeg(await png.arrayBuffer());
 }
@@ -387,6 +399,11 @@ export default async function handler(req: Request) {
         'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800');
     }
 
+    if (type === 'versiculo') {
+      return jpegResp(await render(versiculoImage(q('texto', 400), q('cita', 40), q('fondo', 20)), 1080, 1350, FUENTES_POST),
+        'public, max-age=86400, s-maxage=604800');
+    }
+
     const title = q('title', 80);
     // Sin cancion (portada del sitio y secciones): tarjeta de marca
     if (type === 'pagina' || (!title && !searchParams.get('cover'))) {
@@ -403,7 +420,7 @@ export default async function handler(req: Request) {
     if (type === 'post') {
       const d = { titulo: title || 'Diosmasgym', artista: /juan/i.test(artist) ? 'Juan 614' : artist, portada: cover, etiqueta: q('k', 30) || 'Escúchala hoy' };
       const estilo = ESTILOS[q('estilo', 20)];
-      return jpegResp(await render(estilo ? estilo(d) : postImage(d.titulo, d.artista, cover, d.etiqueta), 1080, 1350),
+      return jpegResp(await render(estilo ? estilo(d) : postImage(d.titulo, d.artista, cover, d.etiqueta), 1080, 1350, estilo && FUENTES_POST),
         'public, max-age=86400, s-maxage=604800');
     }
     return jpegResp(await render(cancionImage(title || 'Diosmasgym', artist, cover, type || 'song')),
