@@ -8,7 +8,7 @@ import { syncFetch } from '../../services/adminSync';
 type Red = 'ig' | 'fb' | 'tt';
 interface Cuenta { clave: boolean; connected: boolean; error?: string; redes: Red[]; elegidos: Record<Red, string>; canales: { id: string; red: Red; nombre: string; problema: string }[] }
 interface Propuesta { clave: string; id: string; titulo: string; artista: string; caption: string; imagen: string }
-interface Publicacion extends Propuesta { tipo: 'estreno' | 'dia'; en: number; estado: 'publicando' | 'listo' | 'parcial' | 'fallo'; resultados: Partial<Record<Red, { ok: boolean; url?: string; error?: string; pendiente?: boolean }>> }
+interface Publicacion extends Propuesta { tipo: 'estreno' | 'dia' | 'versiculo'; en: number; estado: 'publicando' | 'listo' | 'parcial' | 'fallo'; resultados: Partial<Record<Red, { ok: boolean; url?: string; error?: string; pendiente?: boolean }>> }
 interface Estado { activo: boolean; cuenta: Cuenta; historial: Publicacion[] }
 
 const REDES: { id: Red; nombre: string; icono: string }[] = [
@@ -95,7 +95,7 @@ const RedesAuto: React.FC = () => {
       <div className="max-w-3xl mx-auto">
         <button onClick={() => navigate('/admin')} className="text-xs text-white/50 hover:text-white mb-6"><i className="fas fa-arrow-left mr-2"></i>Panel</button>
         <h1 className="text-3xl font-black mb-2"><i className="fas fa-robot text-[#E1306C] mr-3"></i>Redes en automático</h1>
-        <p className="text-sm text-white/60 mb-8">Cada estreno se publica solo en las redes que elijas. Los días sin estreno sale una canción de tu catálogo, un día de Diosmasgym y otro de Juan 614.</p>
+        <p className="text-sm text-white/60 mb-8">Cada estreno se publica solo en las redes que elijas. Los días sin estreno sale un día una canción de tu catálogo y al siguiente un versículo de Munición de Fe.</p>
 
         {error && <p role="alert" className="mb-6 text-sm text-red-400">{error}</p>}
         {aviso && <p role="status" className="mb-6 text-sm text-green-400">{aviso}</p>}
@@ -176,7 +176,7 @@ const RedesAuto: React.FC = () => {
 
             <section className="rounded-2xl border border-white/10 bg-[#0f111a] p-5 mb-10">
               <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
-                <h2 className="text-lg font-black">{dias ? 'Ejemplo de otro día' : 'Próxima canción del día'}</h2>
+                <h2 className="text-lg font-black">{dias ? 'Ejemplo de otro día' : 'Próxima publicación del día'}</h2>
                 <button onClick={() => hacer('muestra', verOtro)} disabled={!!ocupado} className="text-sm underline text-white/60 disabled:opacity-40">{ocupado === 'muestra' ? 'Cargando…' : 'Ver otro ejemplo'}</button>
               </div>
               {proxima ? (
@@ -191,7 +191,7 @@ const RedesAuto: React.FC = () => {
                     )}
                   </div>
                 </div>
-              ) : <p className="text-sm text-white/60">{proxima === undefined ? 'Cargando…' : 'No se pudo cargar la canción. Recarga la página.'}</p>}
+              ) : <p className="text-sm text-white/60">{proxima === undefined ? 'Cargando…' : 'No se pudo cargar. Recarga la página.'}</p>}
             </section>
 
             <h2 className="text-lg font-black mb-3">Ya publicado</h2>
