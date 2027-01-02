@@ -1,9 +1,9 @@
 import { dbActiva, dbApartarDoc, dbGuardarDoc, dbLeerDoc, dbLeerLanzamientos, dbLeerLetras, dbListarDocs } from './_db.js';
 import { avisarAdmin } from './_avisos.js';
 import { parseCatalogCSV } from './_catalogo.js';
-import { consultarPost, ErrorRedes, estadoCuenta, hayClave, publicarEnRedes, redesConectadas, type Red, type Resultados } from './_buffer.js';
+import { consultarPost, ErrorRedes, estadoCuenta, hayClave, NOMBRE_RED, publicarEnRedes, REDES, redesConectadas, type Red, type Resultados } from './_buffer.js';
 
-// ── Publicacion automatica en Instagram y Facebook ──
+// ── Publicacion automatica en Instagram, Facebook y TikTok ──
 // Sale por Buffer (api/_buffer.ts). Los dos artistas salen en la misma cuenta. Cada estreno se publica una vez; los dias sin estreno
 // sale una cancion del catalogo, un dia de cada artista.
 // Antes de publicar se aparta la clave en la base de datos: si el cron corre dos veces o la funcion
@@ -14,8 +14,6 @@ const PREFIJO = 'redes/pub/';
 // Igual que el asistente del panel: lo anterior a la migracion a TooLost ya no esta en las plataformas
 const MIGRACION_INICIO = '2026-10-13';
 const DIAS_ESTRENO = 3; // un estreno que aparece tarde en YouTube todavia cuenta
-const REDES: Red[] = ['ig', 'fb'];
-const NOMBRE_RED: Record<Red, string> = { ig: 'Instagram', fb: 'Facebook' };
 const DIA_MS = 86400000;
 
 type Artista = 'diosmasgym' | 'juan614';
@@ -37,8 +35,15 @@ export function limpiarTitulo(s: string): string {
   return /^¿[^?]*_$/.test(t) ? `${t.slice(0, -1)}?` : t;
 }
 
-const urlImagen = (k: string, titulo: string, artista: string, portada: string): string =>
-  `${BASE}/api/og-image?${new URLSearchParams({ type: 'post', k, title: titulo, artist: artista, cover: portada })}`;
+// Los diseños se van turnando por dia (api/_postEstilos.ts). El artista tambien se turna cada dia:
+// el brinco de cada vuelta evita que a cada uno le toquen siempre los mismos
+const ESTILOS = ['oro', 'cine', 'neon', 'revista', 'vinilo', 'cartel'];
+export function estiloDelDia(dia: string, extra = 0): string {
+  const n = Math.round(Date.parse(dia) / DIA_MS);
+  return ESTILOS[(n + Math.floor(n / ESTILOS.length) + extra) % ESTILOS.length];
+}
+const urlImagen = (k: string, titulo: string, artista: string, portada: string, estilo: string): string =>
+  `${BASE}/api/og-image?${new URLSearchParams({ type: 'post', estilo, k, title: titulo, artist: artista, cover: portada })}`;
 
 // ── Mensaje sacado de la letra ──
 export function limpiarLetra(s: string): string {
@@ -147,7 +152,7 @@ function propuestaEstreno(l: any): Propuesta {
   return {
     clave: `${PREFIJO}e/${quien}/${llano(titulo) || id}`, tipo: 'estreno', id, titulo, artista, album: esAlbum || undefined,
     caption: `🔥 ¡Ya salió! ${esAlbum ? `El nuevo álbum “${titulo}”` : `“${titulo}”`} de ${artista}.\n\nEscúchal${esAlbum ? 'o' : 'a'} aquí:\n👉 ${enlace}\n\n${etiquetas(quien, true)}`,
-    imagen: urlImagen(esAlbum ? 'Álbum nuevo' : 'Estreno', titulo, artista, String(l.coverImageUrl || '')),
+    imagen: urlImagen(esAlbum ? 'Álbum nuevo' : 'Estreno', titulo, artista, String(l.coverImageUrl || ''), estiloDelDia(String(l.releaseDate), semilla(titulo) % 3)),
   };
 }
 
@@ -189,7 +194,7 @@ export function cancionDelDia(quien: Artista, catalogo: any[], historial: Public
   return {
     clave: `${PREFIJO}d/${dia}`, tipo: 'dia', id: c.id, titulo: c.titulo, artista,
     caption: `${TEXTOS_DIA[(n >>> 8) % TEXTOS_DIA.length](c.titulo, artista)}\n\nEscúchala aquí:\n👉 ${BASE}/link/${c.id}\n\n${etiquetas(quien, false)}`,
-    imagen: urlImagen('Escúchala hoy', c.titulo, artista, String(c.portada || '')),
+    imagen: urlImagen('Escúchala hoy', c.titulo, artista, String(c.portada || ''), estiloDelDia(dia)),
   };
 }
 
@@ -238,7 +243,7 @@ async function enviar(p: Propuesta, targets: Red[]): Promise<Resultados> {
     // Si falla, og-image manda al icono del sitio (PNG): eso no se publica
     const r = await pedirAlSitio(p.imagen, x => x.ok && (x.headers.get('content-type') || '').includes('jpeg'));
     if (!r) return fallo('No se pudo crear la imagen');
-    return await publicarEnRedes({ jpg: Buffer.from(await r.arrayBuffer()), caption: p.caption, targets });
+    return await publicarEnRedes({ jpg: Buffer.from(await r.arrayBuffer()), caption: p.caption, titulo: `${p.titulo} - ${p.artista}`, targets });
   } catch (e: any) {
     return fallo(e?.message || 'Error');
   }
@@ -366,10 +371,7 @@ export async function reintentar(clave: string): Promise<Publicacion> {
   return pub;
 }
 
-export async function textoDeMuestra(titulo: string, artista: string): Promise<string> {
-  const quien = artistaDe(artista);
-  return (await conMensaje({
-    clave: '', tipo: 'dia', id: '', titulo, artista: nombreDe(quien), imagen: '',
-    caption: `${TEXTOS_DIA[0](titulo, nombreDe(quien))}\n\n${etiquetas(quien, false)}`,
-  })).caption;
+// Como se veria la publicacion de otro dia. No se publica ni se aparta
+export async function muestra(dias: number): Promise<Propuesta | null> {
+  return elegirCancion(await leerHistorial(), diaLocal(Date.now() + Math.min(Math.max(1, dias), 30) * DIA_MS));
 }

@@ -522,7 +522,7 @@ const WeeklyContentAssistant: React.FC<{ catalog: MusicItem[] }> = ({ catalog = 
 
     useEffect(() => { setDirectResults({}); }, [songKey]);
 
-    const redesListas = meta?.redes || [];
+    const redesListas = (meta?.redes || []).filter(r => r === 'ig' || r === 'fb');
     const directReady = !!meta?.connected && redesListas.length > 0;
     const nombresRedes = (r: ('ig' | 'fb')[]) => r.map(t => (t === 'ig' ? 'Instagram' : 'Facebook')).join(' y ');
     const directDone = directReady && redesListas.every(t => directResults[t]?.ok);

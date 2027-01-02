@@ -9,7 +9,7 @@ import { get as blobGet, put as blobPut, list as blobList, del as blobDel } from
 import { waitUntil } from '@vercel/functions';
 import { avisarAdmin } from './_avisos.js';
 import { desvincular, elegirCuenta, ErrorRedes, estadoCuenta, guardarClave, hayClave, publicarEnRedes, type Red, type Resultados } from './_buffer.js';
-import { cambiarActivo, estadoPanel, proximaDelDia, textoDeMuestra, publicarAhora, reintentar } from './_redesAuto.js';
+import { cambiarActivo, estadoPanel, muestra, proximaDelDia, publicarAhora, reintentar } from './_redesAuto.js';
 import { describirCambio, registrarAlResponder } from './_registro.js';
 import {
   dbActiva, dbLeerDoc, dbGuardarDoc, dbEstado,
@@ -3526,8 +3526,7 @@ export default async function handler(
     res.setHeader('Cache-Control', 'no-store');
     if (!dbActiva()) return res.status(501).json({ error: 'La base de datos no está conectada' });
     try {
-      // Como quedaria el texto de una cancion, sin publicarla
-      if (req.method === 'GET' && req.query.ver === 'texto') return res.status(200).json({ texto: await textoDeMuestra(String(req.query.titulo || ''), String(req.query.artista || '')) });
+      if (req.method === 'GET' && req.query.ver === 'muestra') return res.status(200).json({ proxima: await muestra(Number(req.query.dias) || 1) });
       if (req.method === 'GET') return res.status(200).json(req.query.ver === 'proximas' ? { proxima: await proximaDelDia() } : await estadoPanel());
       if (req.method !== 'POST') return res.status(405).json({ error: 'Method Not Allowed' });
       let body: any = req.body;

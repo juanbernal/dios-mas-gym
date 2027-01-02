@@ -3,9 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { syncFetch } from '../../services/adminSync';
 
 // Redes en Automático: interruptor, vista previa e historial de lo que se publica solo en
-// Instagram y Facebook por medio de Buffer. Lo que publica vive en api/_redesAuto.ts y lo dispara el cron diario.
+// Instagram, Facebook y TikTok por medio de Buffer. Lo que publica vive en api/_redesAuto.ts y lo dispara el cron diario.
 
-type Red = 'ig' | 'fb';
+type Red = 'ig' | 'fb' | 'tt';
 interface Cuenta { clave: boolean; connected: boolean; error?: string; redes: Red[]; elegidos: Record<Red, string>; canales: { id: string; red: Red; nombre: string; problema: string }[] }
 interface Propuesta { clave: string; id: string; titulo: string; artista: string; caption: string; imagen: string }
 interface Publicacion extends Propuesta { tipo: 'estreno' | 'dia'; en: number; estado: 'publicando' | 'listo' | 'parcial' | 'fallo'; resultados: Partial<Record<Red, { ok: boolean; url?: string; error?: string; pendiente?: boolean }>> }
@@ -14,6 +14,7 @@ interface Estado { activo: boolean; cuenta: Cuenta; historial: Publicacion[] }
 const REDES: { id: Red; nombre: string; icono: string }[] = [
   { id: 'ig', nombre: 'Instagram', icono: 'fab fa-instagram' },
   { id: 'fb', nombre: 'Facebook', icono: 'fab fa-facebook-f' },
+  { id: 'tt', nombre: 'TikTok', icono: 'fab fa-tiktok' },
 ];
 const BOTON = 'rounded-xl bg-[#2c4bff] px-5 py-3 text-sm font-bold disabled:opacity-40';
 const CAMPO = 'mt-1 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-sm outline-none focus:border-[#6fa8ff]';
@@ -24,7 +25,7 @@ const Enlace: React.FC<{ href: string; children: React.ReactNode }> = ({ href, c
 
 const Pasos: React.FC = () => (
   <ol className="mt-4 list-decimal space-y-4 pl-5 text-sm text-white/80">
-    <li>Entra a <Enlace href="https://publish.buffer.com/settings/channels">tus cuentas en Buffer</Enlace> y conecta tu Instagram y tu Facebook. El plan gratis permite 3 cuentas en total. Tu Instagram tiene que ser cuenta <b>profesional</b>.</li>
+    <li>Entra a <Enlace href="https://publish.buffer.com/settings/channels">tus cuentas en Buffer</Enlace> y conecta tu Instagram, tu Facebook y tu TikTok. El plan gratis permite 3 cuentas en total. Tu Instagram tiene que ser cuenta <b>profesional</b>.</li>
     <li>Abre <Enlace href="https://publish.buffer.com/settings/api">la sección API de Buffer</Enlace>, entra a “Personal Access” y toca <b>New Key</b>.</li>
     <li>Ponle un nombre, por ejemplo “Diosmasgym”. Deja marcados todos los permisos y elige que dure <b>1 año</b>.</li>
     <li>Toca <b>Generate API Key</b>, luego <b>Copy key</b>, y pégala aquí abajo.</li>
@@ -38,6 +39,7 @@ const RedesAuto: React.FC = () => {
   const [aviso, setAviso] = useState('');
   const [ocupado, setOcupado] = useState('');
   const [proxima, setProxima] = useState<Propuesta | null | undefined>(undefined);
+  const [dias, setDias] = useState(0); // 0 = la que sigue; lo demas son ejemplos
   const [clave, setClave] = useState('');
   const [verPasos, setVerPasos] = useState(false);
 
@@ -53,6 +55,7 @@ const RedesAuto: React.FC = () => {
     try { await tarea(); } catch (e: any) { setError(e?.message || 'Algo falló'); } finally { setOcupado(''); }
   };
   const cargarProxima = () => pedir(undefined, '&ver=proximas').then(d => setProxima(d.proxima || null)).catch(() => setProxima(null));
+  const verOtro = async () => { const n = dias >= 7 ? 0 : dias + 1; setProxima((await pedir(undefined, n ? `&ver=muestra&dias=${n + 1}` : '&ver=proximas')).proxima || null); setDias(n); };
   const cargar = () => hacer('cargar', async () => setEstado(await pedir()));
   useEffect(() => { cargarProxima(); cargar(); }, []);
 
@@ -71,15 +74,16 @@ const RedesAuto: React.FC = () => {
   const mandar = (clave: string, body: Record<string, string>) => hacer(clave, async () => {
     const p: Publicacion = (await pedir(body)).publicacion;
     setEstado(await pedir());
+    setDias(0);
     cargarProxima();
     const fallas = REDES.filter(r => p.resultados[r.id]?.ok === false).map(r => r.nombre);
     const buenas = REDES.filter(r => p.resultados[r.id]?.ok);
     if (fallas.length) setError(`No se publicó en ${fallas.join(' ni en ')}. Abajo está el motivo.`);
     else if (buenas.some(r => p.resultados[r.id]?.pendiente)) setAviso(`“${p.titulo}” va en camino. Recarga en unos minutos para ver si ya salió.`);
-    else setAviso(`“${p.titulo}” ya está en ${buenas.map(r => r.nombre).join(' y ')}.`);
+    else setAviso(`“${p.titulo}” ya está en ${buenas.map(r => r.nombre).join(', ')}.`);
   });
   const publicarYa = (p: Propuesta) => {
-    if (window.confirm(`¿Publicar ahora “${p.titulo}” en ${REDES.filter(r => c?.redes.includes(r.id)).map(r => r.nombre).join(' y ')}?\n\nQueda visible para todos.`)) mandar(p.clave, { op: 'publicar', id: p.id });
+    if (window.confirm(`¿Publicar ahora “${p.titulo}” en ${REDES.filter(r => c?.redes.includes(r.id)).map(r => r.nombre).join(', ')}?\n\nQueda visible para todos.`)) mandar(p.clave, { op: 'publicar', id: p.id });
   };
 
   const c = estado?.cuenta;
@@ -91,7 +95,7 @@ const RedesAuto: React.FC = () => {
       <div className="max-w-3xl mx-auto">
         <button onClick={() => navigate('/admin')} className="text-xs text-white/50 hover:text-white mb-6"><i className="fas fa-arrow-left mr-2"></i>Panel</button>
         <h1 className="text-3xl font-black mb-2"><i className="fas fa-robot text-[#E1306C] mr-3"></i>Redes en automático</h1>
-        <p className="text-sm text-white/60 mb-8">Cada estreno se publica solo en Instagram y Facebook. Los días sin estreno sale una canción de tu catálogo, un día de Diosmasgym y otro de Juan 614.</p>
+        <p className="text-sm text-white/60 mb-8">Cada estreno se publica solo en las redes que elijas. Los días sin estreno sale una canción de tu catálogo, un día de Diosmasgym y otro de Juan 614.</p>
 
         {error && <p role="alert" className="mb-6 text-sm text-red-400">{error}</p>}
         {aviso && <p role="status" className="mb-6 text-sm text-green-400">{aviso}</p>}
@@ -171,13 +175,16 @@ const RedesAuto: React.FC = () => {
             </section>
 
             <section className="rounded-2xl border border-white/10 bg-[#0f111a] p-5 mb-10">
-              <h2 className="text-lg font-black mb-4">Próxima canción del día</h2>
+              <div className="mb-4 flex flex-wrap items-baseline justify-between gap-3">
+                <h2 className="text-lg font-black">{dias ? 'Ejemplo de otro día' : 'Próxima canción del día'}</h2>
+                <button onClick={() => hacer('muestra', verOtro)} disabled={!!ocupado} className="text-sm underline text-white/60 disabled:opacity-40">{ocupado === 'muestra' ? 'Cargando…' : 'Ver otro ejemplo'}</button>
+              </div>
               {proxima ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <img src={proxima.imagen} alt={`Publicación de ${proxima.titulo}`} className="w-full aspect-[4/5] rounded-xl bg-white/5 object-cover" />
                   <div className="min-w-0">
                     <p className="max-h-96 overflow-y-auto whitespace-pre-line break-words text-sm text-white/80">{proxima.caption}</p>
-                    {hayCuenta && (
+                    {hayCuenta && !dias && (
                       <button onClick={() => publicarYa(proxima)} disabled={!!ocupado} className="mt-5 w-full rounded-xl bg-[#E1306C] py-3 text-sm font-bold disabled:opacity-40">
                         {ocupado === proxima.clave ? 'Publicando…' : 'Publicar ahora'}
                       </button>
