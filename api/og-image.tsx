@@ -4,6 +4,7 @@ import { Buffer } from 'node:buffer';
 import { decode as decodePng } from 'fast-png';
 // @ts-ignore - jpeg-js no trae tipos
 import encodeJpeg from 'jpeg-js/lib/encoder.js';
+import { ESTILOS } from './_postEstilos.js';
 
 export const config = {
   runtime: 'edge',
@@ -400,7 +401,9 @@ export default async function handler(req: Request) {
     const artist = q('artist', 60) || 'El Arsenal de Fe';
     const cover = await pickCover(searchParams.get('cover') || '');
     if (type === 'post') {
-      return jpegResp(await render(postImage(title || 'Diosmasgym', artist, cover, q('k', 30) || 'Escúchala hoy'), 1080, 1350),
+      const d = { titulo: title || 'Diosmasgym', artista: /juan/i.test(artist) ? 'Juan 614' : artist, portada: cover, etiqueta: q('k', 30) || 'Escúchala hoy' };
+      const estilo = ESTILOS[q('estilo', 20)];
+      return jpegResp(await render(estilo ? estilo(d) : postImage(d.titulo, d.artista, cover, d.etiqueta), 1080, 1350),
         'public, max-age=86400, s-maxage=604800');
     }
     return jpegResp(await render(cancionImage(title || 'Diosmasgym', artist, cover, type || 'song')),

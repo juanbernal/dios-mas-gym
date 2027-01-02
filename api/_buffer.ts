@@ -1,19 +1,21 @@
 import crypto from 'crypto';
 import { dbGuardarDoc, dbLeerDoc } from './_db.js';
 
-// ── Publicar en Instagram y Facebook por medio de Buffer (plan gratis) ──
+// ── Publicar en Instagram, Facebook y TikTok por medio de Buffer (plan gratis) ──
 // Bernal conecta sus redes en buffer.com y pega su clave de API en Admin > Redes en Automático.
 // La clave se guarda cifrada en la base de datos y nunca vuelve al navegador.
 // Hay una sola cuenta de cada red para los dos artistas.
 export class ErrorRedes extends Error {}
-export type Red = 'ig' | 'fb';
+export type Red = 'ig' | 'fb' | 'tt';
+export const NOMBRE_RED: Record<Red, string> = { ig: 'Instagram', fb: 'Facebook', tt: 'TikTok' };
+export const REDES: Red[] = ['ig', 'fb', 'tt'];
 // pendiente: Buffer la acepto y todavia no confirma que salio
 export interface Resultado { ok: boolean; id?: string; url?: string; error?: string; pendiente?: boolean }
 export type Resultados = Partial<Record<Red, Resultado>>;
 export interface Canal { id: string; red: Red; nombre: string; org: string; problema: string }
 
 const DOC = 'redes/buffer';
-const SERVICIOS: Record<string, Red> = { instagram: 'ig', facebook: 'fb' };
+const SERVICIOS: Record<string, Red> = { instagram: 'ig', facebook: 'fb', tiktok: 'tt' };
 const CLAVE_MALA = 'Buffer ya no acepta la clave (venció o se borró). Crea otra en Buffer y pégala en el panel';
 const NINGUNA = 'no'; // red apagada desde el panel
 const ESPERA_MS = 45000;
@@ -68,8 +70,8 @@ async function leerCanales(clave: string): Promise<Canal[]> {
   const listas = await Promise.all(orgs.map(async o => {
     const d = await pedir(clave, `{ channels(input: { organizationId: ${txt(o.id)} }) { id name displayName service isDisconnected isLocked } }`);
     return (d.channels || []).filter((c: any) => SERVICIOS[c.service]).map((c: any): Canal => ({
-      id: String(c.id), red: SERVICIOS[c.service], org: String(o.id), // En Instagram, el usuario: el nombre visible puede ser igual en dos cuentas
-      nombre: String((c.service === 'instagram' ? c.name : c.displayName) || c.name || ''),
+      id: String(c.id), red: SERVICIOS[c.service], org: String(o.id), // En Instagram y TikTok, el usuario: el nombre visible puede ser igual en dos cuentas
+      nombre: String((c.service !== 'facebook' ? c.name : c.displayName) || c.name || ''),
       problema: c.isDisconnected ? 'Buffer perdió la conexión: vuelve a conectarla en Buffer' : c.isLocked ? 'bloqueada en Buffer por el límite de 3 cuentas' : '',
     }));
   }));
@@ -80,24 +82,26 @@ async function leerCanales(clave: string): Promise<Canal[]> {
 export function elegirCanal(canales: Canal[], red: Red, elegido = ''): Canal | undefined {
   if (elegido === NINGUNA) return undefined;
   const suyos = canales.filter(c => c.red === red);
-  return suyos.find(c => c.id === elegido) || suyos.find(c => /^dios\s*mas\s*gym$/i.test(c.nombre.trim()));
+  const elegida = suyos.find(c => c.id === elegido);
+  if (elegida || red === 'tt') return elegida; // TikTok empieza apagado: solo si se elige
+  return suyos.find(c => /^dios\s*mas\s*gym$/i.test(c.nombre.trim()));
 }
 
 async function leerCuentas(): Promise<{ clave: string; canales: Canal[]; cuentas: Partial<Record<Red, Canal>> }> {
   const { clave, elegidos } = await leer();
   const canales = clave ? await leerCanales(clave) : [];
-  return { clave, canales, cuentas: { ig: elegirCanal(canales, 'ig', elegidos.ig), fb: elegirCanal(canales, 'fb', elegidos.fb) } };
+  return { clave, canales, cuentas: Object.fromEntries(REDES.map(r => [r, elegirCanal(canales, r, elegidos[r])])) };
 }
 
 export interface EstadoCuenta { clave: boolean; connected: boolean; error?: string; canales: Omit<Canal, 'org'>[]; elegidos: Record<Red, string>; redes: Red[] }
 export async function estadoCuenta(): Promise<EstadoCuenta> {
-  const vacio = { connected: false, canales: [], elegidos: { ig: '', fb: '' }, redes: [] };
+  const vacio = { connected: false, canales: [], elegidos: { ig: '', fb: '', tt: '' }, redes: [] };
   if (!(await hayClave())) return { clave: false, ...vacio };
   try {
     const { canales, cuentas } = await leerCuentas();
-    const redes = (['ig', 'fb'] as Red[]).filter(r => cuentas[r] && !cuentas[r]!.problema);
+    const redes = REDES.filter(r => cuentas[r] && !cuentas[r]!.problema);
     return {
-      clave: true, connected: redes.length > 0, redes, elegidos: { ig: cuentas.ig?.id || '', fb: cuentas.fb?.id || '' },
+      clave: true, connected: redes.length > 0, redes, elegidos: { ig: cuentas.ig?.id || '', fb: cuentas.fb?.id || '', tt: cuentas.tt?.id || '' },
       canales: canales.map(({ org: _org, ...c }) => c),
     };
   } catch (e: any) { return { clave: true, ...vacio, error: e?.message || 'Buffer no respondió' }; }
@@ -106,7 +110,7 @@ export async function estadoCuenta(): Promise<EstadoCuenta> {
 // Redes donde toca publicar. Una cuenta con problema cuenta, para que el fallo se avise
 export async function redesConectadas(): Promise<Red[]> {
   const { cuentas } = await leerCuentas();
-  return (['ig', 'fb'] as Red[]).filter(r => cuentas[r]);
+  return REDES.filter(r => cuentas[r]);
 }
 
 export async function guardarClave(valor: string): Promise<void> {
@@ -118,7 +122,7 @@ export async function guardarClave(valor: string): Promise<void> {
 }
 export async function elegirCuenta(red: string, id: string): Promise<void> {
   const g = await leer();
-  if (!id && (red === 'ig' || red === 'fb')) return guardar({ ...g, elegidos: { ...g.elegidos, [red]: NINGUNA } });
+  if (!id && REDES.includes(red as Red)) return guardar({ ...g, elegidos: { ...g.elegidos, [red]: NINGUNA } });
   const canal = g.clave ? (await leerCanales(g.clave)).find(c => c.id === id) : undefined;
   if (!canal) throw new ErrorRedes('Esa cuenta ya no está en Buffer');
   await guardar({ ...g, elegidos: { ...g.elegidos, [canal.red]: id } });
@@ -154,10 +158,17 @@ function leerPost(p: any): Resultado {
   return { ok: true, id: p.id, url: p.externalLink || undefined, pendiente: p.status === 'sent' ? undefined : true };
 }
 
+// TikTok corta el titulo de las fotos a 90 caracteres
+const METADATOS: Record<Red, (titulo: string) => object> = {
+  ig: () => ({ instagram: { type: 'post', shouldShareToFeed: true } }),
+  fb: () => ({ facebook: { type: 'post' } }),
+  tt: titulo => ({ tiktok: { title: titulo.slice(0, 90) } }),
+};
+
 const CREAR = `mutation($input: CreatePostInput!) { createPost(input: $input) {
   __typename ... on PostActionSuccess { post { ${CAMPOS} } } ... on MutationError { message } } }`;
 
-async function publicarEn(clave: string, canal: Canal, jpg: Buffer, caption: string): Promise<Resultado> {
+async function publicarEn(clave: string, canal: Canal, jpg: Buffer, caption: string, titulo: string): Promise<Resultado> {
   if (canal.problema) throw new ErrorRedes(canal.problema);
   const assetId = await subirImagen(clave, canal.org, jpg);
   let d: any;
@@ -165,7 +176,7 @@ async function publicarEn(clave: string, canal: Canal, jpg: Buffer, caption: str
     d = (await pedir(clave, CREAR, { input: {
       text: caption, channelId: canal.id, schedulingType: 'automatic', mode: 'shareNow', needsApproval: false,
       assets: [{ image: { id: assetId } }],
-      metadata: canal.red === 'ig' ? { instagram: { type: 'post', shouldShareToFeed: true } } : { facebook: { type: 'post' } },
+      metadata: METADATOS[canal.red](titulo),
     } })).createPost;
   } catch (e: any) {
     if (e instanceof ErrorRedes) throw e;
@@ -193,14 +204,14 @@ export async function consultarPost(id: string): Promise<Resultado | null> {
 }
 
 // Los fallos de cada red van en el resultado. Las dos salen a la vez para no tardar el doble
-export async function publicarEnRedes(p: { jpg: Buffer; caption: string; targets: Red[] }): Promise<Resultados> {
+export async function publicarEnRedes(p: { jpg: Buffer; caption: string; titulo?: string; targets: Red[] }): Promise<Resultados> {
   const { clave, cuentas } = await leerCuentas();
   if (!clave) throw new ErrorRedes('Conecta Buffer en Admin > Redes en Automático');
   return Object.fromEntries(await Promise.all(p.targets.map(async (red): Promise<[Red, Resultado]> => {
     try {
       const canal = cuentas[red];
-      if (!canal) throw new ErrorRedes(`Falta conectar ${red === 'ig' ? 'Instagram' : 'Facebook'} en Buffer`);
-      return [red, await publicarEn(clave, canal, p.jpg, p.caption)];
+      if (!canal) throw new ErrorRedes(`Falta conectar ${NOMBRE_RED[red]} en Buffer`);
+      return [red, await publicarEn(clave, canal, p.jpg, p.caption, p.titulo || p.caption.split('\n')[0])];
     } catch (e: any) { return [red, { ok: false, error: e?.message || 'Error' }]; }
   })));
 }
