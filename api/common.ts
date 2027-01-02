@@ -8,6 +8,8 @@ import { requestHasAdminSession, verifyGoogleIdToken, startAdminSession, endAdmi
 import { get as blobGet, put as blobPut, list as blobList, del as blobDel } from '@vercel/blob';
 import { waitUntil } from '@vercel/functions';
 import { avisarAdmin } from './_avisos.js';
+import { alojarImagen, estadoCuentas, publicarEnMeta, tokenDe, type Cuenta, type Red, type Resultados } from './_meta.js';
+import { ErrorRedes, cambiarActivo, estadoPanel, publicarAhora, reintentar } from './_redesAuto.js';
 import { describirCambio, registrarAlResponder } from './_registro.js';
 import {
   dbActiva, dbLeerDoc, dbGuardarDoc, dbEstado,
@@ -3492,42 +3494,16 @@ export default async function handler(
   if (action === 'social-publish') {
     if (!verifyAdminPassword(req)) return res.status(401).json({ error: 'No autorizado' });
     res.setHeader('Cache-Control', 'no-store');
-    const GRAPH = `https://graph.facebook.com/${(process.env.META_GRAPH_VERSION || 'v23.0').trim()}`;
-    const tokenFor = (account: string) => ((account === 'juan614'
-      ? process.env.META_PAGE_TOKEN_JUAN614
-      : process.env.META_PAGE_TOKEN) || '').trim();
-    const graph = async (path: string, token: string, method: 'GET' | 'POST' = 'GET', params: Record<string, string> = {}) => {
-      const body = new URLSearchParams({ ...params, access_token: token });
-      const r = method === 'GET'
-        ? await fetch(`${GRAPH}${path}${path.includes('?') ? '&' : '?'}${body.toString()}`)
-        : await fetch(`${GRAPH}${path}`, { method: 'POST', body });
-      const json: any = await r.json().catch(() => ({}));
-      if (!r.ok || json.error) throw new Error(json?.error?.error_user_msg || json?.error?.message || `Meta respondio ${r.status}`);
-      return json;
-    };
-    const getAccount = async (token: string) => {
-      const me = await graph('/me?fields=id,name,instagram_business_account{id,username}', token);
-      return { pageId: me.id as string, pageName: me.name as string, igId: me.instagram_business_account?.id as string | undefined, igUser: me.instagram_business_account?.username as string | undefined };
-    };
-
     // GET: que cuentas estan conectadas (para pintar los botones)
     if (req.method === 'GET') {
-      const out: Record<string, any> = {};
-      for (const account of ['diosmasgym', 'juan614']) {
-        const token = tokenFor(account);
-        if (!token) { out[account] = { connected: false }; continue; }
-        try { out[account] = { connected: true, ...(await getAccount(token)) }; }
-        catch (e: any) { out[account] = { connected: false, error: e.message }; }
-      }
-      return res.status(200).json(out);
+      return res.status(200).json(await estadoCuentas());
     }
 
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method Not Allowed' });
     let body: any = req.body;
     if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
-    const account = body?.account === 'juan614' ? 'juan614' : 'diosmasgym';
-    const token = tokenFor(account);
-    if (!token) return res.status(501).json({ error: `Falta configurar ${account === 'juan614' ? 'META_PAGE_TOKEN_JUAN614' : 'META_PAGE_TOKEN'} en Vercel` });
+    const account: Cuenta = body?.account === 'juan614' ? 'juan614' : 'diosmasgym';
+    if (!tokenDe(account)) return res.status(501).json({ error: `Falta configurar ${account === 'juan614' ? 'META_PAGE_TOKEN_JUAN614' : 'META_PAGE_TOKEN'} en Vercel` });
     const caption = String(body?.caption || '').slice(0, 2200);
     const targets: string[] = Array.isArray(body?.targets) ? body.targets.filter((t: any) => t === 'ig' || t === 'fb') : ['ig', 'fb'];
     if (targets.length === 0) return res.status(400).json({ error: 'Sin redes seleccionadas' });
@@ -3539,57 +3515,44 @@ export default async function handler(
       if (!b64) return res.status(400).json({ error: 'Falta la imagen' });
       const buffer = Buffer.from(b64, 'base64');
       if (buffer.length > 8 * 1024 * 1024) return res.status(413).json({ error: 'Imagen demasiado pesada (máx. 8 MB)' });
-      if (process.env.BLOB_READ_WRITE_TOKEN) {
-        try {
-          const blob = await blobPut(`social/${account}-${Date.now()}.jpg`, buffer, { access: 'public', contentType: 'image/jpeg', addRandomSuffix: true });
-          imageUrl = blob.url;
-        } catch (_) { /* tienda privada: probar ImgBB */ }
-      }
-      if (!imageUrl && process.env.IMGBB_API_KEY) {
-        const params = new URLSearchParams({ key: process.env.IMGBB_API_KEY.trim(), image: b64 });
-        const r = await fetch('https://api.imgbb.com/1/upload', { method: 'POST', body: params });
-        const j: any = await r.json().catch(() => ({}));
-        if (j?.success) imageUrl = j.data.url;
-      }
+      imageUrl = (await alojarImagen(buffer, account)).url;
       if (!imageUrl) return res.status(500).json({ error: 'No se pudo alojar la imagen (Blob público o IMGBB_API_KEY)' });
     } catch (e: any) {
       return res.status(500).json({ error: 'Error al subir la imagen', details: e.message });
     }
 
-    let acc: Awaited<ReturnType<typeof getAccount>>;
-    try { acc = await getAccount(token); }
+    let results: Resultados;
+    try { results = await publicarEnMeta(account, { imageUrl, caption, targets: targets as Red[] }); }
     catch (e: any) { return res.status(401).json({ error: `Token de Meta inválido o vencido: ${e.message}` }); }
-
-    const results: Record<string, { ok: boolean; id?: string; url?: string; error?: string }> = {};
-
-    if (targets.includes('fb')) {
-      try {
-        const r = await graph(`/${acc.pageId}/photos`, token, 'POST', { url: imageUrl, message: caption });
-        const postId = r.post_id || r.id;
-        results.fb = { ok: true, id: postId, url: `https://www.facebook.com/${postId}` };
-      } catch (e: any) { results.fb = { ok: false, error: e.message }; }
-    }
-
-    if (targets.includes('ig')) {
-      try {
-        if (!acc.igId) throw new Error('La página no tiene una cuenta de Instagram profesional ligada');
-        const container = await graph(`/${acc.igId}/media`, token, 'POST', { image_url: imageUrl, caption });
-        // Instagram procesa la imagen antes de dejar publicarla
-        for (let i = 0; i < 15; i++) {
-          const st = await graph(`/${container.id}?fields=status_code`, token);
-          if (st.status_code === 'FINISHED') break;
-          if (st.status_code === 'ERROR' || st.status_code === 'EXPIRED') throw new Error('Instagram no pudo procesar la imagen');
-          await new Promise(r => setTimeout(r, 2000));
-        }
-        const pub = await graph(`/${acc.igId}/media_publish`, token, 'POST', { creation_id: container.id });
-        let url: string | undefined;
-        try { url = (await graph(`/${pub.id}?fields=permalink`, token)).permalink; } catch (_) { /* opcional */ }
-        results.ig = { ok: true, id: pub.id, url };
-      } catch (e: any) { results.ig = { ok: false, error: e.message }; }
-    }
 
     const anyOk = Object.values(results).some(r => r.ok);
     return res.status(anyOk ? 200 : 502).json({ account, imageUrl, results });
+  }
+
+  // -------------------------------------------------------------
+  // ACTION: REDES AUTO (interruptor, vista previa e historial de la publicacion automatica)
+  // La publicacion de cada dia la dispara el cron de check-releases.
+  // -------------------------------------------------------------
+  if (action === 'redes-auto') {
+    if (!verifyAdminPassword(req)) return res.status(401).json({ error: 'No autorizado' });
+    res.setHeader('Cache-Control', 'no-store');
+    if (!dbActiva()) return res.status(501).json({ error: 'La base de datos no está conectada' });
+    try {
+      if (req.method === 'GET') return res.status(200).json(await estadoPanel());
+      if (req.method !== 'POST') return res.status(405).json({ error: 'Method Not Allowed' });
+      let body: any = req.body;
+      if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
+      const cuenta: Cuenta = body?.cuenta === 'juan614' ? 'juan614' : 'diosmasgym';
+      if (body?.op === 'activar' || body?.op === 'desactivar') {
+        await cambiarActivo(body.op === 'activar');
+        return res.status(200).json(await estadoPanel());
+      }
+      if (body?.op === 'publicar') return res.status(200).json({ publicacion: await publicarAhora(cuenta, String(body?.id || '')) });
+      if (body?.op === 'reintentar') return res.status(200).json({ publicacion: await reintentar(String(body?.clave || '')) });
+      return res.status(400).json({ error: 'Operación desconocida' });
+    } catch (e: any) {
+      return res.status(e instanceof ErrorRedes ? 400 : 500).json({ error: e?.message || 'Error' });
+    }
   }
 
   if (action === 'daily-post') {

@@ -88,6 +88,17 @@ export async function dbGuardarDoc(clave: string, valor: unknown): Promise<void>
   );
 }
 
+// Aparta una clave: true solo para quien la crea primero (evita publicar dos veces lo mismo)
+export async function dbApartarDoc(clave: string, valor: unknown): Promise<boolean> {
+  await asegurarTablas();
+  const rows = await q(
+    `INSERT INTO documentos (clave, valor, actualizado) VALUES ($1, $2::jsonb, now())
+     ON CONFLICT (clave) DO NOTHING RETURNING clave`,
+    [clave, JSON.stringify(valor)]
+  );
+  return rows.length > 0;
+}
+
 // Documentos cuya clave empieza con un prefijo (p. ej. todos los pedidos), los mas nuevos primero
 export async function dbListarDocs<T = any>(prefijo: string, limite = 2000): Promise<T[]> {
   await asegurarTablas();
