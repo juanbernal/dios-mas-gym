@@ -30,6 +30,12 @@
   ],
   "redirects": [
     {
+      "source": "/((?!robots\\.txt|robot-bloqueado\\.txt).*)",
+      "has": [{ "type": "header", "key": "user-agent", "value": ".*[mM]eta-[eE]xternal[aA]gent.*" }],
+      "destination": "/robot-bloqueado.txt",
+      "permanent": false
+    },
+    {
       "source": "/:path*",
       "has": [{ "type": "host", "value": "diosmasgym.com" }],
       "destination": "https://www.diosmasgym.com/:path*",

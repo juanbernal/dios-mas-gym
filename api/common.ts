@@ -4195,7 +4195,7 @@ ${sections}
     "url": ${JSON.stringify(`https://www.diosmasgym.com/bio/${song.artist.toLowerCase().includes('juan') ? 'juan614' : 'diosmasgym'}`)}
   },
   "url": ${JSON.stringify(`https://www.diosmasgym.com/link/${song.id}`)},
-  "image": ${JSON.stringify(ogImageUrl)},
+  "image": ${JSON.stringify(song.cover || ogImageUrl)},
   "description": ${JSON.stringify(description)}
 }
 </script>
@@ -4312,7 +4312,9 @@ ${sections}
 
       const safeTitle = escapeXml(title);
       const safeDesc = escapeXml(description);
-      const safeImage = escapeXml(image);
+      // Los robots bajan todas las imagenes de la pagina: aqui va la portada tal cual, y la generada
+      // (varios segundos de CPU) queda solo para la vista previa al compartir (og:image)
+      const portada = song?.cover || String(req.query.cover || '') || '/logo-diosmasgym.png';
       const absoluteImage = image.startsWith('http') ? image : `https://www.diosmasgym.com${image.startsWith('/') ? '' : '/'}${image}`;
 
       // Los smartlinks "custom" admiten cualquier titulo por query string: se
@@ -4332,7 +4334,7 @@ ${sections}
 
       // Inject full SSR content for SmartLinks — visible to crawlers, hidden from users
       const hiddenStyle = 'position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);border:0;';
-      html = html.replace('<div id="root"></div>', `<div id="root"><article style="${hiddenStyle}"><h1>${safeTitle}</h1><p>${safeDesc}</p><img src="${safeImage}" alt="${safeTitle}"><a href="${shareUrl}">Escuchar ahora en Spotify, YouTube, Apple Music y Deezer</a>${song ? `<nav><a href="/bio/${song.artist.toLowerCase().includes('juan') ? 'juan614' : 'diosmasgym'}">Más de ${escapeXml(song.artist)}</a> <a href="/catalogo">Catálogo completo</a>${song.lyrics && song.lyrics.trim().length >= 50 ? ` <a href="/letra/${generateSlug(song.name)}">Letra de ${escapeXml(song.name)}</a>` : ''}</nav>` : ''}</article></div>`);
+      html = html.replace('<div id="root"></div>', `<div id="root"><article style="${hiddenStyle}"><h1>${safeTitle}</h1><p>${safeDesc}</p><img src="${escapeXml(portada)}" alt="${safeTitle}"><a href="${shareUrl}">Escuchar ahora en Spotify, YouTube, Apple Music y Deezer</a>${song ? `<nav><a href="/bio/${song.artist.toLowerCase().includes('juan') ? 'juan614' : 'diosmasgym'}">Más de ${escapeXml(song.artist)}</a> <a href="/catalogo">Catálogo completo</a>${song.lyrics && song.lyrics.trim().length >= 50 ? ` <a href="/letra/${generateSlug(song.name)}">Letra de ${escapeXml(song.name)}</a>` : ''}</nav>` : ''}</article></div>`);
 
       // HTTP-level robots signal so Google reads it even before parsing HTML
       res.setHeader('X-Robots-Tag', isCustom ? 'noindex, follow' : 'index, follow');

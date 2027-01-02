@@ -46,5 +46,10 @@ Disallow: /
 User-agent: ClaudeBot
 Disallow: /
 
+# Robot de Meta para entrenar su IA: hacia la mayoria de las visitas que gastan procesador en Vercel.
+# Las vistas previas al compartir (facebookexternalhit, WhatsApp) usan otros robots y siguen igual.
+User-agent: meta-externalagent
+Disallow: /
+
 # Sitemap principal (el índice ya referencia todos los sub-sitemaps)
 Sitemap: https://www.diosmasgym.com/sitemap.xml
