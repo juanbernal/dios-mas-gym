@@ -139,8 +139,9 @@ function semilla(texto: string): number {
   return (h ^ (h >>> 13)) >>> 0;
 }
 
+// Instagram acepta 5 etiquetas como maximo
 const etiquetas = (quien: Artista, estreno: boolean): string =>
-  [estreno ? '#estreno #musicanueva' : '#musica', '#musicacristiana #fe', quien === 'juan614' ? '#juan614 #corridoscristianos' : '#diosmasgym #gymmotivation'].join(' ');
+  [estreno ? '#estreno' : '#musica', '#musicacristiana #fe', quien === 'juan614' ? '#juan614 #corridoscristianos' : '#diosmasgym #gymmotivation'].join(' ');
 
 function propuestaEstreno(l: any): Propuesta {
   const quien = artistaDe(String(l.Artista || ''));
