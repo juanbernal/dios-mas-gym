@@ -13,7 +13,7 @@ const SECCIONES: { titulo: string; id?: string; texto: string[] }[] = [
     'No vendemos tus datos.',
   ] },
   { titulo: 'Facebook e Instagram', texto: [
-    'El sitio se conecta con Meta solo para publicar nuestra música en nuestras propias páginas. No pedimos ni guardamos datos de Facebook o Instagram de los visitantes.',
+    'El sitio usa Buffer solo para publicar nuestra música en nuestras propias páginas. No pedimos ni guardamos datos de Facebook o Instagram de los visitantes.',
   ] },
   { titulo: 'Cómo borrar tus datos', id: 'borrar-datos', texto: [
     'Escríbenos por mensaje directo en Instagram a @diosmasgym y dinos qué quieres borrar: una oración, un testimonio o los datos de un pedido.',
