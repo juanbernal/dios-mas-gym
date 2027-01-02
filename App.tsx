@@ -58,6 +58,7 @@ const MaintenanceAdmin = React.lazy(() => import('./components/admin/Maintenance
 const RegistroCambios = React.lazy(() => import('./components/admin/RegistroCambios'));
 const MunicionFe = React.lazy(() => import('./components/admin/MunicionFe'));
 const Top5SocialGenerator = React.lazy(() => import('./components/admin/Top5SocialGenerator'));
+const RedesAuto = React.lazy(() => import('./components/admin/RedesAuto'));
 const PostScheduler = React.lazy(() => import('./components/admin/PostScheduler'));
 const WeeklyContentAssistant = React.lazy(() => import('./components/admin/WeeklyContentAssistant'));
 const AudioStudioPro = React.lazy(() => import('./components/admin/AudioStudioPro'));
@@ -565,6 +566,7 @@ const App: React.FC = () => {
                 <Route path="registro" element={<AdminAuthWrapper><RegistroCambios/></AdminAuthWrapper>} />
                 <Route path="municion-fe" element={<AdminAuthWrapper><MunicionFe/></AdminAuthWrapper>} />
                 <Route path="top5-social" element={<AdminAuthWrapper><Top5SocialGenerator/></AdminAuthWrapper>} />
+                <Route path="redes" element={<AdminAuthWrapper><RedesAuto/></AdminAuthWrapper>} />
                 <Route path="post-scheduler" element={<AdminAuthWrapper><PostScheduler/></AdminAuthWrapper>} />
                 <Route path="weekly-content" element={<AdminAuthWrapper><WeeklyContentAssistant catalog={combinedCatalog}/></AdminAuthWrapper>} />
                 <Route path="audio-studio" element={<AdminAuthWrapper><AudioStudioPro/></AdminAuthWrapper>} />

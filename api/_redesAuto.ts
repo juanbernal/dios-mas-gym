@@ -1,0 +1,241 @@
+import { dbActiva, dbApartarDoc, dbGuardarDoc, dbLeerDoc, dbLeerLanzamientos, dbListarDocs } from './_db.js';
+import { avisarAdmin } from './_avisos.js';
+import { parseCatalogCSV } from './_catalogo.js';
+import { CUENTAS, alojarImagen, estadoCuentas, publicarEnMeta, tokenDe, type Cuenta, type Red, type Resultados } from './_meta.js';
+
+// ── Publicacion automatica en Instagram y Facebook ──
+// Cada estreno se publica una vez; los dias sin estreno sale una cancion del catalogo del artista.
+// Antes de publicar se aparta la clave en la base de datos: si el cron corre dos veces o la funcion
+// se corta a medias, no se repite. Sin base de datos no se publica nada, por lo mismo.
+const BASE = 'https://www.diosmasgym.com';
+const CONFIG = 'redes/config';
+const PREFIJO = 'redes/pub/';
+// Igual que el asistente del panel: lo anterior a la migracion a TooLost ya no esta en las plataformas
+const MIGRACION_INICIO = '2026-10-13';
+const DIAS_ESTRENO = 3; // un estreno que aparece tarde en YouTube todavia cuenta
+const REDES: Red[] = ['ig', 'fb'];
+const DIA_MS = 86400000;
+
+export class ErrorRedes extends Error {}
+
+interface Config { activo: boolean; desde: string }
+interface Propuesta { clave: string; cuenta: Cuenta; tipo: 'estreno' | 'dia'; id: string; titulo: string; artista: string; caption: string; imagen: string }
+export interface Publicacion extends Propuesta { dia: string; en: number; estado: 'publicando' | 'listo' | 'parcial' | 'fallo'; resultados: Resultados }
+
+// Chihuahua: UTC-6 todo el año
+export const diaLocal = (ms = Date.now()): string => new Date(ms - 6 * 3600000).toISOString().slice(0, 10);
+const cuentaDe = (artista: string): Cuenta => (/juan/i.test(artista) ? 'juan614' : 'diosmasgym');
+const nombreDe = (cuenta: Cuenta): string => (cuenta === 'juan614' ? 'Juan 614' : 'Diosmasgym');
+const llano = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/^album:\s*/, '').replace(/\s*[([][^)\]]*[)\]]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const videoDe = (url: string): string => url.match(/(?:v=|youtu\.be\/|\/link\/)([\w-]{11})(?![\w-])/)?.[1] || '';
+
+// Los titulos de YouTube traen emojis y el "?" final convertido en "_"
+export function limpiarTitulo(s: string): string {
+  const t = s.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').replace(/\s+/g, ' ').trim();
+  return /^¿[^?]*_$/.test(t) ? `${t.slice(0, -1)}?` : t;
+}
+
+const urlImagen = (k: string, titulo: string, artista: string, portada: string): string =>
+  `${BASE}/api/og-image?${new URLSearchParams({ type: 'post', k, title: titulo, artist: artista, cover: portada })}`;
+
+const TEXTOS_DIA = [
+  (t: string, a: string) => `🎧 La canción de hoy: “${t}” de ${a}.`,
+  (t: string, a: string) => `💪 Para entrenar con fe hoy: “${t}” de ${a}.`,
+  (t: string, a: string) => `🙏 Dale play a “${t}” de ${a} y empieza el día con fe.`,
+  (t: string, a: string) => `🔥 ¿Ya escuchaste “${t}” de ${a}?`,
+];
+
+function semilla(texto: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < texto.length; i++) h = Math.imul(h ^ texto.charCodeAt(i), 16777619);
+  h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
+  return (h ^ (h >>> 13)) >>> 0;
+}
+
+const etiquetas = (cuenta: Cuenta, estreno: boolean): string =>
+  [estreno ? '#estreno #musicanueva' : '#musica', '#musicacristiana #fe', cuenta === 'juan614' ? '#juan614 #corridoscristianos' : '#diosmasgym #gymmotivation'].join(' ');
+
+function propuestaEstreno(l: any): Propuesta {
+  const cuenta = cuentaDe(String(l.Artista || ''));
+  const artista = nombreDe(cuenta);
+  const esAlbum = /^[áa]lbum:/i.test(String(l.name).trim());
+  const titulo = limpiarTitulo(String(l.name).replace(/^[áa]lbum:\s*/i, ''));
+  const id = videoDe(String(l.preSaveLink || '')) || videoDe(String(l.audioUrl || ''));
+  const enlace = id ? `${BASE}/link/${id}` : /^https:\/\//.test(l.preSaveLink || '') ? String(l.preSaveLink) : BASE;
+  return {
+    clave: `${PREFIJO}e/${cuenta}/${llano(titulo) || id}`, cuenta, tipo: 'estreno', id, titulo, artista,
+    caption: `🔥 ¡Ya salió! ${esAlbum ? `El nuevo álbum “${titulo}”` : `“${titulo}”`} de ${artista}.\n\nEscúchal${esAlbum ? 'o' : 'a'} aquí:\n👉 ${enlace}\n\n${etiquetas(cuenta, true)}`,
+    imagen: urlImagen(esAlbum ? 'Álbum nuevo' : 'Estreno', titulo, artista, String(l.coverImageUrl || '')),
+  };
+}
+
+// Estrenos de los ultimos dias que aun no se publican, del mas viejo al mas nuevo
+export function estrenosPendientes(lanzamientos: any[], historial: Publicacion[], hoy: string, desde: string): Propuesta[] {
+  const minimo = new Date(Date.parse(hoy) - (DIAS_ESTRENO - 1) * DIA_MS).toISOString().slice(0, 10);
+  const hechos = new Set(historial.filter(h => h.tipo === 'estreno').map(h => h.clave));
+  const vistos = new Set<string>();
+  return lanzamientos
+    .filter(l => l?.name && l.releaseDate <= hoy && l.releaseDate >= minimo && l.releaseDate >= desde)
+    .sort((a, b) => String(a.releaseDate).localeCompare(String(b.releaseDate)))
+    .map(propuestaEstreno)
+    .filter(p => !hechos.has(p.clave) && !vistos.has(p.clave) && !!vistos.add(p.clave));
+}
+
+// Cancion del dia: fija por fecha y artista. Primero las que nunca han salido; cuando se acaban,
+// las que llevan mas tiempo sin salir.
+export function cancionDelDia(cuenta: Cuenta, catalogo: any[], historial: Publicacion[], usadas: string[], dia: string): Propuesta | null {
+  const ultima = new Map<string, number>();
+  for (const h of historial) if (h.cuenta === cuenta) ultima.set(llano(h.titulo), Math.max(h.en, ultima.get(llano(h.titulo)) || 0));
+  const aMano = new Set(usadas);
+  const canciones = new Map<string, any>();
+  for (const c of catalogo) {
+    const id = videoDe(String(c.url || ''));
+    const titulo = limpiarTitulo(String(c.name || ''));
+    const dia10 = String(c.date || '').slice(0, 10);
+    if (id && titulo && dia10 >= MIGRACION_INICIO && dia10 <= dia && cuentaDe(String(c.artist || '')) === cuenta) {
+      const k = llano(titulo);
+      if (!canciones.has(k)) canciones.set(k, { id, titulo, portada: c.cover, en: ultima.get(k) || (aMano.has(id) ? 1 : 0) });
+    }
+  }
+  const lista = [...canciones.values()].sort((a, b) => a.en - b.en || (a.id < b.id ? -1 : 1));
+  if (!lista.length) return null;
+  const nuevas = lista.filter(c => !c.en);
+  const opciones = nuevas.length ? nuevas : lista.slice(0, Math.max(1, Math.floor(lista.length / 3)));
+  const n = semilla(`${dia}|${cuenta}`);
+  const c = opciones[n % opciones.length];
+  const artista = nombreDe(cuenta);
+  return {
+    clave: `${PREFIJO}d/${cuenta}/${dia}`, cuenta, tipo: 'dia', id: c.id, titulo: c.titulo, artista,
+    caption: `${TEXTOS_DIA[(n >>> 8) % TEXTOS_DIA.length](c.titulo, artista)}\n\nEscúchala aquí:\n👉 ${BASE}/link/${c.id}\n\n${etiquetas(cuenta, false)}`,
+    imagen: urlImagen('Escúchala hoy', c.titulo, artista, String(c.portada || '')),
+  };
+}
+
+const leerConfig = async (): Promise<Config> => ({ activo: false, desde: '', ...((await dbLeerDoc<Config>(CONFIG)) || {}) });
+const leerHistorial = (): Promise<Publicacion[]> => dbListarDocs<Publicacion>(PREFIJO);
+const leerUsadas = async (): Promise<string[]> => {
+  const e = await dbLeerDoc<any>('state/daily-post.json');
+  return Array.isArray(e?.promoted) ? e.promoted : [];
+};
+async function leerCatalogo(cuenta: Cuenta): Promise<any[]> {
+  const r = await fetch(`${BASE}/api/music?artist=${cuenta}`, { signal: AbortSignal.timeout(30000) });
+  if (!r.ok) throw new Error(`El catálogo respondió ${r.status}`);
+  return parseCatalogCSV(await r.text());
+}
+
+async function enviar(p: Propuesta, targets: Red[]): Promise<Resultados> {
+  const fallo = (error: string): Resultados => Object.fromEntries(targets.map(t => [t, { ok: false, error }]));
+  let imagen: Awaited<ReturnType<typeof alojarImagen>> | null = null;
+  try {
+    const r = await fetch(p.imagen, { signal: AbortSignal.timeout(45000) });
+    // Si falla, og-image manda al icono del sitio (PNG): eso no se publica
+    if (!r.ok || !(r.headers.get('content-type') || '').includes('jpeg')) return fallo('No se pudo crear la imagen');
+    imagen = await alojarImagen(Buffer.from(await r.arrayBuffer()), p.cuenta);
+    if (!imagen.url) return fallo('No se pudo alojar la imagen');
+    return await publicarEnMeta(p.cuenta, { imageUrl: imagen.url, caption: p.caption, targets });
+  } catch (e: any) {
+    return fallo(e?.message || 'Error');
+  } finally {
+    await imagen?.borrar();
+  }
+}
+
+const estadoDe = (r: Resultados): Publicacion['estado'] => {
+  const buenas = REDES.filter(t => r[t]?.ok).length;
+  return buenas === REDES.length ? 'listo' : buenas ? 'parcial' : 'fallo';
+};
+
+// null si otra corrida ya la habia apartado
+async function publicar(p: Propuesta): Promise<Publicacion | null> {
+  const pub: Publicacion = { ...p, dia: diaLocal(), en: Date.now(), estado: 'publicando', resultados: {} };
+  if (!(await dbApartarDoc(p.clave, pub))) return null;
+  pub.resultados = await enviar(p, REDES);
+  pub.estado = estadoDe(pub.resultados);
+  await dbGuardarDoc(p.clave, pub);
+  return pub;
+}
+
+export async function correrRedesAuto({ conCancionDelDia }: { conCancionDelDia: boolean }): Promise<any> {
+  if (!dbActiva()) return { activo: false };
+  const config = await leerConfig();
+  if (!config.activo) return { activo: false };
+  const hoy = diaLocal();
+  const conectadas = CUENTAS.filter(c => tokenDe(c));
+  const [historial, lanzamientos] = await Promise.all([leerHistorial(), dbLeerLanzamientos()]);
+  const hechas: Publicacion[] = [];
+  const errores: string[] = [];
+
+  for (const p of estrenosPendientes(lanzamientos, historial, hoy, config.desde)) {
+    if (!conectadas.includes(p.cuenta)) continue;
+    const pub = await publicar(p);
+    if (pub) hechas.push(pub);
+  }
+
+  if (conCancionDelDia) {
+    // Se vuelve a leer: otra corrida pudo apartar un estreno de hoy mientras tanto
+    const [usadas, actual] = await Promise.all([leerUsadas(), leerHistorial()]);
+    for (const cuenta of conectadas) {
+      if (actual.some(h => h.cuenta === cuenta && h.dia === hoy)) continue;
+      try {
+        const p = cancionDelDia(cuenta, await leerCatalogo(cuenta), actual, usadas, hoy);
+        const pub = p && await publicar(p);
+        if (pub) hechas.push(pub);
+      } catch (e: any) { errores.push(`${nombreDe(cuenta)}: ${e?.message}`); }
+    }
+  }
+
+  for (const h of hechas) {
+    for (const t of REDES) {
+      if (!h.resultados[t]?.ok) errores.push(`“${h.titulo}” en ${t === 'ig' ? 'Instagram' : 'Facebook'}: ${h.resultados[t]?.error}`);
+    }
+  }
+  if (errores.length) await avisarAdmin('⚠️ No se publicó en redes', errores.join('\n'), '/admin/redes');
+  return { activo: true, publicadas: hechas.map(h => `${h.artista}: ${h.titulo} (${h.estado})`), errores };
+}
+
+// ── Panel ──
+export async function estadoPanel(): Promise<any> {
+  const [config, historial, cuentas, usadas] = await Promise.all([leerConfig(), leerHistorial(), estadoCuentas(), leerUsadas()]);
+  const hoy = diaLocal();
+  const proximas: Partial<Record<Cuenta, Propuesta>> = {};
+  await Promise.all(CUENTAS.map(async cuenta => {
+    const yaHoy = historial.some(h => h.cuenta === cuenta && h.dia === hoy);
+    try {
+      const p = cancionDelDia(cuenta, await leerCatalogo(cuenta), historial, usadas, yaHoy ? diaLocal(Date.now() + DIA_MS) : hoy);
+      if (p) proximas[cuenta] = p;
+    } catch { /* sin vista previa */ }
+  }));
+  return { activo: config.activo, cuentas, proximas, historial: historial.sort((a, b) => b.en - a.en).slice(0, 30) };
+}
+
+export async function cambiarActivo(activo: boolean): Promise<void> {
+  if (activo && !CUENTAS.some(c => tokenDe(c))) throw new ErrorRedes('Primero vincula al menos una cuenta');
+  const antes = await leerConfig();
+  // Al encender, los estrenos anteriores a hoy no se publican
+  await dbGuardarDoc(CONFIG, { activo, desde: activo && !antes.activo ? diaLocal() : antes.desde });
+}
+
+// Publica ya la cancion que se ve en la vista previa
+export async function publicarAhora(cuenta: Cuenta, id: string): Promise<Publicacion> {
+  if (!tokenDe(cuenta)) throw new ErrorRedes('Esa cuenta no está vinculada');
+  const p = (await estadoPanel()).proximas[cuenta] as Propuesta | undefined;
+  if (!p || p.id !== id) throw new ErrorRedes('La canción cambió: recarga la página');
+  const pub = await publicar(p);
+  if (!pub) throw new ErrorRedes('Esa publicación ya se hizo');
+  return pub;
+}
+
+// Vuelve a mandar solo a las redes que fallaron
+export async function reintentar(clave: string): Promise<Publicacion> {
+  const pub = clave.startsWith(PREFIJO) ? await dbLeerDoc<Publicacion>(clave) : null;
+  if (!pub) throw new ErrorRedes('No se encontró esa publicación');
+  if (pub.estado === 'publicando') throw new ErrorRedes('Se está publicando o se cortó a medias: revisa tus redes antes de repetirla');
+  const faltan = REDES.filter(t => !pub.resultados[t]?.ok);
+  if (!faltan.length) throw new ErrorRedes('Ya está publicada en las dos redes');
+  await dbGuardarDoc(clave, { ...pub, estado: 'publicando' });
+  pub.resultados = { ...pub.resultados, ...(await enviar(pub, faltan)) };
+  pub.estado = estadoDe(pub.resultados);
+  await dbGuardarDoc(clave, pub);
+  return pub;
+}

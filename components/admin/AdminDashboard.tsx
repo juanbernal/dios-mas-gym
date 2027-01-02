@@ -177,6 +177,7 @@ const AdminDashboard: React.FC = () => {
         { id: 'smart-links', title: 'Smart Links', description: 'Enlaces únicos (pre-saves) con página propia para cada canción.', icon: 'fa-link', color: '#3b82f6', route: '/admin/smart-links', section: 'promo' },
         { id: 'link-bio', title: 'Link-in-Bio', description: 'Tu página de enlaces para Instagram y TikTok.', icon: 'fa-user-astronaut', color: '#4a90d9', route: '/admin/links', section: 'promo' },
         { id: 'content-calendar', title: 'Calendario de Contenido', description: 'Planea qué publicar cada día del mes.', icon: 'fa-calendar-week', color: '#38bdf8', route: '/admin/content-calendar', section: 'promo' },
+        { id: 'redes-auto', title: 'Redes en Automático', description: 'Tus estrenos y una canción al día se publican solos en Instagram y Facebook.', icon: 'fa-robot', color: '#E1306C', route: '/admin/redes', section: 'promo' },
         { id: 'post-scheduler', title: 'Programar Posts', description: 'Arma publicaciones y déjalas en cola.', icon: 'fa-clock', color: '#fbbf24', route: '/admin/post-scheduler', section: 'promo' },
 
         // ── Tu sitio web ──

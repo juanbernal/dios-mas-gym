@@ -152,9 +152,9 @@ function cargarFuentes(): Promise<Fuente[]> {
   return fuentesPromesa;
 }
 
-async function render(el: React.ReactElement): Promise<Uint8Array> {
+async function render(el: React.ReactElement, width = 1200, height = 630): Promise<Uint8Array> {
   const fonts = await cargarFuentes();
-  const png = new ImageResponse(el, { width: 1200, height: 630, fonts: fonts.length ? fonts : undefined });
+  const png = new ImageResponse(el, { width, height, fonts: fonts.length ? fonts : undefined });
   return pngToJpeg(await png.arrayBuffer());
 }
 
@@ -195,12 +195,12 @@ function marca() {
   );
 }
 
-function etiqueta(texto: string, color: string = C.oro) {
+function etiqueta(texto: string, color: string = C.oro, tam = 19) {
   return h('div', { style: { display: 'flex', marginBottom: '18px' } },
     h('span', {
       style: {
         padding: '6px 18px', borderRadius: '999px', background: color, color: C.fondo,
-        fontSize: '19px', fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase',
+        fontSize: `${tam}px`, fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase',
       },
     }, texto),
   );
@@ -275,6 +275,49 @@ function cancionImage(title: string, artist: string, cover: string, type: string
       h('div', { style: { color: C.oro, fontSize: '30px', fontWeight: 800 } }, artist),
       pie(esLetra ? 'diosmasgym.com · Letras' : 'Spotify · YouTube · Apple Music'),
     ),
+  );
+}
+
+// ── Publicacion para Instagram y Facebook (4:5) ─────────────────────────────
+function postImage(title: string, artist: string, cover: string, k: string) {
+  const esJuan = /juan/i.test(artist);
+  return h('div', {
+    style: {
+      width: '1080px', height: '1350px', display: 'flex', flexDirection: 'column', alignItems: 'center',
+      justifyContent: 'center', background: C.fondo, fontFamily: "'Inter', sans-serif", position: 'relative', overflow: 'hidden',
+    },
+  },
+    // El fondo es apaisado: se agranda para llenar lo alto y se recorta a los lados
+    h('img', { src: FONDO, width: 2572, height: 1350, style: { position: 'absolute', top: 0, left: '-746px' } }),
+    h('div', {
+      style: {
+        position: 'absolute', top: '30px', left: '30px', right: '30px', bottom: '30px',
+        border: '1px solid rgba(242,179,61,0.28)', borderRadius: '22px',
+      },
+    }),
+    h('div', {
+      style: {
+        position: 'absolute', left: 0, right: 0, bottom: 0, height: '12px',
+        background: `linear-gradient(90deg, ${C.oroHondo} 0%, ${C.oro} 45%, ${C.brasa} 100%)`,
+      },
+    }),
+    etiqueta(k, C.brasa, 32),
+    h('div', {
+      style: {
+        width: '800px', height: '800px', marginTop: '14px', display: 'flex', borderRadius: '28px', overflow: 'hidden',
+        background: '#151210', border: `4px solid ${C.oro}`, boxShadow: '0 0 80px rgba(242,179,61,0.35)',
+      },
+    },
+      h('img', { src: cover, width: 800, height: 800, style: { objectFit: 'cover', width: '100%', height: '100%' } }),
+    ),
+    h('div', {
+      style: {
+        display: 'flex', justifyContent: 'center', textAlign: 'center', width: '900px', marginTop: '34px', color: C.texto,
+        fontFamily: ANTON, fontSize: `${tamTitular(title, 120)}px`, lineHeight: 1.12, textTransform: 'uppercase',
+      },
+    }, title),
+    h('div', { style: { color: C.oro, fontSize: '40px', fontWeight: 800, marginTop: '14px' } }, esJuan ? 'Juan 614' : artist),
+    h('div', { style: { color: C.gris, fontSize: '26px', fontWeight: 600, marginTop: '26px' } }, 'Escúchala en diosmasgym.com'),
   );
 }
 
@@ -356,6 +399,10 @@ export default async function handler(req: Request) {
 
     const artist = q('artist', 60) || 'El Arsenal de Fe';
     const cover = await pickCover(searchParams.get('cover') || '');
+    if (type === 'post') {
+      return jpegResp(await render(postImage(title || 'Diosmasgym', artist, cover, q('k', 30) || 'Escúchala hoy'), 1080, 1350),
+        'public, max-age=86400, s-maxage=604800');
+    }
     return jpegResp(await render(cancionImage(title || 'Diosmasgym', artist, cover, type || 'song')),
       'public, max-age=86400, s-maxage=2592000, stale-while-revalidate=86400');
   } catch (err: any) {
