@@ -176,7 +176,7 @@ const RedesAuto: React.FC = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <img src={proxima.imagen} alt={`Publicación de ${proxima.titulo}`} className="w-full aspect-[4/5] rounded-xl bg-white/5 object-cover" />
                   <div className="min-w-0">
-                    <p className="whitespace-pre-line break-words text-sm text-white/80">{proxima.caption}</p>
+                    <p className="max-h-96 overflow-y-auto whitespace-pre-line break-words text-sm text-white/80">{proxima.caption}</p>
                     {hayCuenta && (
                       <button onClick={() => publicarYa(proxima)} disabled={!!ocupado} className="mt-5 w-full rounded-xl bg-[#E1306C] py-3 text-sm font-bold disabled:opacity-40">
                         {ocupado === proxima.clave ? 'Publicando…' : 'Publicar ahora'}
