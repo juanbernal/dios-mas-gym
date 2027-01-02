@@ -57,11 +57,15 @@ export function describirCambio(action: string, req: any): Cambio | null {
       if (m === 'DELETE') return { area: 'Imágenes', accion: 'Borró imágenes generadas', detalle: txt(req.query?.songId) };
       return { area: 'Imágenes', accion: 'Guardó una imagen generada', detalle: txt(b.songId) };
     case 'social-publish':
-      return { area: 'Redes', accion: `Publicó en ${(Array.isArray(b.targets) ? b.targets : ['ig', 'fb']).map((t: string) => t === 'ig' ? 'Instagram' : 'Facebook').join(' y ')}`, detalle: b.account === 'juan614' ? 'Juan 614' : 'Diosmasgym' };
+      return { area: 'Redes', accion: `Publicó en ${(Array.isArray(b.targets) ? b.targets : ['ig', 'fb']).map((t: string) => t === 'ig' ? 'Instagram' : 'Facebook').join(' y ')}` };
     case 'redes-auto':
       if (b.op === 'activar') return { area: 'Redes', accion: 'Encendió la publicación automática' };
       if (b.op === 'desactivar') return { area: 'Redes', accion: 'Apagó la publicación automática' };
-      if (b.op === 'publicar' || b.op === 'reintentar') return { area: 'Redes', accion: 'Publicó desde Redes en Automático', detalle: b.op === 'publicar' ? (b.cuenta === 'juan614' ? 'Juan 614' : 'Diosmasgym') : '' };
+      if (b.op === 'terminar') return { area: 'Redes', accion: 'Conectó Facebook e Instagram' };
+      if (b.op === 'app') return { area: 'Redes', accion: 'Guardó la app de Meta' };
+      if (b.op === 'pagina') return { area: 'Redes', accion: 'Cambió la página vinculada' };
+      if (b.op === 'desvincular') return { area: 'Redes', accion: 'Desconectó Facebook e Instagram' };
+      if (b.op === 'publicar' || b.op === 'reintentar') return { area: 'Redes', accion: 'Publicó desde Redes en Automático' };
       return null;
     case 'sheet-proxy': {
       if (String(req.query?.script || '') !== 'lyrics') return null;

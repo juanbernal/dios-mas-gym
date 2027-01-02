@@ -1,24 +1,27 @@
 import { put as blobPut, del as blobDel } from '@vercel/blob';
+import { dbActiva } from './_db.js';
+import { tokenVinculado } from './_metaVincular.js';
 
 // Publicar en Instagram y en la pagina de Facebook con la API de Meta.
-// Variables: META_PAGE_TOKEN (Diosmasgym) y META_PAGE_TOKEN_JUAN614 (opcional): token de PAGINA
-// con pages_manage_posts, pages_read_engagement, instagram_basic e instagram_content_publish.
+// Hay una sola cuenta para los dos artistas. El token de PAGINA sale de lo que se vincula en
+// Admin > Redes en Automático (api/_metaVincular.ts) o, si no hay, de la variable META_PAGE_TOKEN.
 
-export type Cuenta = 'diosmasgym' | 'juan614';
 export type Red = 'ig' | 'fb';
 export type Resultados = Partial<Record<Red, { ok: boolean; id?: string; url?: string; error?: string }>>;
-export const CUENTAS: Cuenta[] = ['diosmasgym', 'juan614'];
 
-export const tokenDe = (cuenta: Cuenta): string => ((cuenta === 'juan614'
-  ? process.env.META_PAGE_TOKEN_JUAN614
-  : process.env.META_PAGE_TOKEN) || '').trim();
+export async function tokenMeta(): Promise<string> {
+  const guardado = dbActiva() ? await tokenVinculado().catch(() => '') : '';
+  return guardado || (process.env.META_PAGE_TOKEN || '').trim();
+}
 
-async function graph(path: string, token: string, method: 'GET' | 'POST' = 'GET', params: Record<string, string> = {}): Promise<any> {
-  const base = `https://graph.facebook.com/${(process.env.META_GRAPH_VERSION || 'v23.0').trim()}`;
-  const body = new URLSearchParams({ ...params, access_token: token });
+export const versionMeta = (): string => (process.env.META_GRAPH_VERSION || 'v23.0').trim();
+
+export async function graph(path: string, token: string, method: 'GET' | 'POST' = 'GET', params: Record<string, string> = {}): Promise<any> {
+  const base = `https://graph.facebook.com/${versionMeta()}`;
+  const body = new URLSearchParams(token ? { ...params, access_token: token } : params);
   const r = method === 'GET'
-    ? await fetch(`${base}${path}${path.includes('?') ? '&' : '?'}${body.toString()}`)
-    : await fetch(`${base}${path}`, { method: 'POST', body });
+    ? await fetch(`${base}${path}${path.includes('?') ? '&' : '?'}${body.toString()}`, { signal: AbortSignal.timeout(20000) })
+    : await fetch(`${base}${path}`, { method: 'POST', body, signal: AbortSignal.timeout(60000) });
   const json: any = await r.json().catch(() => ({}));
   if (!r.ok || json.error) throw new Error(json?.error?.error_user_msg || json?.error?.message || `Meta respondio ${r.status}`);
   return json;
@@ -33,22 +36,18 @@ async function leerCuenta(token: string) {
   };
 }
 
-export async function estadoCuentas(): Promise<Record<Cuenta, any>> {
-  const out: any = {};
-  await Promise.all(CUENTAS.map(async cuenta => {
-    const token = tokenDe(cuenta);
-    if (!token) { out[cuenta] = { connected: false }; return; }
-    try { out[cuenta] = { connected: true, ...(await leerCuenta(token)) }; }
-    catch (e: any) { out[cuenta] = { connected: false, error: e.message }; }
-  }));
-  return out;
+export async function estadoCuenta(): Promise<{ connected: boolean; error?: string; pageName?: string; igId?: string; igUser?: string }> {
+  const token = await tokenMeta();
+  if (!token) return { connected: false };
+  try { return { connected: true, ...(await leerCuenta(token)) }; }
+  catch (e: any) { return { connected: false, error: e.message }; }
 }
 
 // Meta descarga la imagen desde una URL publica: se sube a Blob (o a ImgBB si Blob es privado)
-export async function alojarImagen(jpg: Buffer, cuenta: Cuenta): Promise<{ url: string; borrar: () => Promise<void> }> {
+export async function alojarImagen(jpg: Buffer): Promise<{ url: string; borrar: () => Promise<void> }> {
   if (process.env.BLOB_READ_WRITE_TOKEN) {
     try {
-      const blob = await blobPut(`social/${cuenta}-${Date.now()}.jpg`, jpg, { access: 'public', contentType: 'image/jpeg', addRandomSuffix: true });
+      const blob = await blobPut(`social/${Date.now()}.jpg`, jpg, { access: 'public', contentType: 'image/jpeg', addRandomSuffix: true });
       return { url: blob.url, borrar: async () => { try { await blobDel(blob.url); } catch { /* queda guardada */ } } };
     } catch (_) { /* tienda privada: probar ImgBB */ }
   }
@@ -62,8 +61,8 @@ export async function alojarImagen(jpg: Buffer, cuenta: Cuenta): Promise<{ url: 
 }
 
 // Lanza solo si el token no sirve; los fallos de cada red van en el resultado
-export async function publicarEnMeta(cuenta: Cuenta, p: { imageUrl: string; caption: string; targets: Red[] }): Promise<Resultados> {
-  const token = tokenDe(cuenta);
+export async function publicarEnMeta(p: { imageUrl: string; caption: string; targets: Red[] }): Promise<Resultados> {
+  const token = await tokenMeta();
   const acc = await leerCuenta(token);
   const results: Resultados = {};
 

@@ -1,10 +1,12 @@
 import { dbActiva, dbApartarDoc, dbGuardarDoc, dbLeerDoc, dbLeerLanzamientos, dbListarDocs } from './_db.js';
 import { avisarAdmin } from './_avisos.js';
 import { parseCatalogCSV } from './_catalogo.js';
-import { CUENTAS, alojarImagen, estadoCuentas, publicarEnMeta, tokenDe, type Cuenta, type Red, type Resultados } from './_meta.js';
+import { ErrorRedes, estadoVinculo } from './_metaVincular.js';
+import { alojarImagen, estadoCuenta, publicarEnMeta, tokenMeta, type Red, type Resultados } from './_meta.js';
 
 // ── Publicacion automatica en Instagram y Facebook ──
-// Cada estreno se publica una vez; los dias sin estreno sale una cancion del catalogo del artista.
+// Los dos artistas salen en la misma cuenta. Cada estreno se publica una vez; los dias sin estreno
+// sale una cancion del catalogo, un dia de cada artista.
 // Antes de publicar se aparta la clave en la base de datos: si el cron corre dos veces o la funcion
 // se corta a medias, no se repite. Sin base de datos no se publica nada, por lo mismo.
 const BASE = 'https://www.diosmasgym.com';
@@ -16,16 +18,15 @@ const DIAS_ESTRENO = 3; // un estreno que aparece tarde en YouTube todavia cuent
 const REDES: Red[] = ['ig', 'fb'];
 const DIA_MS = 86400000;
 
-export class ErrorRedes extends Error {}
-
+type Artista = 'diosmasgym' | 'juan614';
 interface Config { activo: boolean; desde: string }
-interface Propuesta { clave: string; cuenta: Cuenta; tipo: 'estreno' | 'dia'; id: string; titulo: string; artista: string; caption: string; imagen: string }
+interface Propuesta { clave: string; tipo: 'estreno' | 'dia'; id: string; titulo: string; artista: string; caption: string; imagen: string }
 export interface Publicacion extends Propuesta { dia: string; en: number; estado: 'publicando' | 'listo' | 'parcial' | 'fallo'; resultados: Resultados }
 
 // Chihuahua: UTC-6 todo el año
 export const diaLocal = (ms = Date.now()): string => new Date(ms - 6 * 3600000).toISOString().slice(0, 10);
-const cuentaDe = (artista: string): Cuenta => (/juan/i.test(artista) ? 'juan614' : 'diosmasgym');
-const nombreDe = (cuenta: Cuenta): string => (cuenta === 'juan614' ? 'Juan 614' : 'Diosmasgym');
+const artistaDe = (artista: string): Artista => (/juan/i.test(artista) ? 'juan614' : 'diosmasgym');
+const nombreDe = (quien: Artista): string => (quien === 'juan614' ? 'Juan 614' : 'Diosmasgym');
 const llano = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   .replace(/^album:\s*/, '').replace(/\s*[([][^)\]]*[)\]]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const videoDe = (url: string): string => url.match(/(?:v=|youtu\.be\/|\/link\/)([\w-]{11})(?![\w-])/)?.[1] || '';
@@ -53,19 +54,19 @@ function semilla(texto: string): number {
   return (h ^ (h >>> 13)) >>> 0;
 }
 
-const etiquetas = (cuenta: Cuenta, estreno: boolean): string =>
-  [estreno ? '#estreno #musicanueva' : '#musica', '#musicacristiana #fe', cuenta === 'juan614' ? '#juan614 #corridoscristianos' : '#diosmasgym #gymmotivation'].join(' ');
+const etiquetas = (quien: Artista, estreno: boolean): string =>
+  [estreno ? '#estreno #musicanueva' : '#musica', '#musicacristiana #fe', quien === 'juan614' ? '#juan614 #corridoscristianos' : '#diosmasgym #gymmotivation'].join(' ');
 
 function propuestaEstreno(l: any): Propuesta {
-  const cuenta = cuentaDe(String(l.Artista || ''));
-  const artista = nombreDe(cuenta);
+  const quien = artistaDe(String(l.Artista || ''));
+  const artista = nombreDe(quien);
   const esAlbum = /^[áa]lbum:/i.test(String(l.name).trim());
   const titulo = limpiarTitulo(String(l.name).replace(/^[áa]lbum:\s*/i, ''));
   const id = videoDe(String(l.preSaveLink || '')) || videoDe(String(l.audioUrl || ''));
   const enlace = id ? `${BASE}/link/${id}` : /^https:\/\//.test(l.preSaveLink || '') ? String(l.preSaveLink) : BASE;
   return {
-    clave: `${PREFIJO}e/${cuenta}/${llano(titulo) || id}`, cuenta, tipo: 'estreno', id, titulo, artista,
-    caption: `🔥 ¡Ya salió! ${esAlbum ? `El nuevo álbum “${titulo}”` : `“${titulo}”`} de ${artista}.\n\nEscúchal${esAlbum ? 'o' : 'a'} aquí:\n👉 ${enlace}\n\n${etiquetas(cuenta, true)}`,
+    clave: `${PREFIJO}e/${quien}/${llano(titulo) || id}`, tipo: 'estreno', id, titulo, artista,
+    caption: `🔥 ¡Ya salió! ${esAlbum ? `El nuevo álbum “${titulo}”` : `“${titulo}”`} de ${artista}.\n\nEscúchal${esAlbum ? 'o' : 'a'} aquí:\n👉 ${enlace}\n\n${etiquetas(quien, true)}`,
     imagen: urlImagen(esAlbum ? 'Álbum nuevo' : 'Estreno', titulo, artista, String(l.coverImageUrl || '')),
   };
 }
@@ -84,16 +85,16 @@ export function estrenosPendientes(lanzamientos: any[], historial: Publicacion[]
 
 // Cancion del dia: fija por fecha y artista. Primero las que nunca han salido; cuando se acaban,
 // las que llevan mas tiempo sin salir.
-export function cancionDelDia(cuenta: Cuenta, catalogo: any[], historial: Publicacion[], usadas: string[], dia: string): Propuesta | null {
+export function cancionDelDia(quien: Artista, catalogo: any[], historial: Publicacion[], usadas: string[], dia: string): Propuesta | null {
   const ultima = new Map<string, number>();
-  for (const h of historial) if (h.cuenta === cuenta) ultima.set(llano(h.titulo), Math.max(h.en, ultima.get(llano(h.titulo)) || 0));
+  for (const h of historial) if (h.artista === nombreDe(quien)) ultima.set(llano(h.titulo), Math.max(h.en, ultima.get(llano(h.titulo)) || 0));
   const aMano = new Set(usadas);
   const canciones = new Map<string, any>();
   for (const c of catalogo) {
     const id = videoDe(String(c.url || ''));
     const titulo = limpiarTitulo(String(c.name || ''));
     const dia10 = String(c.date || '').slice(0, 10);
-    if (id && titulo && dia10 >= MIGRACION_INICIO && dia10 <= dia && cuentaDe(String(c.artist || '')) === cuenta) {
+    if (id && titulo && dia10 >= MIGRACION_INICIO && dia10 <= dia && artistaDe(String(c.artist || '')) === quien) {
       const k = llano(titulo);
       if (!canciones.has(k)) canciones.set(k, { id, titulo, portada: c.cover, en: ultima.get(k) || (aMano.has(id) ? 1 : 0) });
     }
@@ -102,15 +103,18 @@ export function cancionDelDia(cuenta: Cuenta, catalogo: any[], historial: Public
   if (!lista.length) return null;
   const nuevas = lista.filter(c => !c.en);
   const opciones = nuevas.length ? nuevas : lista.slice(0, Math.max(1, Math.floor(lista.length / 3)));
-  const n = semilla(`${dia}|${cuenta}`);
+  const n = semilla(`${dia}|${quien}`);
   const c = opciones[n % opciones.length];
-  const artista = nombreDe(cuenta);
+  const artista = nombreDe(quien);
   return {
-    clave: `${PREFIJO}d/${cuenta}/${dia}`, cuenta, tipo: 'dia', id: c.id, titulo: c.titulo, artista,
-    caption: `${TEXTOS_DIA[(n >>> 8) % TEXTOS_DIA.length](c.titulo, artista)}\n\nEscúchala aquí:\n👉 ${BASE}/link/${c.id}\n\n${etiquetas(cuenta, false)}`,
+    clave: `${PREFIJO}d/${dia}`, tipo: 'dia', id: c.id, titulo: c.titulo, artista,
+    caption: `${TEXTOS_DIA[(n >>> 8) % TEXTOS_DIA.length](c.titulo, artista)}\n\nEscúchala aquí:\n👉 ${BASE}/link/${c.id}\n\n${etiquetas(quien, false)}`,
     imagen: urlImagen('Escúchala hoy', c.titulo, artista, String(c.portada || '')),
   };
 }
+
+// Un dia cada artista
+export const artistaDelDia = (dia: string): Artista => (Math.round(Date.parse(dia) / DIA_MS) % 2 ? 'juan614' : 'diosmasgym');
 
 const leerConfig = async (): Promise<Config> => ({ activo: false, desde: '', ...((await dbLeerDoc<Config>(CONFIG)) || {}) });
 const leerHistorial = (): Promise<Publicacion[]> => dbListarDocs<Publicacion>(PREFIJO);
@@ -131,10 +135,21 @@ async function pedirAlSitio(url: string, sirve: (r: Response) => boolean): Promi
   return null;
 }
 
-async function leerCatalogo(cuenta: Cuenta): Promise<any[]> {
-  const r = await pedirAlSitio(`${BASE}/api/music?artist=${cuenta}`, x => x.ok);
+async function leerCatalogo(quien: Artista): Promise<any[]> {
+  const r = await pedirAlSitio(`${BASE}/api/music?artist=${quien}`, x => x.ok);
   if (!r) throw new Error('No se pudo leer el catálogo');
   return parseCatalogCSV(await r.text());
+}
+
+// Si al artista del dia no le quedan canciones se usa el otro
+async function elegirCancion(historial: Publicacion[], dia: string): Promise<Propuesta | null> {
+  const usadas = await leerUsadas();
+  const primero = artistaDelDia(dia);
+  for (const quien of [primero, primero === 'juan614' ? 'diosmasgym' : 'juan614'] as Artista[]) {
+    const p = cancionDelDia(quien, await leerCatalogo(quien), historial, usadas, dia);
+    if (p) return p;
+  }
+  return null;
 }
 
 async function enviar(p: Propuesta, targets: Red[]): Promise<Resultados> {
@@ -144,9 +159,9 @@ async function enviar(p: Propuesta, targets: Red[]): Promise<Resultados> {
     // Si falla, og-image manda al icono del sitio (PNG): eso no se publica
     const r = await pedirAlSitio(p.imagen, x => x.ok && (x.headers.get('content-type') || '').includes('jpeg'));
     if (!r) return fallo('No se pudo crear la imagen');
-    imagen = await alojarImagen(Buffer.from(await r.arrayBuffer()), p.cuenta);
+    imagen = await alojarImagen(Buffer.from(await r.arrayBuffer()));
     if (!imagen.url) return fallo('No se pudo alojar la imagen');
-    return await publicarEnMeta(p.cuenta, { imageUrl: imagen.url, caption: p.caption, targets });
+    return await publicarEnMeta({ imageUrl: imagen.url, caption: p.caption, targets });
   } catch (e: any) {
     return fallo(e?.message || 'Error');
   } finally {
@@ -172,30 +187,25 @@ async function publicar(p: Propuesta): Promise<Publicacion | null> {
 export async function correrRedesAuto({ conCancionDelDia }: { conCancionDelDia: boolean }): Promise<any> {
   if (!dbActiva()) return { activo: false };
   const config = await leerConfig();
-  if (!config.activo) return { activo: false };
+  if (!config.activo || !(await tokenMeta())) return { activo: config.activo, vinculada: false };
   const hoy = diaLocal();
-  const conectadas = CUENTAS.filter(c => tokenDe(c));
   const [historial, lanzamientos] = await Promise.all([leerHistorial(), dbLeerLanzamientos()]);
   const hechas: Publicacion[] = [];
   const errores: string[] = [];
 
   for (const p of estrenosPendientes(lanzamientos, historial, hoy, config.desde)) {
-    if (!conectadas.includes(p.cuenta)) continue;
     const pub = await publicar(p);
     if (pub) hechas.push(pub);
   }
 
   if (conCancionDelDia) {
-    // Se vuelve a leer: otra corrida pudo apartar un estreno de hoy mientras tanto
-    const [usadas, actual] = await Promise.all([leerUsadas(), leerHistorial()]);
-    for (const cuenta of conectadas) {
-      if (actual.some(h => h.cuenta === cuenta && h.dia === hoy)) continue;
-      try {
-        const p = cancionDelDia(cuenta, await leerCatalogo(cuenta), actual, usadas, hoy);
-        const pub = p && await publicar(p);
-        if (pub) hechas.push(pub);
-      } catch (e: any) { errores.push(`${nombreDe(cuenta)}: ${e?.message}`); }
-    }
+    try {
+      // Se vuelve a leer: otra corrida pudo apartar un estreno de hoy mientras tanto
+      const actual = await leerHistorial();
+      const p = actual.some(h => h.dia === hoy) ? null : await elegirCancion(actual, hoy);
+      const pub = p && await publicar(p);
+      if (pub) hechas.push(pub);
+    } catch (e: any) { errores.push(`Canción del día: ${e?.message}`); }
   }
 
   for (const h of hechas) {
@@ -209,30 +219,28 @@ export async function correrRedesAuto({ conCancionDelDia }: { conCancionDelDia: 
 
 // ── Panel ──
 export async function estadoPanel(): Promise<any> {
-  const [config, historial, cuentas, usadas] = await Promise.all([leerConfig(), leerHistorial(), estadoCuentas(), leerUsadas()]);
+  const [config, historial, cuenta, vinculo] = await Promise.all([leerConfig(), leerHistorial(), estadoCuenta(), estadoVinculo()]);
+  return { activo: config.activo, cuenta, vinculo, historial: historial.sort((a, b) => b.en - a.en).slice(0, 30) };
+}
+
+// Va aparte porque lee el catalogo: si tarda o falla, el panel se ve igual
+export async function proximaDelDia(): Promise<Propuesta | null> {
+  const historial = await leerHistorial();
   const hoy = diaLocal();
-  const proximas: Partial<Record<Cuenta, Propuesta>> = {};
-  await Promise.all(CUENTAS.map(async cuenta => {
-    const yaHoy = historial.some(h => h.cuenta === cuenta && h.dia === hoy);
-    try {
-      const p = cancionDelDia(cuenta, await leerCatalogo(cuenta), historial, usadas, yaHoy ? diaLocal(Date.now() + DIA_MS) : hoy);
-      if (p) proximas[cuenta] = p;
-    } catch { /* sin vista previa */ }
-  }));
-  return { activo: config.activo, cuentas, proximas, historial: historial.sort((a, b) => b.en - a.en).slice(0, 30) };
+  return elegirCancion(historial, historial.some(h => h.dia === hoy) ? diaLocal(Date.now() + DIA_MS) : hoy);
 }
 
 export async function cambiarActivo(activo: boolean): Promise<void> {
-  if (activo && !CUENTAS.some(c => tokenDe(c))) throw new ErrorRedes('Primero vincula al menos una cuenta');
+  if (activo && !(await tokenMeta())) throw new ErrorRedes('Primero conecta tu cuenta');
   const antes = await leerConfig();
   // Al encender, los estrenos anteriores a hoy no se publican
   await dbGuardarDoc(CONFIG, { activo, desde: activo && !antes.activo ? diaLocal() : antes.desde });
 }
 
 // Publica ya la cancion que se ve en la vista previa
-export async function publicarAhora(cuenta: Cuenta, id: string): Promise<Publicacion> {
-  if (!tokenDe(cuenta)) throw new ErrorRedes('Esa cuenta no está vinculada');
-  const p = (await estadoPanel()).proximas[cuenta] as Propuesta | undefined;
+export async function publicarAhora(id: string): Promise<Publicacion> {
+  if (!(await tokenMeta())) throw new ErrorRedes('Primero conecta tu cuenta');
+  const p = await proximaDelDia();
   if (!p || p.id !== id) throw new ErrorRedes('La canción cambió: recarga la página');
   const pub = await publicar(p);
   if (!pub) throw new ErrorRedes('Esa publicación ya se hizo');

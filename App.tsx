@@ -58,6 +58,7 @@ const MaintenanceAdmin = React.lazy(() => import('./components/admin/Maintenance
 const RegistroCambios = React.lazy(() => import('./components/admin/RegistroCambios'));
 const MunicionFe = React.lazy(() => import('./components/admin/MunicionFe'));
 const Top5SocialGenerator = React.lazy(() => import('./components/admin/Top5SocialGenerator'));
+const PrivacidadView = React.lazy(() => import('./components/PrivacidadView'));
 const RedesAuto = React.lazy(() => import('./components/admin/RedesAuto'));
 const PostScheduler = React.lazy(() => import('./components/admin/PostScheduler'));
 const WeeklyContentAssistant = React.lazy(() => import('./components/admin/WeeklyContentAssistant'));
@@ -593,6 +594,7 @@ const App: React.FC = () => {
           <Route path="/letra" element={<SearchView catalog={combinedCatalog} onPlaySong={(song) => setState(p => ({ ...p, activeSong: song }))} />} />
           <Route path="/lyrics" element={<SearchView catalog={combinedCatalog} onPlaySong={(song) => setState(p => ({ ...p, activeSong: song }))} />} />
           <Route path="/letras" element={<SearchView catalog={combinedCatalog} onPlaySong={(song) => setState(p => ({ ...p, activeSong: song }))} />} />
+          <Route path="/privacidad" element={<PrivacidadView />} />
           <Route path="/testimonios" element={<TestimoniosView />} />
           <Route path="/rutinas" element={<React.Suspense fallback={<div className="min-h-screen" />}><RutinasView catalog={combinedCatalog} onPlaySong={(song) => setState(p => ({ ...p, activeSong: song }))} /></React.Suspense>} />
           <Route path="/tienda" element={<React.Suspense fallback={<div className="min-h-screen" />}><TiendaView /></React.Suspense>} />
