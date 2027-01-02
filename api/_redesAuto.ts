@@ -118,9 +118,22 @@ const leerUsadas = async (): Promise<string[]> => {
   const e = await dbLeerDoc<any>('state/daily-post.json');
   return Array.isArray(e?.promoted) ? e.promoted : [];
 };
+// El firewall de Vercel a veces responde 403 a una peticion suelta: se intenta 3 veces
+async function pedirAlSitio(url: string, sirve: (r: Response) => boolean): Promise<Response | null> {
+  for (let i = 0; i < 3; i++) {
+    if (i) await new Promise(r => setTimeout(r, i * 5000));
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(30000) });
+      if (sirve(r)) return r;
+      console.warn('[redes] el sitio respondio', r.status, url.slice(0, 80));
+    } catch (e: any) { console.warn('[redes]', e?.message); }
+  }
+  return null;
+}
+
 async function leerCatalogo(cuenta: Cuenta): Promise<any[]> {
-  const r = await fetch(`${BASE}/api/music?artist=${cuenta}`, { signal: AbortSignal.timeout(30000) });
-  if (!r.ok) throw new Error(`El catálogo respondió ${r.status}`);
+  const r = await pedirAlSitio(`${BASE}/api/music?artist=${cuenta}`, x => x.ok);
+  if (!r) throw new Error('No se pudo leer el catálogo');
   return parseCatalogCSV(await r.text());
 }
 
@@ -128,9 +141,9 @@ async function enviar(p: Propuesta, targets: Red[]): Promise<Resultados> {
   const fallo = (error: string): Resultados => Object.fromEntries(targets.map(t => [t, { ok: false, error }]));
   let imagen: Awaited<ReturnType<typeof alojarImagen>> | null = null;
   try {
-    const r = await fetch(p.imagen, { signal: AbortSignal.timeout(45000) });
     // Si falla, og-image manda al icono del sitio (PNG): eso no se publica
-    if (!r.ok || !(r.headers.get('content-type') || '').includes('jpeg')) return fallo('No se pudo crear la imagen');
+    const r = await pedirAlSitio(p.imagen, x => x.ok && (x.headers.get('content-type') || '').includes('jpeg'));
+    if (!r) return fallo('No se pudo crear la imagen');
     imagen = await alojarImagen(Buffer.from(await r.arrayBuffer()), p.cuenta);
     if (!imagen.url) return fallo('No se pudo alojar la imagen');
     return await publicarEnMeta(p.cuenta, { imageUrl: imagen.url, caption: p.caption, targets });
