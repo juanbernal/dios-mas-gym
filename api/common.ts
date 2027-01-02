@@ -3510,7 +3510,7 @@ export default async function handler(
     if (jpg.length > 8 * 1024 * 1024) return res.status(413).json({ error: 'Imagen demasiado pesada (máx. 8 MB)' });
 
     let results: Resultados;
-    try { results = await publicarEnRedes({ jpg, caption, targets: targets as Red[] }); }
+    try { results = await publicarEnRedes({ jpg, captions: { ig: caption, fb: caption }, targets: targets as Red[] }); }
     catch (e: any) { return res.status(502).json({ error: e?.message || 'Buffer no respondió' }); }
 
     const anyOk = Object.values(results).some(r => r.ok);

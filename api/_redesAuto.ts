@@ -1,4 +1,4 @@
-import { dbActiva, dbApartarDoc, dbGuardarDoc, dbLeerDoc, dbLeerLanzamientos, dbListarDocs } from './_db.js';
+import { dbActiva, dbApartarDoc, dbGuardarDoc, dbLeerDoc, dbLeerLanzamientos, dbLeerLetras, dbListarDocs } from './_db.js';
 import { avisarAdmin } from './_avisos.js';
 import { parseCatalogCSV } from './_catalogo.js';
 import { consultarPost, ErrorRedes, estadoCuenta, hayClave, publicarEnRedes, redesConectadas, type Red, type Resultados } from './_buffer.js';
@@ -20,7 +20,7 @@ const DIA_MS = 86400000;
 
 type Artista = 'diosmasgym' | 'juan614';
 interface Config { activo: boolean; desde: string }
-interface Propuesta { clave: string; tipo: 'estreno' | 'dia'; id: string; titulo: string; artista: string; caption: string; imagen: string }
+interface Propuesta { clave: string; tipo: 'estreno' | 'dia'; id: string; titulo: string; artista: string; caption: string; captionFb?: string; imagen: string }
 export interface Publicacion extends Propuesta { dia: string; en: number; estado: 'publicando' | 'listo' | 'parcial' | 'fallo'; resultados: Resultados }
 
 // Chihuahua: UTC-6 todo el año
@@ -29,6 +29,7 @@ const artistaDe = (artista: string): Artista => (/juan/i.test(artista) ? 'juan61
 const nombreDe = (quien: Artista): string => (quien === 'juan614' ? 'Juan 614' : 'Diosmasgym');
 const llano = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
   .replace(/^album:\s*/, '').replace(/\s*[([][^)\]]*[)\]]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const llanoCompleto = (s: string): string => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const videoDe = (url: string): string => url.match(/(?:v=|youtu\.be\/|\/link\/)([\w-]{11})(?![\w-])/)?.[1] || '';
 
 // Los titulos de YouTube traen emojis y el "?" final convertido en "_"
@@ -39,6 +40,49 @@ export function limpiarTitulo(s: string): string {
 
 const urlImagen = (k: string, titulo: string, artista: string, portada: string): string =>
   `${BASE}/api/og-image?${new URLSearchParams({ type: 'post', k, title: titulo, artist: artista, cover: portada })}`;
+
+// ── Letra en el texto ──
+// Instagram acepta 2200 caracteres (Buffer cuenta cada salto de linea como 2) y Facebook 5000.
+// Si la letra no cabe se corta entre renglones y se agrega el enlace a la letra completa.
+const MAXIMO: Record<Red, number> = { ig: 2200, fb: 5000 };
+const largo = (s: string): number => s.length + (s.match(/\n/g) || []).length;
+
+export function limpiarLetra(s: string): string {
+  return s.replace(/\r\n?/g, '\n').replace(/<br\s*\/?>\n?|<\/(p|div)>\n?/gi, '\n').replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, '&')
+    .split('\n').map(r => r.trim()).filter(r => !/^\[[^\]]*\]$/.test(r)).join('\n') // sin marcas como [Coro]
+    .replace(/\n{3,}/g, '\n\n').trim();
+}
+
+// Mete la letra antes de las etiquetas, que son el ultimo parrafo
+export function textoConLetra(caption: string, letra: string, enlace: string, maximo: number): string {
+  const corte = caption.lastIndexOf('\n\n');
+  const armar = (l: string, completa: boolean) =>
+    `${caption.slice(0, corte)}\n\n🎶 Letra:\n${l}${completa ? '' : `…\n\nLetra completa:\n👉 ${enlace}`}${caption.slice(corte)}`;
+  if (largo(armar(letra, true)) <= maximo) return armar(letra, true);
+  const renglones = letra.split('\n');
+  while (renglones.length && largo(armar(renglones.join('\n'), false)) > maximo) renglones.pop();
+  while (renglones.length && !renglones[renglones.length - 1]) renglones.pop();
+  return renglones.length > 3 ? armar(renglones.join('\n'), false) : caption;
+}
+
+// Por titulo: muchas letras de Juan 614 estan guardadas a nombre de Diosmasgym. Si hay varias, la del mismo artista
+export function buscarLetra(p: { titulo: string; artista: string }, letras: any[]): any {
+  const k = llano(p.titulo);
+  const suyas = k ? letras.filter(l => llano(limpiarTitulo(String(l?.title || ''))) === k) : [];
+  return suyas.find(l => nombreDe(artistaDe(String(l.artist || ''))) === p.artista) || suyas[0];
+}
+
+// Sin letra guardada, o si no se puede leer, sale el texto de siempre
+async function conLetra(p: Propuesta): Promise<Propuesta> {
+  try {
+    const guardada = buscarLetra(p, await dbLeerLetras());
+    const letra = limpiarLetra(String(guardada?.content || ''));
+    if (letra.length < 100) return p;
+    const enlace = `${BASE}/letras/${llanoCompleto(String(guardada.id || guardada.title))}`;
+    return { ...p, caption: textoConLetra(p.caption, letra, enlace, MAXIMO.ig), captionFb: textoConLetra(p.caption, letra, enlace, MAXIMO.fb) };
+  } catch (e: any) { console.warn('[redes] letra:', e?.message); return p; }
+}
 
 const TEXTOS_DIA = [
   (t: string, a: string) => `🎧 La canción de hoy: “${t}” de ${a}.`,
@@ -147,7 +191,7 @@ async function elegirCancion(historial: Publicacion[], dia: string): Promise<Pro
   const primero = artistaDelDia(dia);
   for (const quien of [primero, primero === 'juan614' ? 'diosmasgym' : 'juan614'] as Artista[]) {
     const p = cancionDelDia(quien, await leerCatalogo(quien), historial, usadas, dia);
-    if (p) return p;
+    if (p) return conLetra(p);
   }
   return null;
 }
@@ -158,7 +202,7 @@ async function enviar(p: Propuesta, targets: Red[]): Promise<Resultados> {
     // Si falla, og-image manda al icono del sitio (PNG): eso no se publica
     const r = await pedirAlSitio(p.imagen, x => x.ok && (x.headers.get('content-type') || '').includes('jpeg'));
     if (!r) return fallo('No se pudo crear la imagen');
-    return await publicarEnRedes({ jpg: Buffer.from(await r.arrayBuffer()), caption: p.caption, targets });
+    return await publicarEnRedes({ jpg: Buffer.from(await r.arrayBuffer()), captions: { ig: p.caption, fb: p.captionFb || p.caption }, targets });
   } catch (e: any) {
     return fallo(e?.message || 'Error');
   }
@@ -217,7 +261,7 @@ export async function correrRedesAuto({ conCancionDelDia }: { conCancionDelDia: 
   const errores = await revisarPendientes(historial);
 
   for (const p of estrenosPendientes(lanzamientos, historial, hoy, config.desde)) {
-    const pub = await publicar(p, targets);
+    const pub = await publicar(await conLetra(p), targets);
     if (pub) hechas.push(pub);
   }
 
