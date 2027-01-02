@@ -124,11 +124,12 @@ async function pedirMensaje(p: Propuesta, letra: string): Promise<Mensaje | null
 export async function conMensaje(p: Propuesta): Promise<Propuesta> {
   if (p.album) return p;
   try {
-    const letra = limpiarLetra(String(buscarLetra(p, await dbLeerLetras())?.content || ''));
-    if (letra.length < 200) return p;
+    // Primero el mensaje guardado: leer todas las letras (mas de 1 MB) solo hace falta la primera vez
     const doc = `redes/mensaje2/${artistaDe(p.artista)}/${llano(p.titulo)}`;
     let m = await dbLeerDoc<Mensaje>(doc);
     if (!m?.mensaje) {
+      const letra = limpiarLetra(String(buscarLetra(p, await dbLeerLetras())?.content || ''));
+      if (letra.length < 200) return p;
       m = await pedirMensaje(p, letra);
       if (!m) return p;
       await dbGuardarDoc(doc, m);
