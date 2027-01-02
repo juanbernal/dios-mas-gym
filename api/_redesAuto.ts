@@ -65,8 +65,12 @@ interface Mensaje { mensaje: string; verso: string }
 const INSTRUCCIONES = (p: Propuesta, letra: string) => `Escribe el texto de una publicación de Facebook e Instagram para la canción "${p.titulo}" de ${p.artista}, música cristiana en español de México.
 
 Devuelve:
-- "mensaje": 2 o 3 frases cortas (máximo 300 caracteres en total) que cuenten de qué habla la canción y por qué le puede servir a quien la escuche. Parte de algo concreto de la letra. Habla de tú, sencillo y cercano, como lo diría una persona. No inventes nada que no esté en la letra, no repitas el título ni el nombre del artista, no pidas escuchar ni compartir. Sin hashtags, sin enlaces, sin comillas y con un emoji como máximo.
-- "verso": el renglón más fuerte de la letra, copiado exactamente igual, de 20 a 120 caracteres.
+- "mensaje": un resumen de la canción en 2 o 3 frases cortas, máximo 280 caracteres en total. La primera frase retrata la situación de la que habla la letra, para que quien la lea diga "así estoy yo". La segunda dice qué responde la canción, con la fe que trae la letra. Usa imágenes y palabras de la propia letra. Habla de tú, como platicando con un amigo. No inventes nada que no esté en la letra.
+- "verso": el renglón más fuerte de la letra, copiado completo e igual, de 20 a 120 caracteres.
+
+Ejemplo del tono que se busca, de otra canción: "Le cuentas todo a todos, menos a Dios. Esta es para cuando el alma ya no puede más y te acuerdas de que Él escucha a cualquier hora, sin juzgarte y gratis."
+
+No uses frases de folleto como "te ayuda a", "es una forma de", "te invita a", "en el día a día", "conexión" o "valorar". No repitas el título ni el nombre del artista. No pidas escuchar ni compartir. Sin hashtags, sin enlaces, sin comillas y sin emojis.
 
 LETRA:
 ${letra.slice(0, 6000)}`;
@@ -78,8 +82,9 @@ export function revisarMensaje(m: any, letra: string): Mensaje | null {
   const mensaje = String(m?.mensaje || '').replace(/[*_#]+/g, '').replace(/\s+/g, ' ').trim();
   if (mensaje.length < 40 || mensaje.length > 450 || /https?:|www\./i.test(mensaje)) return null;
   const verso = String(m?.verso || '').replace(/\s+/g, ' ').replace(/^["“”'\s]+|["“”'\s,;]+$/g, '');
-  const sirve = verso.length >= 15 && verso.length <= 160 && soloLetras(letra).includes(soloLetras(verso));
-  return { mensaje, verso: sirve ? verso : '' };
+  // Se toma el renglon completo de la letra: la IA a veces corta el final o cambia un signo
+  const renglon = soloLetras(verso).length >= 12 && letra.split('\n').find(r => soloLetras(r).includes(soloLetras(verso)));
+  return { mensaje, verso: renglon && renglon.length <= 160 ? renglon.replace(/^["“”'\s]+|["“”'\s,;]+$/g, '') : '' };
 }
 
 async function pedirMensaje(p: Propuesta, letra: string): Promise<Mensaje | null> {
@@ -113,7 +118,7 @@ export async function conMensaje(p: Propuesta): Promise<Propuesta> {
   try {
     const letra = limpiarLetra(String(buscarLetra(p, await dbLeerLetras())?.content || ''));
     if (letra.length < 200) return p;
-    const doc = `redes/mensaje/${artistaDe(p.artista)}/${llano(p.titulo)}`;
+    const doc = `redes/mensaje2/${artistaDe(p.artista)}/${llano(p.titulo)}`;
     let m = await dbLeerDoc<Mensaje>(doc);
     if (!m?.mensaje) {
       m = await pedirMensaje(p, letra);
