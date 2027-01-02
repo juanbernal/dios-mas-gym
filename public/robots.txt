@@ -51,5 +51,14 @@ Disallow: /
 User-agent: meta-externalagent
 Disallow: /
 
+# Robots de herramientas SEO y de IA que no traen visitas
+User-agent: AhrefsBot
+User-agent: SemrushBot
+User-agent: MJ12bot
+User-agent: DotBot
+User-agent: PetalBot
+User-agent: Bytespider
+Disallow: /
+
 # Sitemap principal (el índice ya referencia todos los sub-sitemaps)
 Sitemap: https://www.diosmasgym.com/sitemap.xml
